@@ -1,3 +1,9 @@
+**Neu in 2.9.9**
+- Fehler behoben: Filme wurden mit „🛑 Qualität 73 – nicht umgewandelt“ übersprungen, obwohl in der Liste „82 · Sehr gut“ stand. Ursache: Die Bitrate-Bremse rechnete für die Grafikkarte (AMD AMF) so, als wäre sie so sparsam wie der Prozessor (x265) – die Grafikkarte bekam dadurch rund ein Drittel zu wenig Bitrate. Jetzt bekommt jeder Encoder die Bitrate, die er für dieselbe Qualität braucht (Datei wird bei der Grafikkarte etwas größer).
+- Die Auto-Zielgröße zielt mindestens auf deine Mindest-Qualität.
+- Die Note in der Warteschlange ist jetzt die vom Arbeiter, der wirklich umwandelt (z. B. Radeon 760M) – übersprungene Filme zeigen, mit welchem Arbeiter es nicht gereicht hätte.
+- Beim nächsten Start werden übersprungene Filme neu bewertet.
+
 **Neu in 2.9.8**
 - Ordner-Abgleich → **„⚙ Markierte verarbeiten“ startet die Umwandlung jetzt direkt** – mit Fortschrittsfenster. Vorher landeten die Dateien nur still in der Warteschlange.
 - Beim Prüfen vieler Dateien (z. B. 342 Filme von der NAS) siehst du jetzt einen **Fortschrittsbalken** („Prüfe 40 von 342 …“); die Warteschlange füllt sich nach und nach. Abbrechen geht mit ⏹.

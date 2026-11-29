@@ -1505,13 +1505,13 @@ function autoSize(f,s,dur,srcW,srcH,ar,fps,aK,known){
   if(!s.auto)cands=[capW];
   const sc=mb=>{const v=mb*MBk/dur*.99-aK;if(v<100)return 0;let b=-1;for(const W of cands){const h=Math.max(2,Math.round(W/ar/2)*2);b=Math.max(b,bppScore(v,W,h,fps,s.enc,s.bits)-downPen(capW,W))}return b};
   const find=t=>{let a=20,b=60000;if(sc(b)<t)return null;for(let i=0;i<40;i++){const m=(a+b)/2;if(sc(m)>=t)b=m;else a=m}return b};
-  let lo=find(75)||find(60)||200,hi=find(90)||lo*1.6;let capped=false;
+  const qmin=Math.max(75,Math.min(90,s.minQ||0));let lo=find(qmin)||find(75)||find(60)||200,hi=find(Math.max(90,qmin+5))||lo*1.6;let capped=false;
   if(known&&f.size){const src=f.size/1048576*.97;if(hi>src){hi=Math.max(lo,src);capped=true}if(lo>src){lo=src*.8;capped=true}}
   const r=x=>x<100?Math.max(1,Math.round(x)):Math.round(x/10)*10;lo=r(lo);hi=Math.max(r(hi),lo);
   return {lo,hi,qLo:Math.round(sc(lo)),qHi:Math.round(sc(hi)),capped}}
 /* Wie viel Bitrate braucht der Ziel-Codec im Vergleich zur Quelle für dieselbe Qualität? (H.265 ≈ 62 % von H.264) */
 const CEFF={h264:1,hevc:.62,av1:.52,vp9:.65,mpeg2video:2,mpeg4:1.5,vc1:1.3,wmv3:1.5};
-function codecRatio(f,s){const src=CEFF[f.vcodec]||1,tgt=s.fam==='h265'?.62:1;return Math.min(1.1,tgt/src)}
+function codecRatio(f,s){const src=CEFF[f.vcodec]||1,tgt=EFF[s.enc]||(s.fam==='h265'?.62:1);return Math.min(1.35,tgt/src)} /* 2.9.9: je Encoder – AMF/NVENC/QSV brauchen mehr Bitrate als x265 */
 /* ---------- KI lernt mit: Tempo je Arbeiter, Restzeit, Note, Qualitätsstufen ---------- */
 let LEARN={spd:{},sn:{},n:0,eta:null,qOff:0,qn:0,crf:{}};
 try{Object.assign(LEARN,JSON.parse(KV.get('bvc-learn')||'{}')||{})}catch(e){}
@@ -1744,11 +1744,12 @@ function renderQ(){
   $('#bStart').disabled=!Q.length||RUN.on;
   try{renderPL();fillAbFile()}catch(e){}
   if(!Q.length){$('#queue').innerHTML=`<div class="empty">${REAL?'Noch keine Dateien – Videos oder Ordner hineinziehen oder „Dateien wählen“.':'Noch keine Dateien. Zum Ausprobieren auf „Demo-Dateien“ tippen.'}</div>`;return}
-  Q.forEach(q=>{q.a=analyze(q,s)});
+  let sQ=s;try{const sl=REAL&&INFO&&INFO.workers?parSlots():['cpu'];if(sl.length&&!sl.includes('cpu'))sQ=settingsFor(sl[0])}catch(e){}
+  Q.forEach(q=>{q.a=analyze(q,sQ)});
   let show=Q;const many=Q.length>2;
   if(many&&!QOPEN){const pri=[...Q.filter(q=>q.state==='run'),...Q.filter(q=>q.id===selId),...Q.filter(q=>q.state==='queued'),...Q];const keep=new Set();for(const q of pri){if(keep.size>=2)break;keep.add(q)}show=Q.filter(q=>keep.has(q))}
-  $('#queue').innerHTML=show.map(q=>{const a=q.a;const [lb,c]=label(a.score);
-    const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?'<span class="bad">✕ Fehler</span>':q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ} – nicht umgewandelt</span>`:'übersprungen'):'';
+  $('#queue').innerHTML=show.map(q=>{const a=(q.run&&['run','queued','skip','done'].includes(q.state))?q.run:q.a;const [lb,c]=label(a.score);
+    const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?'<span class="bad">✕ Fehler</span>':q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ}${q.slot&&REAL?' ('+esc(wName(q.slot))+')':''} – nicht umgewandelt</span>`:'übersprungen'):'';
     return `<div class="qi ${q.id===selId?'sel':''} ${q.state} ${q.bad&&!q.force?'isbad':''}" data-id="${q.id}">
       <div class="nm" title="${esc(q.path)}"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
       <div class="sc"><span style="color:${c}">${a.score} · ${lb}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
@@ -2702,7 +2703,7 @@ async function realStart0(opts){
     return realRun({plan,slots:[sl],single:0,par:0},s,`🎙️ Nur Ton überarbeiten (${sndTxt(c)}) · ${todo.length} Datei(en)`);
   }
   await askSwap(todo);
-  todo.forEach(q=>{q.sndOnly=false;q.skipped=false});
+  todo.forEach(q=>{q.sndOnly=false;q.skipped=false;if(q.state==='skip'&&q.lowQ!=null){q.lowQ=null;q.run=null;q.state='wait'}});
   todo=await askSame(todo,s);if(!todo.length){log('ok','Nichts zu tun – alle Dateien übersprungen.');return}
   const sndQ=todo.filter(q=>q.sndOnly);todo=todo.filter(q=>!q.sndOnly);
   RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=true;$('#bStop').disabled=false;anaFold(true);pgShow();try{playerMini(true)}catch(e){}
@@ -2717,8 +2718,8 @@ async function realStart0(opts){
   /* Ton-Jobs: nur auf dem Prozessor-Platz, wenn er ausgewählt ist – sonst hinten in die Reihe einer Grafikkarte (läuft danach, nicht gleichzeitig) */
   if(s.minQ){const low=pl.plan.filter(p=>(p.a.score||0)<s.minQ);
     pl.plan.filter(p=>!low.includes(p)).forEach(p=>lowqDel(p.q.path));
-    if(low.length){low.forEach(p=>{p.q.state='skip';p.q.skipped=true;p.q.lowQ=Math.round(p.a.score||0);lowqAdd(p.q.path,p.q.name,p.q.lowQ,s.minQ);
-        log('warn',`🛑 Nicht umgewandelt: „${esc(p.q.name)}“ – Qualität wäre nur ${p.q.lowQ} (deine Mindest-Qualität: ${s.minQ}). Das Original bleibt.`)});
+    if(low.length){low.forEach(p=>{p.q.state='skip';p.q.skipped=true;p.q.run=p.a;p.q.slot=p.slot;p.q.lowQ=Math.round(p.a.score||0);lowqAdd(p.q.path,p.q.name,p.q.lowQ,s.minQ);
+        log('warn',`🛑 Nicht umgewandelt: „${esc(p.q.name)}“ – Qualität wäre mit ${esc(wName(p.slot))} nur ${p.q.lowQ} (deine Mindest-Qualität: ${s.minQ}). Das Original bleibt.`)});
       pl.plan=pl.plan.filter(p=>!low.includes(p));renderQ();
       toast(`🛑 ${low.length} Film(e) nicht umgewandelt – Qualität wäre unter ${s.minQ}. Steht im Ordner-Abgleich unter „Unter Mindest-Qualität“.`)}}
   const sSlot=sndSlot(pl.slots);sndQ.forEach(q=>pl.plan.push({q,slot:sSlot,a:sndJob(q,s.snd)}));if(sndQ.length&&!pl.slots.includes(sSlot))pl.slots.push(sSlot);
