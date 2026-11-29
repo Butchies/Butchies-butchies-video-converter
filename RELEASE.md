@@ -1,3 +1,7 @@
+**Neu in 2.9.4**
+- „✨ KI: Originale zum Löschen vormerken“ und „🧹 Aufräumen“ merken das Original jetzt vor, wenn die Kopie **gute Qualität** hat – auch wenn beim Umwandeln eine Ton- oder Untertitelspur weggelassen wurde. Das steht nur noch als Info (ℹ) in der Status-Spalte.
+- Gesperrt wird nur noch, wenn die Kopie **unter deiner Mindest-Qualität** liegt oder **eine andere Länge** hat (andere Fassung oder abgebrochene Datei). Die Meldung nennt jetzt den Grund.
+
 **Neu in 2.9.3**
 - Unter dem Programm-Namen steht wieder **Version + Grafikkarten + Monitor-Modus** (z. B. „Version 2.9.3 · Radeon 760M + Radeon RX 7600M XT · 🖥 1 Monitor“) statt nur „Vorschau“.
 - Wieder da (waren seit 2.6.6 versehentlich verschwunden): **Rechtsklick-Menü im Ordner-Abgleich** (Umbenennen, Gruppen-Tag, Ähnliche Filme, Standbild als JPG, Abspielen, Konverter, Explorer, Aufräumen, Löschen), das **🧹 Aufräumen-Fenster** und die **Größe der Oberfläche** (Groß/Mittel/Klein).
