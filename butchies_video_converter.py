@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.7.2'
+VERSION = '2.8.0'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1801,6 +1801,161 @@ def quick_hash(path):
     return h.hexdigest()[:16]
 
 
+# ---------- Abgleich: Qualität der Kopie gegenüber dem Original ----------
+CMPQ_FILE = HOME / 'cmpq.json'
+CMPQ_LOCK = threading.Lock()
+CMPQ = {'d': None}
+
+
+def cmpq_db():
+    if CMPQ['d'] is None:
+        try:
+            d = json.loads(CMPQ_FILE.read_text(encoding='utf-8'))
+            CMPQ['d'] = d if isinstance(d, dict) and isinstance(d.get('i'), dict) else {'i': {}, 'v': {}}
+        except (OSError, ValueError):
+            CMPQ['d'] = {'i': {}, 'v': {}}
+        CMPQ['d'].setdefault('v', {})
+    return CMPQ['d']
+
+
+def cmpq_save():
+    with CMPQ_LOCK:
+        d = cmpq_db()
+        for k in ('i', 'v'):                     # nicht endlos wachsen lassen
+            if len(d[k]) > 20000:
+                for x in list(d[k])[:len(d[k]) - 20000]:
+                    d[k].pop(x, None)
+        try:
+            HOME.mkdir(parents=True, exist_ok=True)
+            tmp = CMPQ_FILE.with_suffix('.tmp')
+            tmp.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
+            os.replace(tmp, CMPQ_FILE)
+        except OSError:
+            pass
+
+
+def fkey(p):
+    st = os.stat(p)
+    return '%s|%d|%d' % (p, st.st_size, int(st.st_mtime))
+
+
+def qinfo(p):
+    """Kurzinfo für den Qualitätsvergleich (gemerkt, solange Größe + Datum gleich bleiben)."""
+    k = fkey(p)
+    d = cmpq_db()
+    if k in d['i']:
+        return d['i'][k]
+    size = os.path.getsize(p)
+    try:
+        e = probe(p)
+    except (ValueError, subprocess.TimeoutExpired) as ex:
+        r = {'err': str(ex) if isinstance(ex, ValueError) else 'Prüfung dauerte zu lange'}
+    else:
+        tot = size * 8 / 1000 / e['dur'] if e['dur'] else 0
+        r = {'w': e['w'], 'h': e['h'], 'dur': e['dur'], 'fps': e['fps'], 'hdr': e['hdr'], 'vc': e['vcodec'], 'bits': e['bits'],
+             'kbps': int(max(0, tot - e['akbps'])) if tot else 0, 'akbps': e['akbps'],
+             'audio': [{'c': a['codec'], 'ch': a['ch'], 'l': a['lang']} for a in e['tracks']['audio']],
+             'subs': [s['lang'] for s in e['tracks']['subs']], 'chap': e['tracks']['chapters']}
+    with CMPQ_LOCK:
+        d['i'][k] = r
+    return r
+
+
+def measure_pair(ref, ia, dist, ib, t, seg, w, h):
+    """Misst ein Stück der Kopie (dist) gegen dasselbe Stück vom Original (ref) – VMAF, sonst SSIM."""
+    tr = (TONEMAP + ',') if ia.get('hdr') and FILTERS['zscale'] else ''
+    td = (TONEMAP + ',') if ib.get('hdr') and FILTERS['zscale'] else ''
+    sc = 'scale=%d:%d:flags=bicubic,format=yuv420p,setpts=PTS-STARTPTS' % (w, h)
+    ins = ['-ss', '%.3f' % t, '-t', str(seg), '-i', dist, '-ss', '%.3f' % t, '-t', str(seg), '-i', ref]
+    if FILTERS['libvmaf']:
+        log = STAGE / ('vmafp-%s.json' % secrets.token_hex(4))
+        lav = '[0:v:0]%s%s[d];[1:v:0]%s%s[r];[d][r]libvmaf=log_fmt=json:log_path=%s:n_threads=%d' % (
+            td, sc, tr, sc, log.name, max(2, (os.cpu_count() or 4) // 2))
+        r = run([FFMPEG, '-hide_banner', '-v', 'error'] + ins + ['-lavfi', lav, '-f', 'null', '-'], timeout=1800, cwd=str(STAGE))
+        try:
+            data = json.loads(log.read_text(encoding='utf-8'))
+            log.unlink(missing_ok=True)
+            return round(fnum(data['pooled_metrics']['vmaf']['mean']), 2), 'vmaf'
+        except (OSError, ValueError, KeyError):
+            if r.returncode != 0:
+                raise ValueError('VMAF-Messung fehlgeschlagen: ' + r.stderr.decode('utf-8', 'replace')[-200:])
+    lav = '[0:v:0]%s%s[d];[1:v:0]%s%s[r];[d][r]ssim' % (td, sc, tr, sc)
+    r = run([FFMPEG, '-hide_banner'] + ins + ['-lavfi', lav, '-f', 'null', '-'], timeout=1800)
+    m = re.findall(r'All:([0-9.]+)', r.stderr.decode('utf-8', 'replace'))
+    if not m:
+        raise ValueError('Messung fehlgeschlagen')
+    return round(max(0.0, min(100.0, 100 - (1 - fnum(m[-1])) * 450)), 2), 'ssim'
+
+
+def task_cmpq(tid, pairs, deep=False, fracs=(.12, .3, .5, .7, .88), seg=4):
+    """pairs = [[original, kopie], …]. Schnell: Auflösung/Codec/Bitrate/Ton/Untertitel beider Dateien.
+    deep: zusätzlich echte Bild-Qualität (VMAF) der Kopie gegenüber dem Original an 5 Stellen."""
+    T = TASKS[tid]
+    res = T['result'] = {}
+    n = max(1, len(pairs))
+    dirty = 0
+    for i, (a, b) in enumerate(pairs):
+        if T.get('cancel'):
+            if dirty:
+                cmpq_save()
+            raise Abort()
+        T['pct'] = round(i / n * 100)
+        T['phase'] = '%d von %d · %s' % (i + 1, len(pairs), Path(b).name)
+        out = {}
+        try:
+            ia, ib = qinfo(a), qinfo(b)
+            out = {'a': ia, 'b': ib}
+            dirty += 1
+            if deep and not ia.get('err') and not ib.get('err'):
+                vk = fkey(a) + '>' + fkey(b)
+                d = cmpq_db()
+                if vk not in d['v']:
+                    if abs((ia['dur'] or 0) - (ib['dur'] or 0)) > 3:
+                        d['v'][vk] = {'err': 'unterschiedlich lang (%d s) – Bilder lassen sich nicht vergleichen' % abs(ia['dur'] - ib['dur'])}
+                    else:
+                        dur = min(ia['dur'], ib['dur'])
+                        sg = min(seg, max(1, dur / 8)) if dur else seg
+                        W = min(1920, ia['w'] or 1920) // 2 * 2
+                        H = int(round(W * (ia['h'] or 1080) / max(1, ia['w'] or 1920) / 2)) * 2
+                        vals, meth = [], 'vmaf'
+                        for j, f in enumerate(fracs):
+                            check_abort(T)
+                            T['pct'] = round((i + j / len(fracs)) / n * 100)
+                            T['phase'] = '%d von %d · Stelle %d von %d · %s' % (i + 1, len(pairs), j + 1, len(fracs), Path(b).name)
+                            v, meth = measure_pair(a, ia, b, ib, max(0, dur * f - sg / 2), sg, W, H)
+                            vals.append(v)
+                        avg = sum(vals) / len(vals)
+                        d['v'][vk] = {'v': round(avg, 2), 'min': round(min(vals), 2), 'm': meth, 'n': vals, 't': int(time.time())}
+                        if avg < 35:
+                            d['v'][vk]['err'] = 'Bilder passen nicht zusammen (anderer Schnitt oder Versatz?)'
+                    cmpq_save()
+                out['q'] = d['v'][vk]
+        except Abort:
+            raise
+        except Exception as ex:  # noqa: BLE001
+            out['err'] = str(ex)
+        res[a + '|' + b] = out
+    if dirty:
+        cmpq_save()
+    T['pct'], T['state'] = 100, 'fertig'
+
+
+def cmpq_cached(pairs):
+    """Was schon gemessen wurde, ohne etwas neu zu lesen."""
+    d, out = cmpq_db(), {}
+    for a, b in pairs:
+        try:
+            ka, kb = fkey(a), fkey(b)
+        except OSError:
+            continue
+        if ka in d['i'] and kb in d['i']:
+            o = {'a': d['i'][ka], 'b': d['i'][kb]}
+            if ka + '>' + kb in d['v']:
+                o['q'] = d['v'][ka + '>' + kb]
+            out[a + '|' + b] = o
+    return out
+
+
 def frame_bits(path):
     r = run([FFPROBE, '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)], timeout=30)
     dur = fnum(r.stdout.decode().strip())
@@ -2265,6 +2420,11 @@ class Handler(BaseHTTPRequestHandler):
                     except OSError:
                         out[p] = None
                 return self.send_json(200, {'hashes': out})
+            if path == '/api/cmpq':
+                prs = [[str(x[0]), str(x[1])] for x in (d.get('pairs') or []) if isinstance(x, list) and len(x) == 2][:5000]
+                if d.get('cached'):
+                    return self.send_json(200, {'res': cmpq_cached(prs)})
+                return self.send_json(200, {'task': start_task(task_cmpq, prs, bool(d.get('deep')))})
             if path == '/api/fp':
                 return self.send_json(200, {'task': start_task(task_fp, [p for p in d.get('paths', [])][:500])})
             if path == '/api/delete':
@@ -3600,6 +3760,18 @@ def selftest():
         check('Vorher/Nachher-Probe', Path(IMGS[TASKS[tid]['result']['after'].split('/')[-1]]).is_file())
     except Exception as ex:  # noqa: BLE001
         check('Vorher/Nachher-Probe', False, ex)
+    cp = work / 'Testfilm.2020.German.1080p.x265-Butchies-Groove.mkv'
+    r = run([FFMPEG, '-hide_banner', '-v', 'error', '-y', '-i', str(src), '-map', '0', '-c:v', 'libx265', '-preset', 'ultrafast', '-crf', '30',
+             '-x265-params', 'log-level=error', '-c:a', 'copy', '-c:s', 'copy', str(cp)], timeout=180)
+    tid = secrets.token_hex(4)
+    TASKS[tid] = {'state': 'läuft'}
+    try:
+        task_cmpq(tid, [[str(src), str(cp)]], True)
+        o = TASKS[tid]['result'][str(src) + '|' + str(cp)]
+        check('Abgleich: Qualität Kopie vs. Original', r.returncode == 0 and o['b']['vc'] == 'hevc' and len(o['b']['audio']) == 2
+              and 0 < o['q']['v'] <= 100 and not o['q'].get('err'), {'q': o.get('q'), 'err': o.get('err')})
+    except Exception as ex:  # noqa: BLE001
+        check('Abgleich: Qualität Kopie vs. Original', False, ex)
     if FILTERS['zscale']:
         r = run([FFMPEG, '-hide_banner', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=640x360:d=1', '-vf',
                  'format=yuv420p10le,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc,' + TONEMAP,

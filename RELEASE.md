@@ -1,3 +1,9 @@
+**Neu in 2.8.0**
+- Ordner-Abgleich zeigt jetzt bei jedem doppelten Film, **wie viel Qualität die umgewandelte Kopie gegenüber dem Original noch hat** (Status-Spalte): Auflösung, Codec, Bitrate, Ton- und Untertitelspuren beider Dateien und wie viel kleiner die Kopie ist – automatisch nach dem Abgleich.
+- Warnungen, wenn beim Umwandeln etwas verloren ging: kleinere Auflösung, HDR weg, Tonspur fehlt, DTS-HD/TrueHD nicht mehr drin, Ton heruntergemischt, Untertitel fehlen, Kopie kürzer/länger.
+- Neuer Knopf **„🎯 Qualität messen (VMAF)“**: vergleicht 5 Stellen der Kopie mit dem Original (markierte Filme oder alle im Reiter). Ergebnisse werden gespeichert.
+- Neuer Reiter **„🗑 Original kann weg“**: Kopie gemessen ≥ 93 (schwächste Stelle ≥ 85) und nichts verloren. „KI: Doppelte zum Löschen vormerken“ merkt dort das große Original vor, sonst wie bisher die kleinere Kopie.
+
 **Neu in 2.7.2**
 - „Nach dem Umwandeln: Herunterfahren / Energiesparen“ läuft jetzt ohne Windows-Fenster, das man erst bestätigen musste – nach 60 s Wartezeit geht der PC direkt aus bzw. in den Energiesparmodus.
 

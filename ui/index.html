@@ -385,6 +385,7 @@ body.m2 #cmpTbl{max-height:calc(var(--vh,calc(100vh*var(--iz,1))) - 300px);min-h
 .fc input{accent-color:var(--acc);margin-top:3px;width:16px;height:16px;flex:none}
 tr.mk td{background:color-mix(in srgb,var(--bad) 12%,transparent)}
 .st{font-size:11px;color:var(--mut);margin-top:4px}
+.qbox{margin-top:6px;font-size:11px;line-height:1.5}.qbadge{display:inline-block;font-weight:700;padding:1px 7px;border-radius:6px}.qbadge.est{font-weight:600;opacity:.9}.qln{color:var(--mut)}.qln b{color:var(--text);font-weight:700}.qwarn{color:var(--warn);font-weight:600}.qerr{color:var(--mut);font-style:italic}.qsafe{display:inline-block;margin-top:3px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .fold-h{cursor:pointer;user-select:none}.fold-h .chev{display:inline-block;transition:transform .2s;margin-left:4px}
 .fold-card.shut .fold-b{display:none}.fold-card.shut .fold-h{margin-bottom:0}.fold-card.shut .fold-h .chev{transform:rotate(-90deg)}
 .qi .qd{margin-left:8px}
@@ -987,6 +988,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="row">
     <button class="btn" id="bCmp">⟳ Neu abgleichen</button>
     <button class="btn" id="bHash" disabled title="Liest Anfang + Ende jeder Datei und vergleicht Prüfsummen">🔐 Inhalt prüfen (Hash)</button>
+    <button class="btn real-only" id="bQual" disabled title="Misst an 5 Stellen, wie viel Bild-Qualität die umgewandelte Kopie gegenüber dem Original noch hat (VMAF). Markierte Filme – sonst alle im aktuellen Reiter.">🎯 Qualität messen (VMAF)</button>
     <button class="btn" id="bRen" title="Benennt erkannte Filme einheitlich: Titel (Jahr).mkv">✏️ Einheitlich umbenennen</button>
   </div>
   <div id="cmpProg" hidden style="margin-top:12px"><div class="pgline"><small id="cmpProgTxt"></small><b id="cmpProgPct">0 %</b><button class="btn sm pstop" title="Abbrechen">⏹ Abbrechen</button></div><div class="segbar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -2107,8 +2109,10 @@ function compare(){
   CMP={same,similar,onlyA,onlyB};dbMatch();imgMatch();
   if(CS().img)setTimeout(fpAll,50);
   if(REAL)setTimeout(realTmdb,80);
+  if(REAL)setTimeout(qQuick,300);
   $('#cmpInfo').textContent=`${A.length} in A · ${B.length} in B · automatisch abgeglichen`;
   $('#bHash').disabled=!CMP.same.concat(CMP.similar).some(r=>(r.a.file||r.a.full)&&(r.b.file||r.b.full));
+  $('#bQual').disabled=!CMP.same.concat(CMP.similar).some(r=>qPair(r));
   for(const x of [...MK])if(!DIR[x.side].includes(x))MK.delete(x);
   renderCmp();
 }
@@ -2130,17 +2134,19 @@ function renderCmp(){
   if(!CMP)return;
   /* sortierte Gesamtliste nur einmal pro Abgleich bauen (bei 15.000 Dateien sonst ~1 s bei jedem Klick) */
   const all=CMP._all||(CMP._all=[...CMP.same,...CMP.similar,...CMP.onlyA,...CMP.onlyB].sort((p,q)=>COLL.compare((p.a||p.b).n.key,(q.a||q.b).n.key)));
+  CMP.safe=CMP.same.concat(CMP.similar).filter(r=>{const q=qState(r);return q&&q.safe});if(cTab==='safe'&&!CMP.safe.length)cTab='same';
   const T=[['all','Alle',all.length],['same','✓ Schon vorhanden',CMP.same.length],['similar','≈ Ähnlich',CMP.similar.length],['onlyA','Nur in A (neu)',CMP.onlyA.length],['onlyB','Nur in B',CMP.onlyB.length]];
+  if(CMP.safe.length)T.push(['safe','🗑 Original kann weg',CMP.safe.length]);
   $('#resTabs').innerHTML=T.map(t=>`<span class="pill ${cTab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}<em>${t[2]}</em></span>`).join('');
   $$('#resTabs .pill').forEach(p=>p.onclick=()=>{cTab=p.dataset.t;CLIM=200;renderCmp()});
   const rowsAll=cTab==='all'?all:CMP[cTab],rows=rowsAll.slice(0,CLIM); /* nur die ersten Einträge zeichnen – sonst wird alles träge */
   updMk();
   if(!rows.length){$('#cmpTbl').innerHTML='<div class="empty">Keine Einträge.</div>';return}
   const more=rowsAll.length>rows.length?`<div class="row" style="justify-content:center;padding:10px"><button class="btn sm" id="cmpMore">▾ Weitere ${Math.min(200,rowsAll.length-rows.length)} anzeigen (${rows.length.toLocaleString('de-DE')} von ${rowsAll.length.toLocaleString('de-DE')})</button></div>`:'';
-  $('#cmpTbl').innerHTML=`<table><thead><tr><th style="width:42%">📁 Ordner A</th><th style="width:16%">Status</th><th style="width:42%">📁 Ordner B</th></tr></thead><tbody>${
+  $('#cmpTbl').innerHTML=`<table><thead><tr><th style="width:39%">📁 Ordner A</th><th style="width:22%">Status</th><th style="width:39%">📁 Ordner B</th></tr></thead><tbody>${
     rows.map(r=>{const [lb,c]=ST[r.type];const near=r.type==='onlyA'&&r.b&&r.s>=.3?`<div class="st">nächster Treffer: ${esc(r.b.name)} (${Math.round(r.s*100)} %)</div>`:'';
       const mk=(r.a&&MK.has(r.a))||(r.type!=='onlyA'&&r.b&&MK.has(r.b));
-      return `<tr class="${mk?'mk':''}"><td>${fileCell(r.a)}</td><td><span class="score" style="background:color-mix(in srgb,${c} 15%,transparent);color:${c}">${lb}</span>${r.a&&r.b&&r.type!=='onlyA'?' '+scPill(r.s):''}${r.img?'<br><span class="imgtag">🖼 gleiche Bilder, anderer Name</span>':''}${r.db?'<br><span class="imgtag">🎬 laut Filmdatenbank derselbe Film</span>':''}<div class="st">${why(r.type==='onlyA'?{}:r)}</div>${near}</td><td>${fileCell(r.type==='onlyA'?null:r.b)}</td></tr>`}).join('')}</tbody></table>${more}`;
+      return `<tr class="${mk?'mk':''}"><td>${fileCell(r.a)}</td><td><span class="score" style="background:color-mix(in srgb,${c} 15%,transparent);color:${c}">${lb}</span>${r.a&&r.b&&r.type!=='onlyA'?' '+scPill(r.s):''}${r.img?'<br><span class="imgtag">🖼 gleiche Bilder, anderer Name</span>':''}${r.db?'<br><span class="imgtag">🎬 laut Filmdatenbank derselbe Film</span>':''}<div class="st">${why(r.type==='onlyA'?{}:r)}</div>${r.type==='same'||r.type==='similar'?qCell(r):''}${near}</td><td>${fileCell(r.type==='onlyA'?null:r.b)}</td></tr>`}).join('')}</tbody></table>${more}`;
   {const m=$('#cmpMore');if(m)m.onclick=()=>{CLIM+=200;renderCmp()}}
   $$('[data-mk]').forEach(c=>c.onchange=()=>{const x=entry(c.dataset.mk);if(!x)return;c.checked?MK.add(x):MK.delete(x);renderCmp()});
   $$('[data-del]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.del);if(x)askDelete([x])});
@@ -2156,11 +2162,15 @@ $('#bDelMk').onclick=()=>askDelete([...MK]);
 $('#bProcMk').onclick=()=>{procEntries([...MK]);MK.clear();renderCmp()};
 $('#bAuto').onclick=()=>{
   if(!CMP)return;let n=0;
+  let no=0,open=0;
   for(const r of CMP.same){if(r.hash==='Inhalt unterschiedlich')continue;
-    const ratio=r.a.size/r.b.size; const del=ratio>1.03?r.b:r.a; // kleinere/schlechtere Kopie, bei Gleichstand die in A
+    const q=qState(r);let del;
+    if(q&&q.safe){del=q.p.o;no++} // Kopie nachgemessen gut genug -> großes Original weg
+    else{const ratio=r.a.size/r.b.size;del=ratio>1.03?r.b:r.a; // kleinere/schlechtere Kopie, bei Gleichstand die in A
+      if(!(q&&q.q))open++}
     if(!MK.has(del)){MK.add(del);n++}}
   cTab='same';renderCmp();
-  toast(n?`KI hat ${n} doppelte Datei(en) vorgemerkt (jeweils die kleinere Kopie, bei gleicher Größe die in A). Prüfen und dann „Markierte löschen“.`:'Keine Doppelten zum Vormerken gefunden.');
+  toast(n?`KI hat ${n} doppelte Datei(en) vorgemerkt${no?` – bei ${no} ist die Kopie gemessen gut genug, dort wird das große Original vorgemerkt`:''}; sonst jeweils die kleinere Kopie.${open&&REAL?` Tipp: Erst „🎯 Qualität messen“, dann kann die KI bei guten Kopien das Original vormerken.`:''} Prüfen und dann „Markierte löschen“.`:'Keine Doppelten zum Vormerken gefunden.');
 };
 /* Löschen mit eigenem Dialog */
 function askDelete(list){
@@ -2937,6 +2947,86 @@ setInterval(()=>{if(!REAL||!INFO||M2)return;let st={title:'',pct:null,state:'non
 let WATCH_T=0;
 setInterval(()=>{if(!REAL||!INFO)return;const pend=['A','B'].some(x=>META[x]&&META[x].pending&&META[x].pending.length);WATCH_T+=15;
   if(WATCH_T<(pend?30:60))return;WATCH_T=0;['A','B'].forEach(x=>{if(SRC[x]&&RAW[x].length&&!SCANNING[x])realScan(x,SRC[x],true)})},15000);
+/* ===== Abgleich: Wie viel Qualität hat die umgewandelte Kopie noch? (2.8.0) =====
+   Original = größere Datei des Paars, Kopie = kleinere. Schnellcheck (ffprobe) läuft automatisch,
+   echte Messung (VMAF, 5 Stellen) per Knopf „🎯 Qualität messen“. Ergebnisse merkt sich das Programm (HOME/cmpq.json). */
+const QRES=new Map(),SAFE_V=93,SAFE_MIN=85;let QRUN=false,QAGAIN=false;
+function qPair(r){if(!r||!r.a||!r.b||!r.a.full||!r.b.full)return null;return r.b.size<=r.a.size?{o:r.a,c:r.b,os:'A',cs:'B'}:{o:r.b,c:r.a,os:'B',cs:'A'}}
+const qKey=p=>p.o.full+'|'+p.c.full;
+function qEst(i){if(!i||!i.kbps||!i.w||!i.h)return null;const eff=(CEFF[i.vc]||1.2)*(i.bits>8?.95:1),px=i.w*i.h;
+  return interp(BPP,i.kbps*1000/(px*(i.fps||24))/eff*Math.pow(px/2073600,P_EXP),true)}
+const qRes2=i=>i.w>=3200?'2160p':i.w>=2400?'1440p':i.w>=1800?'1080p':i.w>=1200?'720p':i.h+'p';
+const qVc=v=>({h264:'H.264',hevc:'H.265',av1:'AV1',vp9:'VP9',mpeg2video:'MPEG-2',mpeg4:'MPEG-4',vc1:'VC-1'}[v]||String(v||'?').toUpperCase());
+const qMbit=k=>(k/1000).toFixed(1).replace('.',',')+' Mbit/s';
+const qChN=a=>Math.max(0,...a.map(x=>parseFloat(x.ch)||0));
+const LOSSLESS=/DTS-HD|DTS HD|TRUEHD|FLAC|PCM|DTS:X|ATMOS/i;
+function qWarn(o,c,cs){const w=[];
+  if(o.w&&c.w&&c.w<o.w*.9)w.push(`Auflösung kleiner (${qRes2(o)} → ${qRes2(c)})`);
+  if(o.hdr&&!c.hdr)w.push('HDR → SDR umgewandelt');
+  if(Math.abs((o.dur||0)-(c.dur||0))>3){const d=Math.round(c.dur-o.dur);w.push(`Kopie ${Math.abs(d)>=120?Math.round(Math.abs(d)/60)+' Min':Math.abs(d)+' s'} ${d<0?'kürzer':'länger'}`)}
+  if(c.audio.length<o.audio.length)w.push(`${o.audio.length-c.audio.length} Tonspur${o.audio.length-c.audio.length>1?'en':''} fehlt`);
+  else{const lo=o.audio.filter(a=>LOSSLESS.test(a.c)).map(a=>a.c),lc=c.audio.filter(a=>LOSSLESS.test(a.c)).map(a=>a.c);
+    if(lo.length&&lo.some(x=>!lc.includes(x)))w.push(`${[...new Set(lo.filter(x=>!lc.includes(x)))].join(', ')}-Ton nicht mehr drin (jetzt ${[...new Set(c.audio.map(a=>a.c))].join(', ')})`)}
+  if(qChN(c.audio)<qChN(o.audio))w.push(`Ton heruntergemischt (${o.audio.find(a=>parseFloat(a.ch)===qChN(o.audio)).ch} → ${c.audio.find(a=>parseFloat(a.ch)===qChN(c.audio))?.ch||'?'})`);
+  if(c.subs.length<o.subs.length)w.push(`${o.subs.length-c.subs.length} Untertitel fehlt`);
+  return w}
+function qState(r){const p=qPair(r);if(!p)return null;const x=QRES.get(qKey(p));if(!x)return {p};
+  if(x.err||!x.a||!x.b||x.a.err||x.b.err)return {p,err:x.err||(x.a&&x.a.err)||(x.b&&x.b.err)||'nicht lesbar'};
+  const warn=qWarn(x.a,x.b,p.cs),q=x.q&&!x.q.err?x.q:null;
+  let score=null,est=false;
+  if(q)score=q.v;else{const eo=qEst(x.a),ec=qEst(x.b);if(eo&&ec){score=Math.min(100,ec/Math.max(eo,1)*100-downPen(x.a.w,x.b.w));est=true}}
+  return {p,x,q,qerr:x.q&&x.q.err,warn,score,est,safe:!!q&&q.v>=SAFE_V&&q.min>=SAFE_MIN&&!warn.length}}
+function qLine(side,i,copy){return `<div class="qln">${copy?'↳ ':''}<b>${side}${copy?' Kopie':' Original'}:</b> ${qRes2(i)}${i.hdr?' HDR':''} · ${qVc(i.vc)}${i.bits>8?' 10-bit':''} · ${qMbit(i.kbps)} · Ton ${i.audio.length}${i.audio.length?` (${[...new Set(i.audio.map(a=>a.c))].slice(0,2).join('/')})`:''} · UT ${i.subs.length}</div>`}
+function qCell(r){if(!REAL)return '';const st=qState(r);if(!st)return '';
+  if(!st.x&&!st.err)return `<div class="qbox"><span class="qerr">📊 Qualität wird gelesen …</span></div>`;
+  if(st.err)return `<div class="qbox"><span class="qerr">📊 ${esc(st.err)}</span></div>`;
+  const {p,x}=st;let h='<div class="qbox">';
+  if(st.score!=null){const s=Math.round(st.score),[lb,c]=label(s);
+    h+=st.q?`<span class="qbadge" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" title="Gemessen an 5 Stellen (${st.q.m==='vmaf'?'VMAF':'SSIM'}) · schwächste Stelle ${Math.round(st.q.min)}">🎯 ${p.cs} behält ${s} % · ${lb}</span><div class="qln">gemessen (${st.q.m==='vmaf'?'VMAF':'SSIM'}), schwächste Stelle ${Math.round(st.q.min)}</div>`
+      :`<span class="qbadge est" style="background:color-mix(in srgb,${c} 10%,transparent);color:${c}" title="Grob geschätzt aus Bitrate, Codec und Auflösung – für eine sichere Aussage „🎯 Qualität messen“">≈ ${p.cs} behält ca. ${s} % · ${lb}</span><div class="qln">geschätzt – genau: 🎯 Qualität messen</div>`}
+  h+=qLine(p.os,x.a,false)+qLine(p.cs,x.b,true);
+  const sv=p.o.size-p.c.size;if(sv>0)h+=`<div class="qln">Kopie ist ${Math.round(sv/p.o.size*100)} % kleiner (spart ${fmtMB(sv/1048576)})</div>`;
+  st.warn.forEach(w=>h+=`<div class="qwarn">⚠ ${esc(w)}</div>`);
+  if(st.qerr)h+=`<div class="qwarn">⚠ ${esc(st.qerr)}</div>`;
+  if(st.safe)h+=`<span class="qsafe">🗑 Original (${p.os}) kann weg – spart ${fmtMB(p.o.size/1048576)}</span>`;
+  return h+'</div>'}
+let QREND=0;function qRender(force){const n=Date.now();if(!force&&n-QREND<1500)return;QREND=n;renderCmp()}
+function qMerge(res){let ch=false;for(const k in res||{}){const v=res[k];const o=QRES.get(k);if(!o||JSON.stringify(o)!==JSON.stringify(v)){QRES.set(k,v);ch=true}}return ch}
+async function qQuick(){
+  if(!REAL||!CMP)return;if(QRUN){QAGAIN=true;return}
+  const ps=CMP.same.concat(CMP.similar).map(qPair).filter(Boolean);if(!ps.length)return;
+  QRUN=true;try{
+    const todo=ps.filter(p=>!QRES.has(qKey(p)));if(!todo.length)return;
+    const pairs=todo.map(p=>[p.o.full,p.c.full]);
+    try{const {res}=await api('/api/cmpq',{pairs,cached:true});if(qMerge(res))qRender(true)}catch(e){}
+    const rest=pairs.filter(x=>!QRES.has(x[0]+'|'+x[1]));if(!rest.length)return;
+    const {task}=await api('/api/cmpq',{pairs:rest});
+    const res=await waitTask(task,t=>{if(qMerge(t.result))qRender()}).catch(e=>e.partial||{});
+    qMerge(res);qRender(true);
+  }catch(e){}finally{QRUN=false;if(QAGAIN){QAGAIN=false;setTimeout(qQuick,500)}}
+}
+$('#bQual').onclick=async()=>{
+  if(!REAL||!CMP)return;
+  const mkRows=CMP.same.concat(CMP.similar).filter(r=>MK.has(r.a)||MK.has(r.b));
+  const pool=mkRows.length?mkRows:(cTab==='similar'?CMP.similar:cTab==='all'?CMP.same.concat(CMP.similar):CMP.same);
+  const ps=pool.map(qPair).filter(Boolean),todo=ps.filter(p=>{const x=QRES.get(qKey(p));return !(x&&x.q)});
+  if(!ps.length)return toast('Keine Paare zum Messen (beide Dateien müssen vorhanden sein).');
+  if(!todo.length)return toast(`Alle ${ps.length} Filme sind schon gemessen.`);
+  const go=async()=>{
+    const pairs=todo.map(p=>[p.o.full,p.c.full]);$('#bQual').disabled=true;
+    try{const {task}=await api('/api/cmpq',{pairs,deep:true});
+      let res;try{res=await waitTask(task,t=>{prog('cmpProg','cmpProgTxt','cmpProgPct',t.pct||0,`🎯 Qualität messen · ${t.phase||''}`);if(qMerge(t.result))qRender()},true)}
+      catch(e){if(!e.abort)throw e;res=e.partial;toast('Messen abgebrochen – bis dahin Gemessenes bleibt gespeichert.')}
+      qMerge(res);prog('cmpProg',null,null,null);
+      const n=todo.filter(p=>{const s=qState({a:p.o,b:p.c});return s&&s.safe}).length;
+      renderCmp();if(n)toast(`Fertig: Bei ${n} Film(en) ist die Kopie so gut, dass das Original weg kann.`,'Anzeigen',()=>{cTab='safe';renderCmp()});
+      else toast('Messung fertig – Ergebnis steht in der Status-Spalte.');
+    }catch(err){prog('cmpProg',null,null,null);toast(err.message)}
+    $('#bQual').disabled=false};
+  if(todo.length<=2)return go();
+  ask(`🎯 ${todo.length} Filme messen?`,`<p>Die KI vergleicht bei jedem Film 5 kurze Stellen der Kopie mit dem Original und sagt dir, wie viel Bild-Qualität noch übrig ist.</p><p style="margin-top:8px">Dauert etwa <b>1 Minute pro Film</b> (übers Netzwerk/NAS etwas länger) – also rund <b>${todo.length<60?todo.length+' Minuten':Math.round(todo.length/60*10)/10+' Stunden'}</b>. Du kannst jederzeit abbrechen; schon Gemessenes bleibt gespeichert.</p>${mkRows.length?'':'<p style="margin-top:8px;color:var(--muted)">Tipp: Wenn du Filme markierst, werden nur die gemessen.</p>'}`,
+    [{t:'Abbrechen'},{t:'🎯 Messen',cls:'pri',fn:go}]);
+};
 async function realHash(){
   const rows=CMP.same.concat(CMP.similar).filter(r=>r.a.full&&r.b.full);if(!rows.length)return;
   $('#bHash').textContent='🔐 prüfe …';
