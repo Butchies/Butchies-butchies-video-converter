@@ -1,3 +1,8 @@
+**Neu in 2.9.3**
+- Unter dem Programm-Namen steht wieder **Version + Grafikkarten + Monitor-Modus** (z. B. „Version 2.9.3 · Radeon 760M + Radeon RX 7600M XT · 🖥 1 Monitor“) statt nur „Vorschau“.
+- Wieder da (waren seit 2.6.6 versehentlich verschwunden): **Rechtsklick-Menü im Ordner-Abgleich** (Umbenennen, Gruppen-Tag, Ähnliche Filme, Standbild als JPG, Abspielen, Konverter, Explorer, Aufräumen, Löschen), das **🧹 Aufräumen-Fenster** und die **Größe der Oberfläche** (Groß/Mittel/Klein).
+- Aufräumen schlägt jetzt wie der KI-Knopf das **große Original** vor (nicht, wenn die Kopie schlechter ist oder Spuren fehlen); die Anzahl wird richtig angezeigt.
+
 **Neu in 2.9.2**
 - Ordner-Abgleich / Qualität: Wenn die NAS kurz nicht erreichbar ist („WinError 1231 – Die Netzwerkadresse ist nicht erreichbar“), versucht das Programm es jetzt selbst noch zweimal und danach automatisch jede Minute erneut, statt den Fehler dauerhaft stehen zu lassen. Angezeigt wird ein verständlicher Hinweis „📡 NAS gerade nicht erreichbar …“.
 - Früher gemerkte Lese-Fehler werden beim Start verworfen und neu geprüft.
