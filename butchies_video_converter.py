@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.9.7'
+VERSION = '2.9.8'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -489,6 +489,31 @@ def add_files(paths):
     files = expand(paths)
     with concurrent.futures.ThreadPoolExecutor(4) as ex:
         return list(ex.map(file_entry, files))
+
+
+def task_add(tid, paths):
+    """Viele Dateien prüfen (z. B. 300 Filme von der NAS) – mit Fortschritt, Ergebnisse kommen nach und nach."""
+    T = TASKS[tid]
+    T['phase'] = 'Suche Videodateien …'
+    files = expand(paths)
+    res = T['result'] = {'files': [], 'total': len(files)}
+    done = [0]
+    lock = threading.Lock()
+
+    def one(f):
+        if T.get('cancel'):
+            return
+        e = file_entry(f)
+        with lock:
+            res['files'].append(e)
+            done[0] += 1
+            T['pct'] = round(done[0] / max(1, len(files)) * 100)
+            T['phase'] = '%d von %d · %s' % (done[0], len(files), Path(f).name)
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        list(ex.map(one, files))
+    if T.get('cancel'):
+        raise Abort()
+    T['pct'], T['state'] = 100, 'fertig'
 
 
 def fpath(fid):
@@ -2356,6 +2381,8 @@ class Handler(BaseHTTPRequestHandler):
             d = self.body_json()
             if path == '/api/pick':
                 return self.send_json(200, {'paths': pick(d.get('kind', 'files'), d.get('start', ''))})
+            if path == '/api/add' and d.get('task'):
+                return self.send_json(200, {'task': start_task(task_add, [p for p in d.get('paths', []) if p])})
             if path == '/api/add':
                 return self.send_json(200, {'files': add_files([p for p in d.get('paths', []) if p])})
             if path == '/api/convert':

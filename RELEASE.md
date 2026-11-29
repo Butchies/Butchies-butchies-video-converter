@@ -1,3 +1,9 @@
+**Neu in 2.9.8**
+- Ordner-Abgleich → **„⚙ Markierte verarbeiten“ startet die Umwandlung jetzt direkt** – mit Fortschrittsfenster. Vorher landeten die Dateien nur still in der Warteschlange.
+- Beim Prüfen vieler Dateien (z. B. 342 Filme von der NAS) siehst du jetzt einen **Fortschrittsbalken** („Prüfe 40 von 342 …“); die Warteschlange füllt sich nach und nach. Abbrechen geht mit ⏹.
+- Läuft schon eine Umwandlung, kommen die neuen Dateien automatisch danach dran.
+- Einzelne Datei mit ⚙: Hinweis mit Knopf „▶ Jetzt umwandeln“.
+
 **Neu in 2.9.7**
 - Ordner-Abgleich: neuer Knopf **„☑ Alle markieren“** – markiert alle Einträge im gewählten Reiter (auch die noch nicht angezeigten): „Nur in A“ → Datei in A, „Nur in B“ → Datei in B, doppelte Filme → das große Original. Nochmal klicken hebt die Markierung im Reiter wieder auf.
 

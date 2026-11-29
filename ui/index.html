@@ -2035,7 +2035,7 @@ function runNext(){
       renderQ(); setTimeout(runNext,500)}
   },250);
 }
-function finishAll(){RUN.on=false;pgEnd('done');$('#bPause').disabled=true;$('#bStop').disabled=true;$('#bStart').disabled=false;$('#monFile').textContent='fertig';setSeg(100);log('ai','KI: Warteschlange abgeschlossen.');renderQ();
+function finishAll(){RUN.on=false;if(START_AFTER&&REAL){START_AFTER=false;if(Q.some(q=>q.state==='wait'&&!(q.bad&&!q.force)))setTimeout(()=>realStart(),2000)}pgEnd('done');$('#bPause').disabled=true;$('#bStop').disabled=true;$('#bStart').disabled=false;$('#monFile').textContent='fertig';setSeg(100);log('ai','KI: Warteschlange abgeschlossen.');renderQ();
   const so=settings().out,n=Q.filter(x=>x.state==='done').length;
   if(REAL)return realAfterAll();
   if(so.push){log('ok',`📱 Nachricht ans Handy: „${n} Video(s) fertig umgewandelt“`);toast(`📱 Handy-Nachricht: ${n} Video(s) fertig.`)}
@@ -2228,7 +2228,7 @@ $('#bMarkAll').onclick=()=>{if(!CMP)return;const rows=cTab==='all'?(CMP._all||[]
   const all=l.every(x=>MK.has(x));l.forEach(x=>all?MK.delete(x):MK.add(x));renderCmp();
   toast(all?`Markierung von ${l.length} Datei(en) aufgehoben.`:`${l.length} Datei(en) markiert – jetzt „⚙ Markierte verarbeiten“ oder „🗑 Markierte löschen“.`)};
 $('#bDelMk').onclick=()=>askDelete([...MK]);
-$('#bProcMk').onclick=()=>{procEntries([...MK]);MK.clear();renderCmp()};
+$('#bProcMk').onclick=()=>{procEntries([...MK],true);MK.clear();renderCmp()};
 $('#bAuto').onclick=()=>{
   /* Ziel: Platz schaffen -> das große Original (bei gleicher Größe das in A) vormerken, die umgewandelte Kopie bleibt.
      Nicht vorgemerkt wird nur, wenn die Kopie unter der Mindest-Qualität liegt oder eine andere Länge hat (andere Fassung/abgebrochen).
@@ -2262,8 +2262,15 @@ function doDelete(list){
 function restore(list){list.forEach(x=>{if(!DIR[x.side].includes(x))DIR[x.side].push(x)});TRASH=TRASH.filter(x=>!list.includes(x));cntDir('A');cntDir('B');autoCmp();updMk();toast(`${list.length} Datei(en) wiederhergestellt.`)}
 /* Verarbeiten -> Konverter */
 function guessMeta(name){const s=name.toLowerCase();const w=/2160p|4k|uhd/.test(s)?3840:/720p/.test(s)?1280:/576p|dvd|\.avi$/.test(s)?720:1920;return {w,h:w===720?576:Math.round(w*9/16),dur:/s\d\de\d\d/.test(s)?2700:6600,fps:/s\d\de\d\d/.test(s)?25:23.976}}
-function procEntries(list){
-  if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);realAdd(l.map(x=>x.full)).then(()=>{renderCmp();toast(`${l.length} Datei(en) in die Konverter-Warteschlange gelegt.`,'Zum Konverter',()=>showTab('conv'))});return}
+/* Nach „Markierte verarbeiten“: Umwandlung gleich starten (mit Fortschrittsfenster). Läuft schon eine, kommen die neuen danach dran. */
+let START_AFTER=false;
+function goConvert(n){if(RUN.on){START_AFTER=true;toast(`${n} Datei(en) liegen in der Warteschlange – sie werden umgewandelt, sobald die laufende Liste fertig ist.`);return}
+  showTab('conv');toast(`▶ Starte die Umwandlung von ${n} Datei(en) …`);setTimeout(()=>realStart(),300)}
+function procEntries(list,autoGo){
+  if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
+    realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
+      if(autoGo)return goConvert(fs.length);
+      toast(`${fs.length} Datei(en) in die Konverter-Warteschlange gelegt.`,'▶ Jetzt umwandeln',()=>goConvert(fs.length))});return}
   let n=0;
   for(const x of list){
     if(Q.some(q=>q.src===x))continue;
@@ -2631,12 +2638,23 @@ function eToQ(e){return {id:++uid,fid:e.id,name:e.name,path:e.path,size:e.size,w
   tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,state:'wait',prog:0}}
 async function realAdd(paths,open){
   if(!paths||!paths.length)return;
-  toast(`Prüfe ${paths.length>1||/\\$|[^.]{6}$/.test(paths[0])?'Dateien':'Datei'} … (Auflösung, Spuren, HDR, Defekt-Check)`);
+  const many=paths.length>3||(paths.length===1&&/\\$|[^.]{6}$/.test(paths[0])); /* viele Dateien oder ein Ordner */
+  if(!many)toast(`Prüfe ${paths.length>1||/\\$|[^.]{6}$/.test(paths[0])?'Dateien':'Datei'} … (Auflösung, Spuren, HDR, Defekt-Check)`);
   try{
-    const r=await api('/api/add',{paths});let n=0,first=null;
-    for(const e of r.files){let q=Q.find(x=>x.fid===e.id);if(!q){q=eToQ(e);Q.push(q);n++;if(e.bad)log('warn',`KI-Prüflauf: „${esc(e.name)}“ – ${esc(e.bad)}. Wird übersprungen.`)}first=first||q}
-    if(!r.files.length){toast('Keine Videodateien gefunden.');return}
+    let n=0,first=null;const seen=new Set();
+    const take=list=>{for(const e of list||[]){if(seen.has(e.id))continue;seen.add(e.id);let q=Q.find(x=>x.fid===e.id);if(!q){q=eToQ(e);Q.push(q);n++;if(e.bad)log('warn',`KI-Prüflauf: „${esc(e.name)}“ – ${esc(e.bad)}. Wird übersprungen.`)}first=first||q}};
+    let files;
+    if(many){ /* 2.9.8: viele Dateien (z. B. aus dem Abgleich) – mit Fortschritt, Liste füllt sich nach und nach */
+      const {task}=await api('/api/add',{paths,task:true});let lt=0;
+      const show=t=>{const p=t.pct||0,tx=`🔍 Prüfe Dateien für den Konverter · ${t.phase||''}`;if($('#v-cmp').classList.contains('on'))prog('cmpProg','cmpProgTxt','cmpProgPct',p,tx);
+        if(t.result){take(t.result.files);const now=Date.now();if(now-lt>1500){lt=now;renderQ();update();toast(`🔍 Prüfe ${t.result.files.length} von ${t.result.total||paths.length} Dateien … ${p} % (Auflösung, Spuren, Defekt-Check)`)}}};
+      try{files=(await waitTask(task,show,true)).files}catch(e){if(!e.abort)throw e;files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
+      prog('cmpProg',null,null,null);
+    }else files=(await api('/api/add',{paths})).files;
+    take(files);
+    if(!files.length){toast('Keine Videodateien gefunden.');return}
     if(!selId&&Q.length)selId=Q[0].id;renderQ();update();log('',`${n} Datei(en) hinzugefügt.`);toast(`${n} Datei(en) hinzugefügt.`);
+    const r={files};
     if(open&&first){openInPlayer(first);showTab('play')}
     return r.files;
   }catch(err){toast('Fehler: '+err.message)}
