@@ -1,3 +1,6 @@
+**Neu in 2.9.7**
+- Ordner-Abgleich: neuer Knopf **„☑ Alle markieren“** – markiert alle Einträge im gewählten Reiter (auch die noch nicht angezeigten): „Nur in A“ → Datei in A, „Nur in B“ → Datei in B, doppelte Filme → das große Original. Nochmal klicken hebt die Markierung im Reiter wieder auf.
+
 **Neu in 2.9.6**
 - Fenster „⚙ Einstellungen“ und „🎙️ Ton“: kein leerer Streifen mehr am rechten Rand – der Inhalt füllt das Fenster wieder ganz aus (auch bei Größe Mittel/Klein).
 

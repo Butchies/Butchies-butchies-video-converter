@@ -999,6 +999,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="res" id="resTabs"></div>
   <div class="row" style="margin-bottom:8px">
     <button class="btn sm" id="bAuto" title="Merkt bei doppelten Filmen das große Original vor (Platz schaffen) – nicht, wenn die Kopie unter deiner Mindest-Qualität liegt oder eine andere Länge hat">✨ KI: Originale zum Löschen vormerken</button>
+    <button class="btn sm" id="bMarkAll" title="Markiert alle Einträge im gewählten Reiter: Nur in A → Datei in A, Nur in B → Datei in B, doppelte Filme → das große Original">☑ Alle markieren</button>
     <button class="btn sm" id="bMarkNone">Markierung aufheben</button>
     <span style="flex:1"></span>
     <span id="mkInfo" style="font-size:12px;color:var(--mut)"></span>
@@ -2221,6 +2222,11 @@ function updMk(){try{renderBil()}catch(e){}const n=MK.size,sz=[...MK].reduce((s,
   const br=$('#bRestore');if(br)br.onclick=()=>restore(TRASH.slice())}
 $('#bCmp').onclick=async()=>{if(REAL&&(SRC.A||SRC.B)){for(const x of ['A','B'])if(SRC[x])await realScan(x,SRC[x],false,true);return}compare()}; $('#cTh').onchange=()=>CMP&&compare(); $('#cVid').onchange=()=>autoCmp();
 $('#bMarkNone').onclick=()=>{MK.clear();renderCmp()};
+/* Alle im aktuellen Reiter markieren (auch die noch nicht gezeichneten); nochmal klicken = Markierung im Reiter wieder weg */
+function markPick(r){if(r.type==='onlyA')return r.a;if(r.type==='onlyB')return r.b;if(!r.a||!r.b)return r.a||r.b;return r.b.size>r.a.size*1.03?r.b:r.a}
+$('#bMarkAll').onclick=()=>{if(!CMP)return;const rows=cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(Boolean);if(!l.length)return toast('Keine Einträge in diesem Reiter.');
+  const all=l.every(x=>MK.has(x));l.forEach(x=>all?MK.delete(x):MK.add(x));renderCmp();
+  toast(all?`Markierung von ${l.length} Datei(en) aufgehoben.`:`${l.length} Datei(en) markiert – jetzt „⚙ Markierte verarbeiten“ oder „🗑 Markierte löschen“.`)};
 $('#bDelMk').onclick=()=>askDelete([...MK]);
 $('#bProcMk').onclick=()=>{procEntries([...MK]);MK.clear();renderCmp()};
 $('#bAuto').onclick=()=>{

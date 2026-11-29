@@ -65,3 +65,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.9.4 (Nutzerwunsch): fehlende Ton-/Untertitelspuren, Auflösung, HDR = nur Info (`st.warn`, ℹ), blockieren NICHT. `qBlock(st)` sperrt Vormerken/Aufräumen/safe nur bei `qerr`, `st.hard` (Längen-Diff > 3 s) oder `score < minQ`.
 - 2.9.5 Final (FINAL.txt): Updates direkt: `updDirect` (KV `bvc-updinst`, Standard an, Checkbox `#updInst`): 20-s-Toast „Nicht jetzt“ -> `updRun`; wartet bei `RUN.on` (`UPD_PEND`, Prüfung jede Minute), nicht bei `window.POWER_PEND` (Herunterfahren < 10 min). Erneute Prüfung alle 3 h.
 - 2.9.6: `#setDlg`/`#sndDlg`: Breite am `<dialog>` (ID schlägt `.qdlg` 900 px), `.dlg` width:auto – vorher 900er Fenster mit 760er Inhalt = Lücke rechts.
+- 2.9.7: `#bMarkAll` („Alle markieren“, Toggle) über ALLE Zeilen des Reiters (`CMP._all`/`CMP[cTab]`), `markPick`: onlyA->a, onlyB->b, Paar->größere Datei.
