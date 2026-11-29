@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.9.1'
+VERSION = '2.9.2'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1815,6 +1815,8 @@ def cmpq_db():
         except (OSError, ValueError):
             CMPQ['d'] = {'i': {}, 'v': {}}
         CMPQ['d'].setdefault('v', {})
+        for k in [k for k, v in CMPQ['d']['i'].items() if not isinstance(v, dict) or v.get('err')]:
+            CMPQ['d']['i'].pop(k, None)       # alte gemerkte Fehler (z. B. NAS kurz weg) neu versuchen
     return CMPQ['d']
 
 
@@ -1839,23 +1841,52 @@ def fkey(p):
     return '%s|%d|%d' % (p, st.st_size, int(st.st_mtime))
 
 
-def qinfo(p):
-    """Kurzinfo für den Qualitätsvergleich (gemerkt, solange Größe + Datum gleich bleiben)."""
-    k = fkey(p)
+class NetGone(Exception):
+    """NAS/Netzwerk gerade nicht erreichbar – später noch einmal versuchen, nichts merken."""
+
+
+def net_retry(fn, *a, tries=3, T=None):
+    """Kurze Netzwerk-Aussetzer (z. B. WinError 1231/53/64 bei der NAS) abfangen: bis zu 3 Versuche mit Pause."""
+    for i in range(tries):
+        try:
+            return fn(*a)
+        except OSError as ex:
+            if isinstance(ex, FileNotFoundError) and a and os.path.isdir(os.path.dirname(str(a[0]))):
+                raise                            # Ordner erreichbar, Datei wirklich weg
+            if i == tries - 1:
+                raise NetGone(str(ex)) from ex
+            if T is not None:
+                T['phase'] = 'Netzwerk/NAS hakt – neuer Versuch in %d s …' % (3 * (i + 1))
+            time.sleep(3 * (i + 1))
+            check_abort(T)
+
+
+def qinfo(p, T=None):
+    """Kurzinfo für den Qualitätsvergleich (gemerkt, solange Größe + Datum gleich bleiben).
+    Fehler werden NICHT gemerkt (bei der NAS sind sie meist nur kurz)."""
+    k = net_retry(fkey, p, T=T)
     d = cmpq_db()
     if k in d['i']:
         return d['i'][k]
-    size = os.path.getsize(p)
-    try:
-        e = probe(p)
-    except (ValueError, subprocess.TimeoutExpired) as ex:
-        r = {'err': str(ex) if isinstance(ex, ValueError) else 'Prüfung dauerte zu lange'}
-    else:
-        tot = size * 8 / 1000 / e['dur'] if e['dur'] else 0
-        r = {'w': e['w'], 'h': e['h'], 'dur': e['dur'], 'fps': e['fps'], 'hdr': e['hdr'], 'vc': e['vcodec'], 'bits': e['bits'],
-             'kbps': int(max(0, tot - e['akbps'])) if tot else 0, 'akbps': e['akbps'],
-             'audio': [{'c': a['codec'], 'ch': a['ch'], 'l': a['lang']} for a in e['tracks']['audio']],
-             'subs': [s['lang'] for s in e['tracks']['subs']], 'chap': e['tracks']['chapters']}
+    size = net_retry(os.path.getsize, p, T=T)
+    e = None
+    for i in range(2):
+        try:
+            e = probe(p)
+            break
+        except (ValueError, subprocess.TimeoutExpired) as ex:
+            try:
+                os.stat(p)                       # Datei noch da? Dann ist sie wirklich nicht lesbar
+            except OSError as ex2:
+                raise NetGone(str(ex2)) from ex2
+            if i == 1:
+                return {'err': str(ex) if isinstance(ex, ValueError) else 'Prüfung dauerte zu lange'}
+            time.sleep(2)
+    tot = size * 8 / 1000 / e['dur'] if e['dur'] else 0
+    r = {'w': e['w'], 'h': e['h'], 'dur': e['dur'], 'fps': e['fps'], 'hdr': e['hdr'], 'vc': e['vcodec'], 'bits': e['bits'],
+         'kbps': int(max(0, tot - e['akbps'])) if tot else 0, 'akbps': e['akbps'],
+         'audio': [{'c': a['codec'], 'ch': a['ch'], 'l': a['lang']} for a in e['tracks']['audio']],
+         'subs': [s['lang'] for s in e['tracks']['subs']], 'chap': e['tracks']['chapters']}
     with CMPQ_LOCK:
         d['i'][k] = r
     return r
@@ -1903,11 +1934,11 @@ def task_cmpq(tid, pairs, deep=False, fracs=(.12, .3, .5, .7, .88), seg=4):
         T['phase'] = '%d von %d · %s' % (i + 1, len(pairs), Path(b).name)
         out = {}
         try:
-            ia, ib = qinfo(a), qinfo(b)
+            ia, ib = qinfo(a, T), qinfo(b, T)
             out = {'a': ia, 'b': ib}
             dirty += 1
             if deep and not ia.get('err') and not ib.get('err'):
-                vk = fkey(a) + '>' + fkey(b)
+                vk = net_retry(fkey, a, T=T) + '>' + net_retry(fkey, b, T=T)
                 d = cmpq_db()
                 if vk not in d['v']:
                     if abs((ia['dur'] or 0) - (ib['dur'] or 0)) > 3:
@@ -1932,6 +1963,12 @@ def task_cmpq(tid, pairs, deep=False, fracs=(.12, .3, .5, .7, .88), seg=4):
                 out['q'] = d['v'][vk]
         except Abort:
             raise
+        except FileNotFoundError:
+            out = {'err': 'Datei ist nicht mehr vorhanden (gelöscht oder umbenannt?)'}
+        except NetGone:
+            out = {'net': True, 'err': 'NAS/Netzwerk gerade nicht erreichbar – wird gleich noch einmal versucht'}
+        except OSError as ex:
+            out = {'net': True, 'err': 'NAS/Netzwerk gerade nicht erreichbar – wird gleich noch einmal versucht (%s)' % ex.__class__.__name__}
         except Exception as ex:  # noqa: BLE001
             out['err'] = str(ex)
         res[a + '|' + b] = out

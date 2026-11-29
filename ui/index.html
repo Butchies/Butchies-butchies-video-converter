@@ -2962,7 +2962,7 @@ setInterval(()=>{if(!REAL||!INFO)return;const pend=['A','B'].some(x=>META[x]&&ME
 /* ===== Abgleich: Wie viel Qualität hat die umgewandelte Kopie noch? (2.8.0) =====
    Original = größere Datei des Paars, Kopie = kleinere. Schnellcheck (ffprobe) läuft automatisch,
    echte Messung (VMAF, 5 Stellen) per Knopf „🎯 Qualität messen“. Ergebnisse merkt sich das Programm (HOME/cmpq.json). */
-const QRES=new Map(),SAFE_V=93,SAFE_MIN=85;let QRUN=false,QAGAIN=false;
+const QRES=new Map(),SAFE_V=93,SAFE_MIN=85;let QRUN=false,QAGAIN=false,QRETRY=0;
 function qPair(r){if(!r||!r.a||!r.b||!r.a.full||!r.b.full)return null;return r.b.size<=r.a.size?{o:r.a,c:r.b,os:'A',cs:'B'}:{o:r.b,c:r.a,os:'B',cs:'A'}}
 const qKey=p=>p.o.full+'|'+p.c.full;
 function qEst(i){if(!i||!i.kbps||!i.w||!i.h)return null;const eff=(CEFF[i.vc]||1.2)*(i.bits>8?.95:1),px=i.w*i.h;
@@ -2983,7 +2983,7 @@ function qWarn(o,c,cs){const w=[];
   if(c.subs.length<o.subs.length)w.push(`${o.subs.length-c.subs.length} Untertitel fehlt`);
   return w}
 function qState(r){const p=qPair(r);if(!p)return null;const x=QRES.get(qKey(p));if(!x)return {p};
-  if(x.err||!x.a||!x.b||x.a.err||x.b.err)return {p,err:x.err||(x.a&&x.a.err)||(x.b&&x.b.err)||'nicht lesbar'};
+  if(x.err||!x.a||!x.b||x.a.err||x.b.err)return {p,net:!!x.net,err:x.err||(x.a&&x.a.err)||(x.b&&x.b.err)||'nicht lesbar'};
   const warn=qWarn(x.a,x.b,p.cs),q=x.q&&!x.q.err?x.q:null;
   let score=null,est=false;
   if(q)score=q.v;else{const eo=qEst(x.a),ec=qEst(x.b);if(eo&&ec){score=Math.min(100,ec/Math.max(eo,1)*100-downPen(x.a.w,x.b.w));est=true}}
@@ -2991,7 +2991,7 @@ function qState(r){const p=qPair(r);if(!p)return null;const x=QRES.get(qKey(p));
 function qLine(side,i,copy){return `<div class="qln">${copy?'↳ ':''}<b>${side}${copy?' Kopie':' Original'}:</b> ${qRes2(i)}${i.hdr?' HDR':''} · ${qVc(i.vc)}${i.bits>8?' 10-bit':''} · ${qMbit(i.kbps)} · Ton ${i.audio.length}${i.audio.length?` (${[...new Set(i.audio.map(a=>a.c))].slice(0,2).join('/')})`:''} · UT ${i.subs.length}</div>`}
 function qCell(r){if(!REAL)return '';const st=qState(r);if(!st)return '';
   if(!st.x&&!st.err)return `<div class="qbox"><span class="qerr">📊 Qualität wird gelesen …</span></div>`;
-  if(st.err)return `<div class="qbox"><span class="qerr">📊 ${esc(st.err)}</span></div>`;
+  if(st.err)return `<div class="qbox"><span class="qerr">${st.net?'📡':'📊'} ${esc(st.err)}</span></div>`;
   const {p,x}=st;let h='<div class="qbox">';
   if(st.score!=null){const s=Math.round(st.score),[lb,c]=label(s);
     h+=st.q?`<span class="qbadge" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" title="Gemessen an 5 Stellen (${st.q.m==='vmaf'?'VMAF':'SSIM'}) · schwächste Stelle ${Math.round(st.q.min)}">🎯 ${p.cs} behält ${s} % · ${lb}</span><div class="qln">gemessen (${st.q.m==='vmaf'?'VMAF':'SSIM'}), schwächste Stelle ${Math.round(st.q.min)}</div>`
@@ -3020,13 +3020,14 @@ async function qQuick(){
   if(!REAL||!CMP)return;if(QRUN){QAGAIN=true;return}
   const ps=CMP.same.concat(CMP.similar).map(qPair).filter(Boolean);if(!ps.length)return;
   QRUN=true;try{
-    const todo=ps.filter(p=>!QRES.has(qKey(p)));if(!todo.length)return;
+    const todo=ps.filter(p=>{const x=QRES.get(qKey(p));return !x||x.net});if(!todo.length)return;
     const pairs=todo.map(p=>[p.o.full,p.c.full]);
     try{const {res}=await api('/api/cmpq',{pairs,cached:true});if(qMerge(res))qRender(true)}catch(e){}
-    const rest=pairs.filter(x=>!QRES.has(x[0]+'|'+x[1]));if(!rest.length)return;
+    const rest=pairs.filter(x=>{const v=QRES.get(x[0]+'|'+x[1]);return !v||v.net});if(!rest.length)return;
     const {task}=await api('/api/cmpq',{pairs:rest});
     const res=await waitTask(task,t=>{if(qMerge(t.result))qRender()}).catch(e=>e.partial||{});
     qMerge(res);qRender(true);
+    if([...QRES.values()].some(v=>v&&v.net)){clearTimeout(QRETRY);QRETRY=setTimeout(qQuick,60000)} /* NAS kurz weg -> in 1 Min. nochmal */
   }catch(e){}finally{QRUN=false;if(QAGAIN){QAGAIN=false;setTimeout(qQuick,500)}}
 }
 $('#bQual').onclick=async()=>{
@@ -3043,7 +3044,8 @@ $('#bQual').onclick=async()=>{
       catch(e){if(!e.abort)throw e;res=e.partial;toast('Messen abgebrochen – bis dahin Gemessenes bleibt gespeichert.')}
       qMerge(res);prog('cmpProg',null,null,null);
       const n=todo.filter(p=>{const s=qState({a:p.o,b:p.c});return s&&s.safe}).length;
-      renderCmp();if(n)toast(`Fertig: Bei ${n} Film(en) ist die Kopie so gut, dass das Original weg kann.`,'Anzeigen',()=>{cTab='safe';renderCmp()});
+      const nn=todo.filter(p=>{const x=QRES.get(qKey(p));return x&&x.net}).length;
+      renderCmp();if(nn)toast(`📡 ${nn} Film(e) konnten nicht gemessen werden – die NAS war kurz nicht erreichbar. Einfach nochmal auf „🎯 Qualität messen“ klicken.`);else if(n)toast(`Fertig: Bei ${n} Film(en) ist die Kopie so gut, dass das Original weg kann.`,'Anzeigen',()=>{cTab='safe';renderCmp()});
       else toast('Messung fertig – Ergebnis steht in der Status-Spalte.');
     }catch(err){prog('cmpProg',null,null,null);toast(err.message)}
     $('#bQual').disabled=false};

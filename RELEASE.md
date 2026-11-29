@@ -1,3 +1,7 @@
+**Neu in 2.9.2**
+- Ordner-Abgleich / Qualität: Wenn die NAS kurz nicht erreichbar ist („WinError 1231 – Die Netzwerkadresse ist nicht erreichbar“), versucht das Programm es jetzt selbst noch zweimal und danach automatisch jede Minute erneut, statt den Fehler dauerhaft stehen zu lassen. Angezeigt wird ein verständlicher Hinweis „📡 NAS gerade nicht erreichbar …“.
+- Früher gemerkte Lese-Fehler werden beim Start verworfen und neu geprüft.
+
 **Neu in 2.9.1**
 - Ordner-Abgleich: Der Knopf heißt jetzt **„✨ KI: Originale zum Löschen vormerken“** und merkt das **große Original** vor (bei gleicher Größe das in Ordner A) – die kleinere umgewandelte Kopie bleibt. So wird Platz geschaffen.
 - Sicherheit: Nicht vorgemerkt wird ein Original, wenn die Kopie unter deiner Mindest-Qualität liegt oder beim Umwandeln etwas verloren ging (Tonspur, Untertitel, Auflösung, Länge).
