@@ -1,3 +1,8 @@
+**Neu in 2.9.0**
+- Neue Einstellung **„🛑 Mindest-Qualität“** (Qualität & Steuerung, Standard 80): Würde ein Film beim Umwandeln darunter landen, wird er **automatisch nicht umgewandelt** – das Original bleibt. Die KI nimmt vorher noch eine andere Grafikkarte/den Prozessor, wenn der die Note schafft.
+- In der Warteschlange steht dann „🛑 Qualität 72 – nicht umgewandelt“, im Protokoll und als Hinweis.
+- Ordner-Abgleich: neuer Reiter **„🛑 Unter Mindest-Qualität“** mit allen Originalen, die deshalb nicht umgewandelt wurden (rote Markierung am Dateinamen) und allen Paaren, bei denen die vorhandene Kopie schlechter ist als deine Mindest-Qualität („Original behalten“).
+
 **Neu in 2.8.0**
 - Ordner-Abgleich zeigt jetzt bei jedem doppelten Film, **wie viel Qualität die umgewandelte Kopie gegenüber dem Original noch hat** (Status-Spalte): Auflösung, Codec, Bitrate, Ton- und Untertitelspuren beider Dateien und wie viel kleiner die Kopie ist – automatisch nach dem Abgleich.
 - Warnungen, wenn beim Umwandeln etwas verloren ging: kleinere Auflösung, HDR weg, Tonspur fehlt, DTS-HD/TrueHD nicht mehr drin, Ton heruntergemischt, Untertitel fehlen, Kopie kürzer/länger.

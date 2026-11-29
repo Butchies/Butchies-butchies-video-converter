@@ -385,7 +385,8 @@ body.m2 #cmpTbl{max-height:calc(var(--vh,calc(100vh*var(--iz,1))) - 300px);min-h
 .fc input{accent-color:var(--acc);margin-top:3px;width:16px;height:16px;flex:none}
 tr.mk td{background:color-mix(in srgb,var(--bad) 12%,transparent)}
 .st{font-size:11px;color:var(--mut);margin-top:4px}
-.qbox{margin-top:6px;font-size:11px;line-height:1.5}.qbadge{display:inline-block;font-weight:700;padding:1px 7px;border-radius:6px}.qbadge.est{font-weight:600;opacity:.9}.qln{color:var(--mut)}.qln b{color:var(--text);font-weight:700}.qwarn{color:var(--warn);font-weight:600}.qerr{color:var(--mut);font-style:italic}.qsafe{display:inline-block;margin-top:3px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.qbox{margin-top:6px;font-size:11px;line-height:1.5}.qbadge{display:inline-block;font-weight:700;padding:1px 7px;border-radius:6px}.qbadge.est{font-weight:600;opacity:.9}.qln{color:var(--mut)}.qln b{color:var(--text);font-weight:700}.qwarn{color:var(--warn);font-weight:600}.qerr{color:var(--mut);font-style:italic}.lowtag{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}.qlow{display:inline-block;margin-top:3px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.qsafe{display:inline-block;margin-top:3px;font-weight:700;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .fold-h{cursor:pointer;user-select:none}.fold-h .chev{display:inline-block;transition:transform .2s;margin-left:4px}
 .fold-card.shut .fold-b{display:none}.fold-card.shut .fold-h{margin-bottom:0}.fold-card.shut .fold-h .chev{transform:rotate(-90deg)}
 .qi .qd{margin-left:8px}
@@ -749,6 +750,8 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
         <div class="f full"><label>Steuerung</label>
           <div class="seg" id="sMode"><button data-v="size" class="on">Zielgröße von–bis</button><button data-v="vmaf">🎯 Ziel-Qualität</button><button data-v="crf">CRF</button><button data-v="cbr">Feste Bitrate</button></div>
         </div>
+        <div class="f full"><label>🛑 Mindest-Qualität – darunter wird ein Film <b>nicht</b> umgewandelt</label><select id="sMinQ"><option value="0">Aus – immer umwandeln</option><option value="60">60 · mittel</option><option value="70">70 · gut</option><option value="75">75</option><option value="80" selected>80 · sehr gut</option><option value="85">85</option><option value="90">90 · exzellent</option></select>
+          <div class="hint" style="margin:6px 0 0">Schafft die KI diese Note nicht (z. B. weil die Zielgröße zu klein ist), bleibt das Original unangetastet. Im Ordner-Abgleich stehen solche Filme im Reiter „🛑 Unter Mindest-Qualität“.</div></div>
         <div class="f full">          <label class="chk" style="margin-top:6px"><input type="checkbox" id="s2p" checked> 2-Pass (trifft die Größe genauer, nur Software)</label></div>
         <div class="f full" id="wVm" hidden><label>Gewünschte Qualität (VMAF)</label><select id="sVm"><option value="85">85 · gut</option><option value="90" selected>90 · sehr gut</option><option value="93">93 · kaum ein Unterschied</option><option value="96">96 · wie das Original</option></select>
           <div class="hint" style="margin:6px 0 0">Vor dem Umwandeln testet die KI an Probestücken mehrere Stufen und nimmt für jeden Film die <b>kleinste Datei</b>, die dieses Ziel sicher erreicht – auch in dunklen und schnellen Szenen. Kostet pro Film 1–4 Minuten Test.</div></div>
@@ -1183,7 +1186,7 @@ function refreshPre(){
 $$('#sFam button').forEach(b=>b.onclick=()=>{S.fam=b.dataset.v;$$('#sFam button').forEach(x=>x.classList.toggle('on',x===b));refreshEnc();update()});
 $$('#sMode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.v;$$('#sMode button').forEach(x=>x.classList.toggle('on',x===b));$('#wCrf').hidden=S.mode!=='crf';$('#wCbr').hidden=S.mode!=='cbr';$('#wVm').hidden=S.mode!=='vmaf';update()});
 $('#sEnc').onchange=()=>{refreshPre();update()};
-['#sVm','#sVoice','#sLoud','#sNight','#parMode','#sProf','#sPre','#sTune','#sLvl','#sCont','#sMin','#sMax','#sAutoSz','#s2p','#sCrf','#sCbr','#sRes','#sFps','#sAud','#sAbr','#sAuto','#sYt','#sHdr','#oDir','#oName','#oStart','#oAfter','#oPush'].forEach(id=>{$(id).addEventListener('input',update);$(id).addEventListener('change',update)});
+['#sVm','#sMinQ','#sVoice','#sLoud','#sNight','#parMode','#sProf','#sPre','#sTune','#sLvl','#sCont','#sMin','#sMax','#sAutoSz','#s2p','#sCrf','#sCbr','#sRes','#sFps','#sAud','#sAbr','#sAuto','#sYt','#sHdr','#oDir','#oName','#oStart','#oAfter','#oPush'].forEach(id=>{$(id).addEventListener('input',update);$(id).addEventListener('change',update)});
 refreshEnc();
 
 function settings(){
@@ -1192,7 +1195,7 @@ function settings(){
     pre:$('#sPre').value,tune:$('#sTune').value,lvl:$('#sLvl').value,cont:$('#sCont').value,
     min:+$('#sMin').value||1,max:+$('#sMax').value||1,autoSz:$('#sAutoSz').checked,twoPass:$('#s2p').checked&&!$('#s2p').disabled,
     crf:+$('#sCrf').value,cbr:+$('#sCbr').value||1000,maxH:+$('#sRes').value,fps:+$('#sFps').value,
-    vm:+$('#sVm').value||90,snd:sndCfg(),
+    vm:+$('#sVm').value||90,minQ:+$('#sMinQ').value||0,snd:sndCfg(),
     aud:$('#sAud').value,abr:+$('#sAbr').value,auto:$('#sAuto').checked,yt:$('#sYt').checked,hdrMode:$('#sHdr').value,
     out:{dir:$('#oDir').value.trim(),name:$('#oName').value,grp:$('#oGrp').value,start:$('#oStart').value,after:$('#oAfter').value,push:$('#oPush').checked}};
 }
@@ -1417,7 +1420,7 @@ function updSums(){
   {const pt=typeof planTxt==='function'?planTxt():'';set('load',(LOAD>=100?'volle Leistung (100 %)':`höchstens ${LOAD} %`)+(pt?' · '+pt:''))}try{renderLoad()}catch(e){}
   set('codec',`${s.fam==='h265'?'H.265':'H.264'} · ${encS} ${s.pre} · ${s.profName.split(' (')[0]} · ${s.cont.toUpperCase()}`);
   set('snd',sndTxt(sndTool())+' · eigenes Werkzeug (🎙️ Ton)');
-  set('quality',S.mode==='vmaf'?`Ziel-Qualität ${s.vm} (VMAF) – KI testet vorher`:S.mode==='size'?`Zielgröße treffen${s.twoPass?' · 2-Pass':''}`:S.mode==='crf'?`Qualität CRF ${s.crf}`:`Feste Bitrate ${s.cbr} kbit/s`);
+  set('quality',(S.mode==='vmaf'?`Ziel-Qualität ${s.vm} (VMAF) – KI testet vorher`:S.mode==='size'?`Zielgröße treffen${s.twoPass?' · 2-Pass':''}`:S.mode==='crf'?`Qualität CRF ${s.crf}`:`Feste Bitrate ${s.cbr} kbit/s`)+(s.minQ?` · 🛑 mind. ${s.minQ}`:''));
   set('res',(s.maxH?`max. ${s.maxH}p`:'Original')+(s.auto?', skaliert bei Bedarf':'')+(s.fps?` · ${s.fps} fps`:''));
   set('content',d?(AUTO.content?`${CNAME[d.content]}`:`Tune ${s.tune}`):'erkennt Zeichentrick & Filmkorn');
   set('hdr',d?(d.hdr?(perFile(q,s).hdr==='keep'?'HDR erkannt → bleibt HDR':'HDR erkannt → wird SDR'):'kein HDR in dieser Datei'):'erkennt HDR selbst');
@@ -1743,7 +1746,7 @@ function renderQ(){
   let show=Q;const many=Q.length>2;
   if(many&&!QOPEN){const pri=[...Q.filter(q=>q.state==='run'),...Q.filter(q=>q.id===selId),...Q.filter(q=>q.state==='queued'),...Q];const keep=new Set();for(const q of pri){if(keep.size>=2)break;keep.add(q)}show=Q.filter(q=>keep.has(q))}
   $('#queue').innerHTML=show.map(q=>{const a=q.a;const [lb,c]=label(a.score);
-    const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?'<span class="bad">✕ Fehler</span>':q.state==='stop'?'abgebrochen':q.state==='skip'?'übersprungen':'';
+    const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?'<span class="bad">✕ Fehler</span>':q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ} – nicht umgewandelt</span>`:'übersprungen'):'';
     return `<div class="qi ${q.id===selId?'sel':''} ${q.state} ${q.bad&&!q.force?'isbad':''}" data-id="${q.id}">
       <div class="nm" title="${esc(q.path)}"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
       <div class="sc"><span style="color:${c}">${a.score} · ${lb}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
@@ -2125,7 +2128,7 @@ function why(r){if(!r.a||!r.b)return '';const t=[];const a=r.a.n,b=r.b.n;
 const ST={same:['✓ Gleich','var(--ok)'],similar:['≈ Ähnlich','var(--warn)'],onlyA:['Nur in A','var(--info)'],onlyB:['Nur in B','var(--violet)']};
 function fileCell(x){
   if(!x)return '<span style="color:var(--mut)">–</span>';
-  return `<div class="fc"><input type="checkbox" data-mk="${x.u}" ${MK.has(x)?'checked':''} title="Markieren"><div style="flex:1;min-width:0">${esc(x.name)}${CS().db&&dbTitle(x.name)?`<br><span class="dbtag">🎬 ${esc(dbTitle(x.name))}</span>`:''}${prot(x.side)?' <span class="shield" title="geschützt">🛡</span>':''}<div class="p">${esc(x.path)} · ${fmtMB(x.size/1048576)}${x.queued?' · <span style="color:var(--acc)">⚙ in Warteschlange</span>':''}</div></div>
+  return `<div class="fc"><input type="checkbox" data-mk="${x.u}" ${MK.has(x)?'checked':''} title="Markieren"><div style="flex:1;min-width:0">${esc(x.name)}${CS().db&&dbTitle(x.name)?`<br><span class="dbtag">🎬 ${esc(dbTitle(x.name))}</span>`:''}${prot(x.side)?' <span class="shield" title="geschützt">🛡</span>':''}${lowTag(x)}<div class="p">${esc(x.path)} · ${fmtMB(x.size/1048576)}${x.queued?' · <span style="color:var(--acc)">⚙ in Warteschlange</span>':''}</div></div>
     <button class="ico real-only" data-play2="${x.u}" title="Im Player abspielen">▶</button><button class="ico" data-proc="${x.u}" title="Verarbeiten (in den Konverter)">⚙</button><button class="ico" data-del="${x.u}" title="Löschen">🗑</button></div>`;
 }
 const entry=u=>DIR.A.find(x=>x.u==u)||DIR.B.find(x=>x.u==u);
@@ -2137,6 +2140,8 @@ function renderCmp(){
   CMP.safe=CMP.same.concat(CMP.similar).filter(r=>{const q=qState(r);return q&&q.safe});if(cTab==='safe'&&!CMP.safe.length)cTab='same';
   const T=[['all','Alle',all.length],['same','✓ Schon vorhanden',CMP.same.length],['similar','≈ Ähnlich',CMP.similar.length],['onlyA','Nur in A (neu)',CMP.onlyA.length],['onlyB','Nur in B',CMP.onlyB.length]];
   if(CMP.safe.length)T.push(['safe','🗑 Original kann weg',CMP.safe.length]);
+  CMP.low=all.filter(isLowRow);if(cTab==='low'&&!CMP.low.length)cTab='all';
+  if(CMP.low.length)T.push(['low','🛑 Unter Mindest-Qualität',CMP.low.length]);
   $('#resTabs').innerHTML=T.map(t=>`<span class="pill ${cTab===t[0]?'on':''}" data-t="${t[0]}">${t[1]}<em>${t[2]}</em></span>`).join('');
   $$('#resTabs .pill').forEach(p=>p.onclick=()=>{cTab=p.dataset.t;CLIM=200;renderCmp()});
   const rowsAll=cTab==='all'?all:CMP[cTab],rows=rowsAll.slice(0,CLIM); /* nur die ersten Einträge zeichnen – sonst wird alles träge */
@@ -2536,9 +2541,10 @@ function planJobs(todo){
   opts.sort((x,y)=>(y.by[slots[0]].encTime)-(x.by[slots[0]].encTime));
   for(const o of opts){
     let best=null,bt=Infinity;
-    for(const sl of slots){const a=o.by[sl];if(mode==='auto'&&sl!=='cpu'&&slots.includes('cpu')&&a.score<70&&o.by.cpu.score>=70)continue;
+    const mq=+$('#sMinQ').value||0,okS=mq?slots.filter(sl=>o.by[sl].score>=mq):[],useS=okS.length?okS:slots;
+    for(const sl of useS){const a=o.by[sl];if(mode==='auto'&&sl!=='cpu'&&slots.includes('cpu')&&a.score<70&&o.by.cpu.score>=70)continue;
       const t=load[sl]+a.encTime;if(t<bt-1){bt=t;best=sl}}
-    best=best||slots[0];load[best]+=o.by[best].encTime;plan.push({q:o.q,slot:best,a:o.by[best]});
+    best=best||useS[0];load[best]+=o.by[best].encTime;plan.push({q:o.q,slot:best,a:o.by[best]});
   }
   const single=opts.reduce((x,o)=>x+o.by[slots[0]].encTime,0),par=Math.max(...Object.values(load),0);
   return {plan,single,par,slots};
@@ -2626,6 +2632,12 @@ async function realStart0(opts){
   const pl=planJobs(todo);
   if(s.mode==='vmaf'&&!s.yt){if(!await vmSearch(pl,s))return}
   /* Ton-Jobs: nur auf dem Prozessor-Platz, wenn er ausgewählt ist – sonst hinten in die Reihe einer Grafikkarte (läuft danach, nicht gleichzeitig) */
+  if(s.minQ){const low=pl.plan.filter(p=>(p.a.score||0)<s.minQ);
+    pl.plan.filter(p=>!low.includes(p)).forEach(p=>lowqDel(p.q.path));
+    if(low.length){low.forEach(p=>{p.q.state='skip';p.q.skipped=true;p.q.lowQ=Math.round(p.a.score||0);lowqAdd(p.q.path,p.q.name,p.q.lowQ,s.minQ);
+        log('warn',`🛑 Nicht umgewandelt: „${esc(p.q.name)}“ – Qualität wäre nur ${p.q.lowQ} (deine Mindest-Qualität: ${s.minQ}). Das Original bleibt.`)});
+      pl.plan=pl.plan.filter(p=>!low.includes(p));renderQ();
+      toast(`🛑 ${low.length} Film(e) nicht umgewandelt – Qualität wäre unter ${s.minQ}. Steht im Ordner-Abgleich unter „Unter Mindest-Qualität“.`)}}
   const sSlot=sndSlot(pl.slots);sndQ.forEach(q=>pl.plan.push({q,slot:sSlot,a:sndJob(q,s.snd)}));if(sndQ.length&&!pl.slots.includes(sSlot))pl.slots.push(sSlot);
   if(!pl.plan.length){finishAll();return}
   return realRun(pl,s);
@@ -2988,8 +3000,20 @@ function qCell(r){if(!REAL)return '';const st=qState(r);if(!st)return '';
   const sv=p.o.size-p.c.size;if(sv>0)h+=`<div class="qln">Kopie ist ${Math.round(sv/p.o.size*100)} % kleiner (spart ${fmtMB(sv/1048576)})</div>`;
   st.warn.forEach(w=>h+=`<div class="qwarn">⚠ ${esc(w)}</div>`);
   if(st.qerr)h+=`<div class="qwarn">⚠ ${esc(st.qerr)}</div>`;
+  const mq=minQ();if(mq&&st.score!=null&&st.score<mq)h+=`<span class="qlow" title="Die Kopie ist schlechter als deine Mindest-Qualität – das Original behalten">🛑 unter deiner Mindest-Qualität (${mq}) – Original (${p.os}) behalten</span>`;
   if(st.safe)h+=`<span class="qsafe">🗑 Original (${p.os}) kann weg – spart ${fmtMB(p.o.size/1048576)}</span>`;
   return h+'</div>'}
+/* Mindest-Qualität: übersprungene Originale merken (KV bvc-lowq, Schlüssel = Pfad klein, \ statt /) */
+const minQ=()=>+($('#sMinQ')||{}).value||0;
+const lqk=p=>String(p||'').replace(/\//g,'\\').toLowerCase();
+let LOWQ={};try{LOWQ=JSON.parse(KV.get('bvc-lowq')||'{}')||{}}catch(e){LOWQ={}}
+function lowqSave(){const k=Object.keys(LOWQ);if(k.length>3000)k.sort((x,y)=>LOWQ[x].t-LOWQ[y].t).slice(0,k.length-3000).forEach(x=>delete LOWQ[x]);KV.set('bvc-lowq',JSON.stringify(LOWQ))}
+function lowqAdd(path,name,sc,mq){if(!path)return;LOWQ[lqk(path)]={n:name,s:sc,m:mq,t:Date.now()};lowqSave();try{CMP&&renderCmp()}catch(e){}}
+function lowqDel(path){if(path&&LOWQ[lqk(path)]){delete LOWQ[lqk(path)];lowqSave()}}
+const lowOf=x=>x&&x.full?LOWQ[lqk(x.full)]:null;
+function lowTag(x){const l=lowOf(x);return l?` <span class="lowtag" title="Beim Umwandeln übersprungen: Qualität wäre nur ${l.s} (Mindest-Qualität ${l.m}). Das Original bleibt.">🛑 nicht umwandeln · Q ${l.s}</span>`:''}
+function isLowRow(r){if(lowOf(r.a)||lowOf(r.b))return true;const mq=minQ();if(!mq||(r.type!=='same'&&r.type!=='similar'))return false;const st=qState(r);return !!(st&&st.score!=null&&st.score<mq)}
+$('#sMinQ').addEventListener('change',()=>{try{CMP&&renderCmp()}catch(e){}});
 let QREND=0;function qRender(force){const n=Date.now();if(!force&&n-QREND<1500)return;QREND=n;renderCmp()}
 function qMerge(res){let ch=false;for(const k in res||{}){const v=res[k];const o=QRES.get(k);if(!o||JSON.stringify(o)!==JSON.stringify(v)){QRES.set(k,v);ch=true}}return ch}
 async function qQuick(){
@@ -3326,7 +3350,7 @@ addEventListener('keydown',e=>{if(TI>=0&&e.key==='Escape'){KV.set('bvc-tour','1'
 $('#helpBtn').onclick=()=>{showTab('conv');setTimeout(()=>tourShow(0),150)};
 function tourAuto(){if(KV.get('bvc-tour'))return;const go=()=>{if($('#splash'))return setTimeout(go,500);setTimeout(()=>tourShow(0),600)};go()}
 $('#statBtn').onclick=openStats;$('#stClose').onclick=()=>$('#statDlg').close();
-const SETIDS=['#oGrp','#sVm','#sVoice','#sLoud','#sNight','#plMins','#oSwap','#sAutoSz','#sEnc','#sProf','#sPre','#sTune','#sLvl','#sCont','#sMin','#sMax','#s2p','#sCrf','#sCbr','#sRes','#sFps','#sAud','#sAbr','#sAuto','#sYt','#sHdr',
+const SETIDS=['#oGrp','#sVm','#sMinQ','#sVoice','#sLoud','#sNight','#plMins','#oSwap','#sAutoSz','#sEnc','#sProf','#sPre','#sTune','#sLvl','#sCont','#sMin','#sMax','#s2p','#sCrf','#sCbr','#sRes','#sFps','#sAud','#sAbr','#sAuto','#sYt','#sHdr',
   '#oName','#oStart','#oAfter','#oPush','#parMode','#cTh','#cVid','#cImg','#cDb','#cSub','#pUp','#abHover'];
 function saveSet(){const v={fam:S.fam,mode:S.mode};SETIDS.forEach(id=>{const e=$(id);if(e)v[id]=e.type==='checkbox'?e.checked:e.value});KV.set('bvc-set',JSON.stringify(v))}
 function loadSet(){let v;try{v=JSON.parse(KV.get('bvc-set')||'null')}catch(e){}if(!v)return;
