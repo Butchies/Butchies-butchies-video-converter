@@ -1,3 +1,6 @@
+**Neu in 2.9.6**
+- Fenster „⚙ Einstellungen“ und „🎙️ Ton“: kein leerer Streifen mehr am rechten Rand – der Inhalt füllt das Fenster wieder ganz aus (auch bei Größe Mittel/Klein).
+
 **Neu in 2.9.5 – Final**
 - **Final-Installer:** Diese Setup-Datei ist die letzte, die du von Hand installieren musst. Alle weiteren Versionen kommen direkt von GitHub ins Programm.
 - **Updates direkt einspielen:** Findet das Programm eine neue Version, zeigt es 20 Sekunden lang einen Hinweis („Nicht jetzt“ zum Verschieben), lädt sie dann selbst von GitHub, installiert sie still und startet neu. Einstellungen bleiben erhalten.

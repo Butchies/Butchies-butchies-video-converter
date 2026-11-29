@@ -74,7 +74,8 @@ button{cursor:pointer}
 .hold{color:var(--warn);font-weight:700}
 .sdbody .stsec{padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}.sdbody .stsec h3{margin:0 0 8px;font:800 15px var(--fh)}.sdform{display:grid!important;grid-template-columns:1fr!important;gap:10px}.sdform>.f{margin:0}
 .sdbody{overflow:auto;max-height:calc(70vh*var(--iz,1));padding-right:4px;display:grid;gap:10px}
-#setDlg .dlg{width:min(calc(760px*var(--iz,1)),calc(94vw*var(--iz,1)))}#sndDlg .dlg{width:min(calc(620px*var(--iz,1)),calc(94vw*var(--iz,1)))}
+/* Breite am Fenster selbst (nicht nur am Inhalt) – sonst bleibt rechts ein leerer Streifen */
+#setDlg{width:min(calc(760px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px))}#sndDlg{width:min(calc(620px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px))}#setDlg .dlg,#sndDlg .dlg{width:auto;box-sizing:border-box}
 #snBody .adrawer{display:block!important;max-height:none!important;opacity:1!important;grid-template-rows:1fr!important}#snBody .ahead .am{display:none}
 .kionly{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel);font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}.kionly span{flex:1}
 .tour-dim{position:fixed;inset:0;z-index:300;background:rgba(10,5,20,.55);backdrop-filter:blur(2px)}
