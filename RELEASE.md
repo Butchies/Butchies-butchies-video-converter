@@ -1,3 +1,7 @@
+**Neu in 2.9.10**
+- Ordner-Abgleich: Die %-Anzeige springt nicht mehr hin und her – ein Balken zählt nur noch vorwärts.
+- Werden schon Dateien für den Konverter geprüft, startet ein zweiter Klick auf „Markierte verarbeiten“ keine zweite Prüfung mehr (die beiden haben sich vorher im Balken abgewechselt).
+
 **Neu in 2.9.9**
 - Fehler behoben: Filme wurden mit „🛑 Qualität 73 – nicht umgewandelt“ übersprungen, obwohl in der Liste „82 · Sehr gut“ stand. Ursache: Die Bitrate-Bremse rechnete für die Grafikkarte (AMD AMF) so, als wäre sie so sparsam wie der Prozessor (x265) – die Grafikkarte bekam dadurch rund ein Drittel zu wenig Bitrate. Jetzt bekommt jeder Encoder die Bitrate, die er für dieselbe Qualität braucht (Datei wird bei der Grafikkarte etwas größer).
 - Die Auto-Zielgröße zielt mindestens auf deine Mindest-Qualität.

@@ -2639,6 +2639,7 @@ function eToQ(e){return {id:++uid,fid:e.id,name:e.name,path:e.path,size:e.size,w
   tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,state:'wait',prog:0}}
 async function realAdd(paths,open){
   if(!paths||!paths.length)return;
+  if(window.ADDING&&paths.length>3){toast('Es werden gerade schon Dateien geprüft – bitte kurz warten, bis der Balken fertig ist.');return []}
   const many=paths.length>3||(paths.length===1&&/\\$|[^.]{6}$/.test(paths[0])); /* viele Dateien oder ein Ordner */
   if(!many)toast(`Prüfe ${paths.length>1||/\\$|[^.]{6}$/.test(paths[0])?'Dateien':'Datei'} … (Auflösung, Spuren, HDR, Defekt-Check)`);
   try{
@@ -2646,11 +2647,11 @@ async function realAdd(paths,open){
     const take=list=>{for(const e of list||[]){if(seen.has(e.id))continue;seen.add(e.id);let q=Q.find(x=>x.fid===e.id);if(!q){q=eToQ(e);Q.push(q);n++;if(e.bad)log('warn',`KI-Prüflauf: „${esc(e.name)}“ – ${esc(e.bad)}. Wird übersprungen.`)}first=first||q}};
     let files;
     if(many){ /* 2.9.8: viele Dateien (z. B. aus dem Abgleich) – mit Fortschritt, Liste füllt sich nach und nach */
-      const {task}=await api('/api/add',{paths,task:true});let lt=0;
+      window.ADDING=true;const {task}=await api('/api/add',{paths,task:true}).catch(e=>{window.ADDING=false;throw e});let lt=0;
       const show=t=>{const p=t.pct||0,tx=`🔍 Prüfe Dateien für den Konverter · ${t.phase||''}`;if($('#v-cmp').classList.contains('on'))prog('cmpProg','cmpProgTxt','cmpProgPct',p,tx);
         if(t.result){take(t.result.files);const now=Date.now();if(now-lt>1500){lt=now;renderQ();update();toast(`🔍 Prüfe ${t.result.files.length} von ${t.result.total||paths.length} Dateien … ${p} % (Auflösung, Spuren, Defekt-Check)`)}}};
-      try{files=(await waitTask(task,show,true)).files}catch(e){if(!e.abort)throw e;files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
-      prog('cmpProg',null,null,null);
+      try{files=(await waitTask(task,show,true)).files}catch(e){if(!e.abort){window.ADDING=false;prog('cmpProg',null,null,null);throw e}files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
+      window.ADDING=false;prog('cmpProg',null,null,null);
     }else files=(await api('/api/add',{paths})).files;
     take(files);
     if(!files.length){toast('Keine Videodateien gefunden.');return}
@@ -2906,7 +2907,11 @@ function applyNest(){
   if(a===b&&ROOT.A&&ROOT.B){DIR.B=[]}
 }
 $('#cSub').addEventListener('change',()=>{['A','B'].forEach(x=>{if(SRC[x])realScan(x,SRC[x])})});
-function prog(id,txtId,pctId,p,txt){const el=$('#'+id);if(p==null){el.hidden=true;return}el.hidden=false;const ps=el.querySelector('.pstop');if(ps)ps.hidden=p>=100;const n=Math.floor(p/5);el.querySelectorAll('.segbar i').forEach((e,i)=>e.classList.toggle('on',i<n));
+/* 2.9.10: Balken springt nicht mehr zurück – gleiche Aufgabe (gleicher Text vor „·“) zeigt nur steigende Werte */
+const PROGMAX={};
+function prog(id,txtId,pctId,p,txt){const el=$('#'+id);if(p==null){el.hidden=true;delete PROGMAX[id];return}
+  const kind=String(txt!=null?txt:(PROGMAX[id]||{}).k||'').split(' · ')[0],m=PROGMAX[id];
+  if(m&&m.k===kind&&p<m.p&&p>0)p=m.p;PROGMAX[id]={k:kind,p};el.hidden=false;const ps=el.querySelector('.pstop');if(ps)ps.hidden=p>=100;const n=Math.floor(p/5);el.querySelectorAll('.segbar i').forEach((e,i)=>e.classList.toggle('on',i<n));
   el.querySelector('.segbar').classList.toggle('done',p>=100);$('#'+pctId).textContent=Math.floor(p)+' %';if(txt!=null)$('#'+txtId).textContent=txt}
 const SCANNING={A:false,B:false};
 async function realScan(side,path,quiet,fresh){
