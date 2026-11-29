@@ -1,3 +1,7 @@
+**Neu in 2.9.1**
+- Ordner-Abgleich: Der Knopf heißt jetzt **„✨ KI: Originale zum Löschen vormerken“** und merkt das **große Original** vor (bei gleicher Größe das in Ordner A) – die kleinere umgewandelte Kopie bleibt. So wird Platz geschaffen.
+- Sicherheit: Nicht vorgemerkt wird ein Original, wenn die Kopie unter deiner Mindest-Qualität liegt oder beim Umwandeln etwas verloren ging (Tonspur, Untertitel, Auflösung, Länge).
+
 **Neu in 2.9.0**
 - Neue Einstellung **„🛑 Mindest-Qualität“** (Qualität & Steuerung, Standard 80): Würde ein Film beim Umwandeln darunter landen, wird er **automatisch nicht umgewandelt** – das Original bleibt. Die KI nimmt vorher noch eine andere Grafikkarte/den Prozessor, wenn der die Note schafft.
 - In der Warteschlange steht dann „🛑 Qualität 72 – nicht umgewandelt“, im Protokoll und als Hinweis.

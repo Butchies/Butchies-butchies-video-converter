@@ -997,7 +997,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div id="cmpProg" hidden style="margin-top:12px"><div class="pgline"><small id="cmpProgTxt"></small><b id="cmpProgPct">0 %</b><button class="btn sm pstop" title="Abbrechen">⏹ Abbrechen</button></div><div class="segbar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   <div class="res" id="resTabs"></div>
   <div class="row" style="margin-bottom:8px">
-    <button class="btn sm" id="bAuto">✨ KI: Doppelte zum Löschen vormerken</button>
+    <button class="btn sm" id="bAuto" title="Merkt bei doppelten Filmen das große Original vor (Platz schaffen) – nicht, wenn die Kopie zu schlecht ist oder Spuren fehlen">✨ KI: Originale zum Löschen vormerken</button>
     <button class="btn sm" id="bMarkNone">Markierung aufheben</button>
     <span style="flex:1"></span>
     <span id="mkInfo" style="font-size:12px;color:var(--mut)"></span>
@@ -2166,16 +2166,16 @@ $('#bMarkNone').onclick=()=>{MK.clear();renderCmp()};
 $('#bDelMk').onclick=()=>askDelete([...MK]);
 $('#bProcMk').onclick=()=>{procEntries([...MK]);MK.clear();renderCmp()};
 $('#bAuto').onclick=()=>{
-  if(!CMP)return;let n=0;
-  let no=0,open=0;
+  /* Ziel: Platz schaffen -> das große Original (bei gleicher Größe das in A) vormerken, die umgewandelte Kopie bleibt.
+     Nicht vorgemerkt wird, wenn die Kopie schlechter ist als die Mindest-Qualität oder beim Umwandeln etwas verloren ging. */
+  if(!CMP)return;let n=0;const keep=[],mq=minQ();
   for(const r of CMP.same){if(r.hash==='Inhalt unterschiedlich')continue;
-    const q=qState(r);let del;
-    if(q&&q.safe){del=q.p.o;no++} // Kopie nachgemessen gut genug -> großes Original weg
-    else{const ratio=r.a.size/r.b.size;del=ratio>1.03?r.b:r.a; // kleinere/schlechtere Kopie, bei Gleichstand die in A
-      if(!(q&&q.q))open++}
+    const del=r.b.size>r.a.size*1.03?r.b:r.a,st=qState(r);
+    if(st&&st.x&&(st.warn.length||(mq&&st.score!=null&&st.score<mq)||st.qerr)){keep.push(r);MK.delete(del);continue}
     if(!MK.has(del)){MK.add(del);n++}}
   cTab='same';renderCmp();
-  toast(n?`KI hat ${n} doppelte Datei(en) vorgemerkt${no?` – bei ${no} ist die Kopie gemessen gut genug, dort wird das große Original vorgemerkt`:''}; sonst jeweils die kleinere Kopie.${open&&REAL?` Tipp: Erst „🎯 Qualität messen“, dann kann die KI bei guten Kopien das Original vormerken.`:''} Prüfen und dann „Markierte löschen“.`:'Keine Doppelten zum Vormerken gefunden.');
+  toast((n?`KI hat ${n} Original(e) zum Löschen vorgemerkt – die kleineren umgewandelten Kopien bleiben.`:'Keine Originale zum Vormerken gefunden.')+
+    (keep.length?` ${keep.length} Original(e) bleiben, weil die Kopie schlechter ist als deine Mindest-Qualität oder etwas fehlt (Tonspur, Untertitel …) – siehe Hinweise in der Status-Spalte.`:'')+(n?' Prüfen und dann „Markierte löschen“.':''));
 };
 /* Löschen mit eigenem Dialog */
 function askDelete(list){
