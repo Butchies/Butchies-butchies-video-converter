@@ -1,3 +1,9 @@
+**Neu in 2.9.5 – Final**
+- **Final-Installer:** Diese Setup-Datei ist die letzte, die du von Hand installieren musst. Alle weiteren Versionen kommen direkt von GitHub ins Programm.
+- **Updates direkt einspielen:** Findet das Programm eine neue Version, zeigt es 20 Sekunden lang einen Hinweis („Nicht jetzt“ zum Verschieben), lädt sie dann selbst von GitHub, installiert sie still und startet neu. Einstellungen bleiben erhalten.
+- Nie während einer Umwandlung: Das Update wartet, bis die Warteschlange fertig ist – und kommt nicht, wenn der PC danach herunterfährt (dann beim nächsten Start).
+- Prüfung beim Start und danach alle 3 Stunden. Abschaltbar unter Einstellungen → 🔄 Updates („Updates direkt einspielen“).
+
 **Neu in 2.9.4**
 - „✨ KI: Originale zum Löschen vormerken“ und „🧹 Aufräumen“ merken das Original jetzt vor, wenn die Kopie **gute Qualität** hat – auch wenn beim Umwandeln eine Ton- oder Untertitelspur weggelassen wurde. Das steht nur noch als Info (ℹ) in der Status-Spalte.
 - Gesperrt wird nur noch, wenn die Kopie **unter deiner Mindest-Qualität** liegt oder **eine andere Länge** hat (andere Fassung oder abgebrochene Datei). Die Meldung nennt jetzt den Grund.
