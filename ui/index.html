@@ -984,7 +984,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
         <div style="margin-bottom:10px"><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div>
         <div class="dsave" id="mnSave" hidden style="margin-bottom:10px"></div>
         <div class="mn-drop" id="mnDrop" hidden style="display:none"><b>Filme oder Ordner hierher ziehen</b> <span style="color:var(--muted)">– sie laufen auf dem Mini-PC</span><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" id="mnFiles">📄 Dateien wählen</button><button class="btn sm" id="mnDir">📁 Ordner wählen</button></div></div><div id="mnList" class="mn-list"></div>
-        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Verteilt alle wartenden Filme abwechselnd: jeder 2. Film geht auf den anderen PC">🤖 Abwechselnd verteilen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Verteilt alle wartenden Filme abwechselnd: jeder 2. Film geht auf den anderen PC">KI verteilen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div><div class="hint" id="mnKiSt" style="margin-top:6px"></div></div>
     </div>
     <div class="col right">
       <div class="card"><h2>🖧 Mini-PC <span class="sub fname" id="mnDev">–</span></h2>
@@ -2596,6 +2596,19 @@ let WHO_NOW=null;
 let AICNT=0;
 function aiSplit(qs){[...qs].forEach(q=>{q.mini=(AICNT%2===1);AICNT++});
   log('ai',`Verteilt (jeder 2. Film auf den anderen PC): ${qs.filter(q=>q.mini).length} Film(e) → Mini-PC, ${qs.filter(q=>!q.mini).length} → dieser PC`)}
+/* KI-Aufsicht: wacht über die Verteilung und greift ein */
+let KIW={last:'',t:0};
+function kiNote(t){KIW.last=t;KIW.t=Date.now();log('ai','KI-Aufsicht: '+t)}
+function kiWatch(){try{if(M2||!cpMode())return;
+  const W=Q.filter(q=>q.state==='wait'&&!q.off);
+  if(!mnUse()){const a=W.filter(q=>q.mini);if(a.length){a.forEach(q=>{q.mini=false});kiNote(`Mini-PC nicht erreichbar – ${a.length} Film(e) zurück zum Haupt-PC.`);renderQ()}}
+  else{const m=W.filter(q=>q.mini),n=W.filter(q=>!q.mini&&q.mini!==undefined);
+    if(Math.abs(m.length-n.length)>1){const big=m.length>n.length?m:n,mv=Math.floor((big.length-(m.length>n.length?n.length:m.length))/2);
+      big.slice(-mv).forEach(q=>{q.mini=!q.mini});kiNote(`Verteilung ausgeglichen (${mv} Film(e) auf den anderen PC).`);renderQ()}}
+  const el=$('#mnKiSt');if(el){const W2=Q.filter(q=>q.state==='wait'&&!q.off),mm=W2.filter(q=>q.mini).length;
+    el.innerHTML=`KI-Aufsicht aktiv · wartend: Haupt-PC ${W2.length-mm} · Mini-PC ${mm}${KIW.last&&Date.now()-KIW.t<600000?' · zuletzt: '+esc(KIW.last):''}`}
+  }catch(e){}}
+setInterval(kiWatch,5000);
 function procEntries(list,autoGo){
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;

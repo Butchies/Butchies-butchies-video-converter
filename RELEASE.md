@@ -1,3 +1,6 @@
+**Neu in 2.11.15**
+- **KI-Aufsicht:** Eine KI wacht alle 5 Sekunden über die Verteilung. Fällt der Mini-PC aus, gehen seine wartenden Filme zurück zum Haupt-PC. Ist ein PC unausgeglichen, gleicht sie aus. Der Stand steht unter den Knöpfen im Mini-PC-Fenster.
+
 **Neu in 2.11.14**
 - **Verteilung: jeder 2. Film geht auf den anderen PC** (1. Haupt-PC, 2. Mini-PC, 3. Haupt-PC …) – automatisch beim Einlesen und mit dem Knopf „🤖 Abwechselnd verteilen“.
 
