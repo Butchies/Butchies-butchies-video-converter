@@ -1,3 +1,7 @@
+**Neu in 2.11.2**
+- **Mini-PC-Fenster groß** mit allem drin: Gerade, Warteschlange, Zuletzt erledigt, Auslastung mit Verlauf, Heute, KI-Studio frei/belegt, Wer arbeitet mit.
+- Die KI-Prüfung sucht die Film-Ordner auf dem Mini-PC selbst und schlägt die Zuordnung vor. Grafikkarte wird mit lesbarem Namen angezeigt.
+
 **Neu in 2.11.1**
 - Der Schalter **🖧 Mini-PC** ist immer sichtbar. Beim ersten Klick öffnet sich „Mini-PC verbinden“ (Adresse, Benutzer, Schlüssel, KI-Prüfung).
 

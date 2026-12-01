@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.1'
+VERSION = '2.11.2'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1110,6 +1110,8 @@ echo "render=$(ls /dev/dri/renderD* 2>/dev/null | head -1)"
 echo "gpu=$(lspci 2>/dev/null | grep -iE 'vga|display|3d' | head -1 | sed 's/^[^:]*: //')"
 echo "os=$(. /etc/os-release 2>/dev/null; echo $PRETTY_NAME)"
 mount 2>/dev/null | grep -E ' type (cifs|nfs)' | sed 's/^/mnt=/'
+findmnt -rno TARGET,FSTYPE,SOURCE 2>/dev/null | grep -vE '^/(proc|sys|dev|run|boot|snap)|^/ |tmpfs|overlay' | sed 's/^/fm=/'
+for d in /mnt/* /media/* /media/*/* /srv/* /data/* /mnt/*/*; do [ -d "$d" ] && echo "dir=$d"; done 2>/dev/null
 '''
 
 STATS_SH = r'''
@@ -1121,14 +1123,19 @@ echo "rx=$(awk 'NR>2 && $1!~/lo:/{s+=$2} END{print s}' /proc/net/dev)"
 
 
 def parse_kv(txt):
-    d, mnt = {}, []
+    d, mnt, fm, dirs = {}, [], [], []
     for line in txt.splitlines():
         k, _, v = line.strip().partition('=')
         if k == 'mnt':
             mnt.append(v)
+        elif k == 'fm':
+            fm.append(v)
+        elif k == 'dir':
+            dirs.append(v)
         elif k:
             d[k] = v.strip()
     d['mounts'] = mnt
+    d['fm'], d['dirs'] = fm, dirs
     return d
 
 
@@ -1152,7 +1159,7 @@ def mini_probe():
     info = {'cores': int(fnum(d.get('cores'))), 'mem': int(fnum(d.get('mem'))), 'ffmpeg': bool(d.get('ffmpeg')),
             'vaapi': int(fnum(d.get('vaapi'))) > 0, 'x265': int(fnum(d.get('x265'))) > 0, 'render': d.get('render') or '',
             'gpu': d.get('gpu') or '', 'os': d.get('os') or '', 'mounts': d['mounts'], 'ms': int((time.time() - t0) * 1000),
-            'mapguess': mini_map_guess(d['mounts'])}
+            'mapguess': mini_map_guess(d['mounts']), 'fm': d['fm'][:30], 'dirs': d['dirs'][:80]}
     MINI.update(ok=True, info=info, err='', at=time.time())
     return MINI
 
