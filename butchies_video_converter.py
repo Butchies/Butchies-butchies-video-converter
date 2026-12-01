@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.20'
+VERSION = '2.11.21'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -448,6 +448,51 @@ def tail_check(path, dur):
     return None
 
 
+
+PROBE_FILE = HOME / 'probecache.json'
+PROBE_LOCK = threading.Lock()
+PROBE_C = None
+
+
+def probe_cached(path):
+    """Wie probe(), merkt sich das Ergebnis (Größe + Datum gleich = schon geprüft, z. B. vom Format-Scan)."""
+    global PROBE_C
+    with PROBE_LOCK:
+        if PROBE_C is None:
+            try:
+                PROBE_C = json.loads(PROBE_FILE.read_text(encoding='utf-8'))
+                if not isinstance(PROBE_C, dict):
+                    PROBE_C = {}
+            except (OSError, ValueError):
+                PROBE_C = {}
+    try:
+        k = fkey(str(path))
+    except OSError:
+        return probe(path)
+    e = PROBE_C.get(k)
+    if e:
+        return dict(e)
+    e = probe(path)
+    with PROBE_LOCK:
+        PROBE_C[k] = e
+        if len(PROBE_C) > 30000:
+            PROBE_C = dict(list(PROBE_C.items())[-25000:])
+        PROBE_C['_dirty'] = 1
+    return dict(e)
+
+
+def probe_save():
+    with PROBE_LOCK:
+        if not PROBE_C or not PROBE_C.pop('_dirty', None):
+            return
+        try:
+            HOME.mkdir(parents=True, exist_ok=True)
+            tmp = PROBE_FILE.with_suffix('.tmp')
+            tmp.write_text(json.dumps(PROBE_C, ensure_ascii=False), encoding='utf-8')
+            os.replace(tmp, PROBE_FILE)
+        except OSError:
+            pass
+
 def file_entry(path, quick=False):
     path = Path(path)
     fid = hashlib.sha1(str(path).encode('utf-8', 'replace')).hexdigest()[:12]
@@ -456,7 +501,7 @@ def file_entry(path, quick=False):
         e['size'] = path.stat().st_size
         if not e['size']:
             raise ValueError('Datei ist leer (0 Byte)')
-        e.update(probe(path))
+        e.update(probe_cached(path) if quick else probe(path))
         bad = None if quick else tail_check(path, e['dur'])
         if bad:
             e['bad'] = bad
@@ -511,6 +556,7 @@ def task_add(tid, paths):
             T['phase'] = '%d von %d · %s' % (done[0], len(files), Path(f).name)
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         list(ex.map(one, files))
+    probe_save()
     if T.get('cancel'):
         raise Abort()
     T['pct'], T['state'] = 100, 'fertig'
@@ -534,6 +580,7 @@ def task_fmt(tid, paths):
     done = [0]
 
     def save():
+        probe_save()
         try:
             HOME.mkdir(parents=True, exist_ok=True)
             tmp = FMT_FILE.with_suffix('.tmp')
@@ -550,7 +597,7 @@ def task_fmt(tid, paths):
             info = cache.get(k)
             if not info:
                 try:
-                    e = probe(p)
+                    e = probe_cached(p)
                 except (ValueError, subprocess.TimeoutExpired) as ex:
                     os.stat(p)                   # Datei noch erreichbar? Dann ist sie wirklich nicht lesbar
                     info = {'err': str(ex) if isinstance(ex, ValueError) else 'Prüfung dauerte zu lange'}

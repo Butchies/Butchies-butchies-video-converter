@@ -1,3 +1,6 @@
+**Neu in 2.11.21**
+- **Keine doppelte Prüfung:** Was der Format-Scan im Ordner-Abgleich schon gelesen hat, wird beim Umwandeln übernommen – die Filme werden nicht noch einmal geprüft. Hinweis: Filme, die der Scan schon vor diesem Update kannte, werden einmal noch gelesen; danach nie wieder.
+
 **Neu in 2.11.20**
 - **Kein Prüflauf mehr bei vielen Filmen:** Der Defekt-Check (Probe-Dekodieren am Ende jeder Datei) entfällt, es wird nur noch kurz das Format gelesen – doppelt so viele gleichzeitig. Die Umwandlung startet praktisch sofort.
 
