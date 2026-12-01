@@ -3,6 +3,7 @@
 - Im Mini-PC-Fenster: eigene Warteschlange (Dateien/Ordner hineinziehen), Gerade, Zuletzt erledigt, Auslastung mit Verlauf, Heute, KI-Studio frei/belegt.
 - Alle Server-Einstellungen (Adresse, Benutzer, Schlüssel, KI-Prüfung, Format, Grafikkarte/Prozessor, Verteilung, Ordner-Zuordnung) stehen im eigenen Knopf **⚙ Einstellungen**.
 - Läuft schon der Ordner-Abgleich auf Monitor 2 („2 Monitore“), schaltet der Mini-PC-Schalter dort zwischen Ordner-Abgleich und Mini-PC um – kein neues Fenster.
+- **KI-Verteilung:** Im Format-Scan gibt es den Haken „🖧 Mini-PC mitnutzen – KI verteilt“. Die KI verteilt die Filme so, dass beide PCs ungefähr gleichzeitig fertig werden. Das Format kommt von Monitor 1, im Mini-PC-Fenster wird nichts doppelt eingestellt.
 - Bei nur einem Bildschirm öffnet der Schalter die Mini-PC-Seite im Hauptfenster.
 
 **Neu in 2.11.2**
