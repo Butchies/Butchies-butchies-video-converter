@@ -1,3 +1,6 @@
+**Neu in 2.11.22**
+- **Auch alte Scan-Ergebnisse werden übernommen:** Alles, was der Format-Scan schon kennt (auch von vor dem Update), wird beim Umwandeln direkt genommen – kein Film wird nochmal vom NAS gelesen.
+
 **Neu in 2.11.21**
 - **Keine doppelte Prüfung:** Was der Format-Scan im Ordner-Abgleich schon gelesen hat, wird beim Umwandeln übernommen – die Filme werden nicht noch einmal geprüft. Hinweis: Filme, die der Scan schon vor diesem Update kannte, werden einmal noch gelesen; danach nie wieder.
 

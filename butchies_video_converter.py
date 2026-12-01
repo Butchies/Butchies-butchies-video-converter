@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.21'
+VERSION = '2.11.22'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -472,6 +472,9 @@ def probe_cached(path):
     e = PROBE_C.get(k)
     if e:
         return dict(e)
+    e = fmt_as_probe(k)
+    if e:
+        return e
     e = probe(path)
     with PROBE_LOCK:
         PROBE_C[k] = e
@@ -479,6 +482,30 @@ def probe_cached(path):
             PROBE_C = dict(list(PROBE_C.items())[-25000:])
         PROBE_C['_dirty'] = 1
     return dict(e)
+
+
+FMT_MEM = None
+
+
+def fmt_as_probe(k):
+    """Ergebnis aus dem Format-Scan (fmtcache.json) als probe-Ergebnis – kein erneutes Lesen vom NAS."""
+    global FMT_MEM
+    if FMT_MEM is None:
+        try:
+            FMT_MEM = json.loads(FMT_FILE.read_text(encoding='utf-8'))
+        except (OSError, ValueError, NameError):
+            FMT_MEM = {}
+    i = FMT_MEM.get(k) if isinstance(FMT_MEM, dict) else None
+    if not i or i.get('err') or not i.get('w'):
+        return None
+    pix = i.get('pix') or ''
+    tr = i.get('tracks') or {}
+    au = [{'ai': n, 'lang': '', 'codec': a.get('codec') or '?', 'ch': a.get('ch') or 2, 'kbps': a.get('kbps') or 0, 'comment': False, 'title': ''}
+          for n, a in enumerate(tr.get('audio') or [])]
+    su = [{'lang': '', 'codec': x.get('codec') or '?', 'forced': False, 'sdh': False, 'title': ''} for x in (tr.get('subs') or [])]
+    return {'w': i['w'], 'h': i.get('h') or 0, 'dur': i.get('dur') or 0, 'fps': 0, 'hdr': i.get('hdr'), 'vcodec': i.get('vcodec') or '', 'pix': pix,
+            'bits': 10 if '10' in pix else 8, 'direct': False, 'trc': i.get('trc') or '', 'vkbps': i.get('vkbps') or 0,
+            'akbps': i.get('akbps') or sum(a['kbps'] for a in au), 'tracks': {'audio': au, 'subs': su, 'chapters': 0}}
 
 
 def probe_save():
@@ -580,6 +607,8 @@ def task_fmt(tid, paths):
     done = [0]
 
     def save():
+        global FMT_MEM
+        FMT_MEM = None
         probe_save()
         try:
             HOME.mkdir(parents=True, exist_ok=True)
