@@ -1,3 +1,6 @@
+**Neu in 2.11.10**
+- NAS: Beim Mauszeiger auf „Wärme CPU“ siehst du alle Messpunkte des NAS mit Namen (so erkennst du, welcher Fühler den höchsten Wert liefert).
+
 **Neu in 2.11.9**
 - **Mini-PC-Seite im Aufbau vom Studio:** links die Einstellungen (Wer arbeitet mit, Format von Monitor 1, Ordner-Zuordnung, Zugang), in der Mitte die Warteschlange mit allen Infos, rechts kleine Info-Tafeln (Mini-PC, NAS, Netzwerk, Heute). Der Name des Mini-PCs steht oben statt der Nummer.
 - **Umschalter oben** auf Monitor 2: „Ordner-Abgleich“ und „Mini-PC“ – jeder Knopf zeigt nur das, was drauf steht, der aktive ist hervorgehoben.

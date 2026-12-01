@@ -2122,8 +2122,8 @@ function nasPoll(){const now=Date.now();if(MN.nasBusy||now-(MN.nasAt||0)<((MN.na
 function nasDraw(){const el=$('#mnNasSsh');if(!el)return;const r=MN.nas;if(!r){el.innerHTML='';return}
   const sig=JSON.stringify(r);if(MN.nasSig===sig)return;MN.nasSig=sig;
   if(r.ok){const s=r.st||{},tc=(v,w,b)=>v==null?'':v>=b?'var(--bad)':v>=w?'var(--warn)':'var(--ok)',
-      t=(l,v,u,c)=>`<div><small>${l}</small><b style="${c?'color:'+c:''}">${v==null?'–':v+u}</b></div>`,dk=(s.disks||[]);
-    el.innerHTML=`<div class="hint" style="margin:10px 0 4px">📊 Das NAS selbst (${esc(s.host||'')})</div><div class="mon"><div class="kv" style="display:contents">${t('Prozessor',s.cpu,' %',tc(s.cpu,70,90))}${t('RAM',s.ram,' %',tc(s.ram,80,92))}${t('Wärme CPU',s.ctemp,' °C',tc(s.ctemp,70,85))}${dk.length?dk.map((x,i)=>t('Wärme Platte '+(i+1),x.temp,' °C',tc(x.temp,45,52))).join(''):t('Wärme Platten',null,'')}</div></div>`}
+      t=(l,v,u,c,tt)=>`<div title="${esc(tt||'')}"><small>${l}</small><b style="${c?'color:'+c:''}">${v==null?'–':v+u}</b></div>`,dk=(s.disks||[]);
+    el.innerHTML=`<div class="hint" style="margin:10px 0 4px">📊 Das NAS selbst (${esc(s.host||'')})</div><div class="mon"><div class="kv" style="display:contents">${t('Prozessor',s.cpu,' %',tc(s.cpu,70,90))}${t('RAM',s.ram,' %',tc(s.ram,80,92))}${t('Wärme CPU',s.ctemp,' °C',tc(s.ctemp,70,85),'Gemessen vom Fühler im NAS (höchster Wert). Alle Messpunkte: '+(s.zones||[]).join(' · '))}${dk.length?dk.map((x,i)=>t('Wärme Platte '+(i+1),x.temp,' °C',tc(x.temp,45,52))).join(''):t('Wärme Platten',null,'')}</div></div>`}
   else{el.innerHTML=`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">📊 Auslastung &amp; Wärme des NAS anzeigen – einmal einrichten</summary>
     <ol class="hint" style="margin:8px 0 6px 18px;padding:0;line-height:1.55">
     <li>Am NAS im Browser anmelden (Adresse des NAS) → <b>Einstellungen</b> → <b>Netzwerk</b> → <b>SSH</b> einschalten. Dort legst du ein Passwort fest.</li>

@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.9'
+VERSION = '2.11.10'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1219,7 +1219,7 @@ echo "cores=$(grep -c '^processor' /proc/cpuinfo)"
 echo "memt=$(awk '/^MemTotal/{print $2}' /proc/meminfo)"
 echo "mema=$(awk '/^MemAvailable/{print $2}' /proc/meminfo)"
 echo "memf=$(awk '/^(MemFree|Buffers|Cached)/{s+=$2}END{print s}' /proc/meminfo)"
-for z in /sys/class/thermal/thermal_zone*/temp; do [ -r "$z" ] && echo "ctemp=$(cat $z)"; done
+for z in /sys/class/thermal/thermal_zone*; do [ -r "$z/temp" ] && echo "ctemp=$(cat $z/temp)|$(cat $z/type 2>/dev/null)"; done
 for d in /dev/sda /dev/sdb /dev/sdc /dev/sdd; do
   [ -b "$d" ] || continue
   t=$(smartctl -A $d 2>/dev/null | awk '/Temperature_Celsius|Airflow_Temperature/{print $10; exit}')
@@ -1279,12 +1279,16 @@ def nas_stats():
     st['ram'] = round(100 * (mt - free) / mt) if mt > 0 else None
     st['ramt'] = mt * 1024
     ts = []
+    zs = []
     for x in d.get('ctemp', []):
-        v = fnum(x)
+        t, _, nm = x.partition('|')
+        v = fnum(t)
         v = v / 1000 if v > 200 else v
         if 0 < v < 120:
             ts.append(round(v))
+            zs.append('%s: %d °C' % (nm or 'Messpunkt', round(v)))
     st['ctemp'] = max(ts) if ts else None
+    st['zones'] = zs
     ds = []
     for x in d.get('dtemp', []):
         p = x.split('|')
