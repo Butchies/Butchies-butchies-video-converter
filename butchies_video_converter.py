@@ -2660,6 +2660,13 @@ class Handler(BaseHTTPRequestHandler):
                 if act == 'probe':
                     m = mini_probe()
                     return self.send_json(200, {'ok': m['ok'], 'info': m['info'], 'error': m['err']})
+                if act == 'resolve':
+                    import socket
+                    try:
+                        ip = socket.gethostbyname(str(d.get('name') or '').strip())
+                    except Exception:  # noqa: BLE001
+                        ip = ''
+                    return self.send_json(200, {'ok': bool(ip), 'ip': ip})
                 if act == 'stats':
                     return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
                 return self.send_json(400, {'ok': False, 'error': 'Unbekannte Aktion'})

@@ -2134,7 +2134,8 @@ $('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 S
   if(i.mapguess&&i.mapguess.length){R.push(['ok','NAS-Ordner gefunden: '+esc(i.mapguess.map(m=>m[1]).join(', '))]);if(!$('#msMap').value.trim())$('#msMap').value=i.mapguess.map(m=>m.join(' = ')).join('\n')}
   else{const g=mnGuessMap(i);if(g.length){R.push(['ok','Ordner automatisch zugeordnet: '+esc(g.map(m=>m[0].split('\\\\').pop()+' → '+m[1]).join(', '))]);if(!$('#msMap').value.trim())$('#msMap').value=g.map(m=>m.join(' = ')).join('\n')}
     else{const sh=mnShares();
-      if(sh.length){const cmd=sh.map(x=>`sudo mkdir -p ${x.lin} && sudo mount -t cifs //${x.host}/${x.share} ${x.lin} -o guest,uid=$(id -u),gid=$(id -g),iocharset=utf8,vers=3.0`).join(' && ');
+      if(sh.length){for(const x of sh){try{const r=await api('/api/mini',{action:'resolve',name:x.host});if(r.ip)x.host=r.ip}catch(e){}}
+        const cmd=sh.map(x=>`sudo mkdir -p ${x.lin} && sudo mount -t cifs //${x.host}/${x.share} ${x.lin} -o guest,uid=$(id -u),gid=$(id -g),iocharset=utf8,vers=3.0`).join(' && ');
         if(!$('#msMap').value.trim())$('#msMap').value=sh.map(x=>x.win+' = '+x.lin).join('\n');
         const me=($('#msUser').value.trim()||'butchies')+'@'+($('#msHost').value.trim()||'butchies-ki');
         R.push(['w','Das NAS ist auf dem Mini-PC noch nicht eingebunden. Die Zuordnung habe ich unten schon eingetragen.']);

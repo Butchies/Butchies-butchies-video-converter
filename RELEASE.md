@@ -1,4 +1,5 @@
 **Neu in 2.11.5**
+- Der NAS-Befehl nutzt die IP-Adresse des NAS statt des Windows-Namens (Linux kennt den Namen oft nicht – „No route to host“).
 - Klarere Anleitung: Die Befehle für den Mini-PC (Schlüssel, NAS einbinden) zeigen jetzt vorher, wie man sich in der PowerShell mit dem Mini-PC verbindet (`ssh benutzer@name`), und warnen davor, sie auf dem NAS einzugeben.
 
 **Neu in 2.11.4**
