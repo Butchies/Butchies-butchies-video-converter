@@ -647,7 +647,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .netg small{display:block;font-size:11px;color:var(--muted)}.netg b{font:800 15px var(--fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .netsvg{width:100%;height:70px;margin-top:8px;border-radius:10px;background:var(--inset);display:block}
 .netwarn{margin-top:8px;padding:9px 11px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-size:13px}
-#miniDlg{width:min(1500px,96vw);height:min(900px,92vh)}#miniDlg .dlg{width:auto;height:100%;display:flex;flex-direction:column}#miniDlg .dlg-head{flex-wrap:wrap;gap:8px}.mn-big .mn-grid{flex:1;overflow:auto;align-content:start}.mn-now{font-size:20px;font-weight:800;margin:6px 0}.mn-now .big{font-size:44px;font-weight:900;display:block}.mn-now .pr{height:10px;border-radius:8px;background:var(--panel2);overflow:hidden;margin:8px 0}.mn-now .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-graph{display:block;width:100%;height:80px;margin-top:10px;background:var(--panel);border-radius:10px}.mn-graph polyline{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.mn-list{max-height:30vh}.mn-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:4px 2px}.mn-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+#v-mini .mn-big{padding:6px 2px}.mn-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.mn-head h2{margin:0}.mn-now{font-size:20px;font-weight:800;margin:6px 0}.mn-now .big{font-size:44px;font-weight:900;display:block}.mn-now .pr{height:10px;border-radius:8px;background:var(--panel2);overflow:hidden;margin:8px 0}.mn-now .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-graph{display:block;width:100%;height:80px;margin-top:10px;background:var(--panel);border-radius:10px}.mn-graph polyline{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.mn-list{max-height:30vh}.mn-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:4px 2px}.mn-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mn-state{margin-left:10px;font-weight:700;font-size:13px}.mn-state.ok{color:var(--ok)}.mn-state.bad{color:var(--bad)}
 .mn-who{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mn-who button{border-radius:999px}.mn-who button.on{background:linear-gradient(135deg,var(--a),var(--b));color:var(--on,#fff);border-color:transparent}.mn-who button:disabled{opacity:.45}
 .mn-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:46vh;overflow:auto}.mn-it{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 9px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:0}
@@ -658,7 +658,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .mn-steps{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:13px}.mn-steps .ok{color:var(--ok)}.mn-steps .bad{color:var(--bad)}.mn-steps .w{color:var(--warn)}
 #miniBtn .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-left:6px}#miniBtn.off .dot{background:var(--bad)}
 @media(max-width:900px){.mn-grid{grid-template-columns:1fr}}
-</style>
+body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.mini2 #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}</style>
 </head>
 <body data-theme="neon" data-skin="club">
 
@@ -958,6 +958,22 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 </section>
 
 <!-- ================= ABGLEICH ================= -->
+<section class="view" id="v-mini"><div class="mn-big wrap">
+  <div class="mn-head"><h2 id="mnTitle">🖧 Mini-PC · <span id="mnName">butchies-ki</span></h2><span id="mnState" class="mn-state"></span><span style="flex:1"></span><button class="btn sm" id="mnPause">⏸ Pause</button><button class="btn sm" id="mnStop">⏹ Stopp</button><button class="btn sm pri" id="mnStart">▶ Mini-PC starten</button><button type="button" class="btn sm" id="mnSet" title="Adresse, Benutzer, Ordner-Zuordnung, KI-Prüfung">⚙ Einstellungen</button><button type="button" class="btn sm" id="mnClose" aria-label="Zurück zum Studio">↩ Zurück zum Studio</button></div>
+  <div class="mn-grid">
+    <div class="mn-col">
+      <div class="card"><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><b>Warteschlange Mini-PC</b><span id="mnCount" style="color:var(--muted)"></span></div><div class="mn-drop" id="mnDrop"><b>Filme oder Ordner hierher ziehen</b> <span style="color:var(--muted)">– sie laufen auf dem Mini-PC</span><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" id="mnFiles">📄 Dateien wählen</button><button class="btn sm" id="mnDir">📁 Ordner wählen</button></div></div><div id="mnList" class="mn-list"></div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Wartende Filme der Haupt-Schlange zum Mini-PC schieben">⇆ Wartende hierher holen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
+      <div class="card"><b>Zuletzt erledigt</b><div id="mnDone" class="mn-list" style="margin-top:6px"></div></div>
+    </div>
+    <div class="mn-col">
+      <div class="card"><div class="mn-k"><div><small>Grafik</small><b id="mnG">–</b></div><div><small>Prozessor</small><b id="mnC">–</b></div><div><small>Wärme (Grafik)</small><b id="mnT">–</b></div><div><small>Netz</small><b id="mnN">–</b></div></div><svg id="mnGraph" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><small style="color:var(--muted)">Auslastung der letzten Minuten (Grafik pink, Prozessor blau)</small><small id="mnHw" style="display:block;margin-top:6px;color:var(--muted)"></small></div>
+      <div class="card"><b>Heute</b><div class="mn-k" style="grid-template-columns:repeat(3,1fr);margin-top:8px"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div><div id="mnStudio" style="margin-top:10px"></div></div>
+
+    </div>
+  </div>
+</div></section>
 <section class="view" id="v-cmp">
 <div class="cmpgrid">
   <div class="card"><h2>📁 Ordner A <span class="sub" id="cntA">leer</span></h2>
@@ -1060,31 +1076,17 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="qdact"><div class="row" style="gap:8px"><button class="btn sm" id="qdSort" title="Wartende Filme nach Ersparnis sortieren – die größten Platzgewinne zuerst">⇅ Größte Ersparnis zuerst</button><button class="btn sm" id="qdAdd">➕ Dateien hinzufügen</button></div>
    <div class="row" style="gap:8px"><button class="btn sm" id="qdClear">Liste leeren</button><button class="btn sm" id="qdPause">⏸ Pause</button><button class="btn sm" id="qdStop">⏹ Stopp</button><button class="btn sm pri" id="qdStart">▶ Umwandlung starten</button></div></div>
 </div></dialog>
-<dialog id="miniDlg" class="qdlg" aria-labelledby="mnTitle"><div class="dlg mn-big">
-  <div class="dlg-head"><h2 id="mnTitle">🖧 Mini-PC · <span id="mnName">butchies-ki</span></h2><span id="mnState" class="mn-state"></span><span style="flex:1"></span><button class="btn sm" id="mnPause">⏸ Pause</button><button class="btn sm" id="mnStop">⏹ Stopp</button><button class="btn sm pri" id="mnStart">▶ Mini-PC starten</button><button type="button" class="btn sm" id="mnSet" title="Adresse, Benutzer, Ordner-Zuordnung, KI-Prüfung">⚙ Verbindung</button><button type="button" class="x" id="mnClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="mn-grid">
-    <div class="mn-col">
-      <div class="card"><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div>
-      <div class="card"><div class="row" style="justify-content:space-between"><b>Warteschlange Mini-PC</b><span id="mnCount" style="color:var(--muted)"></span></div><div id="mnList" class="mn-list"></div>
-        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Wartende Filme der Haupt-Schlange zum Mini-PC schieben">⇆ Wartende hierher holen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
-      <div class="card"><b>Zuletzt erledigt</b><div id="mnDone" class="mn-list" style="margin-top:6px"></div></div>
-    </div>
-    <div class="mn-col">
-      <div class="card"><div class="mn-k"><div><small>Grafik</small><b id="mnG">–</b></div><div><small>Prozessor</small><b id="mnC">–</b></div><div><small>Wärme (Grafik)</small><b id="mnT">–</b></div><div><small>Netz</small><b id="mnN">–</b></div></div><svg id="mnGraph" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><small style="color:var(--muted)">Auslastung der letzten Minuten (Grafik pink, Prozessor blau)</small><small id="mnHw" style="display:block;margin-top:6px;color:var(--muted)"></small></div>
-      <div class="card"><b>Heute</b><div class="mn-k" style="grid-template-columns:repeat(3,1fr);margin-top:8px"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div><div id="mnStudio" style="margin-top:10px"></div></div>
-      <div class="card"><b>Wer arbeitet mit?</b><div id="mnWho" class="mn-who"></div><small id="mnWhoInfo" style="color:var(--muted)"></small></div>
-      <div class="card"><b>Verteilung aus dem Ordner-Abgleich</b><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-ev="second">jeder 2. Film → Mini-PC</button><button class="btn sm" data-ev="manual">nur von Hand</button></div><small style="color:var(--muted);display:block;margin-top:6px">Fällt der Mini-PC aus, gehen seine Filme zurück an den Haupt-PC.</small></div>
-    </div>
-  </div>
-</div></dialog>
+
 <dialog id="miniSet" class="qdlg" aria-labelledby="msTitle"><div class="dlg">
-  <div class="dlg-head"><h2 id="msTitle">🖧 Mini-PC verbinden</h2><button type="button" class="x" id="msClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dlg-head"><h2 id="msTitle">⚙ Einstellungen Mini-PC</h2><button type="button" class="x" id="msClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mn-form">
     <label>Adresse<input id="msHost" placeholder="z. B. ki-studio.local oder 192.168.x.x"></label>
     <label>Benutzer<input id="msUser" placeholder="Benutzername auf dem Mini-PC"></label>
     <div class="card"><b>🔑 Zugang ohne Passwort</b><small style="display:block;color:var(--muted);margin:4px 0 8px">Der Converter erzeugt einen Schlüssel. Du kopierst einmal diesen Befehl in die Eingabe auf dem Mini-PC (zum Beispiel in PuTTY), danach braucht es nie wieder etwas.</small>
       <div class="row" style="gap:8px"><button class="btn sm" id="msKey">Schlüssel erzeugen</button><button class="btn sm" id="msCopy" hidden>📋 Befehl kopieren</button></div><code id="msCmd" class="mn-cmd" hidden></code></div>
     <div class="card"><b>🤖 KI-Prüfung</b><div id="msSteps" class="mn-steps"><small style="color:var(--muted)">Noch nicht geprüft.</small></div><div class="row" style="margin-top:8px"><button class="btn sm pri" id="msProbe">Prüfen</button></div></div>
+    <div class="card"><b>Format</b><div class="row" style="margin-top:6px"><select id="mnFmt"><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select></div></div>      <div class="card"><b>Wer arbeitet mit?</b><div id="mnWho" class="mn-who"></div><small id="mnWhoInfo" style="color:var(--muted)"></small></div>
+      <div class="card"><b>Verteilung aus dem Ordner-Abgleich</b><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-ev="second">jeder 2. Film → Mini-PC</button><button class="btn sm" data-ev="manual">nur von Hand</button></div><small style="color:var(--muted);display:block;margin-top:6px">Fällt der Mini-PC aus, gehen seine Filme zurück an den Haupt-PC.</small></div>
     <label>Ordner-Zuordnung (Windows-Ordner = Ordner auf dem Mini-PC, eine Zeile je Ordner)<textarea id="msMap" rows="3" placeholder="\\NAS\Public = /mnt/nas/Public"></textarea></label>
     <div class="row" style="gap:8px"><span style="flex:1"></span><button class="btn sm" id="msCancel">Abbrechen</button><button class="btn sm pri" id="msSave">Fertig, Mini-PC nutzen</button></div>
   </div>
@@ -1206,7 +1208,7 @@ async function api(p,b){if(p==='/api/cancel')USER_ABORT=true;const r=await fetch
 /* Einstellungen merken: im Programm in der Einstellungsdatei (der Port wechselt bei jedem Start, dann wäre localStorage leer) */
 const KV={t:0,get(k){const c=window.BVC_CONF;if(c&&c.ls&&k in c.ls)return c.ls[k];try{return localStorage.getItem(k)}catch(e){return null}},
   p:{},set(k,v){try{localStorage.setItem(k,v)}catch(e){}const c=window.BVC_CONF;if(REAL&&c){c.ls=c.ls||{};c.ls[k]=v;KV.p[k]=v;clearTimeout(KV.t);KV.t=setTimeout(()=>{const p=KV.p;KV.p={};api('/api/config',{lsset:p}).catch(()=>{})},250)}}};
-const M2=new URLSearchParams(location.search).has('m2');
+const M2=new URLSearchParams(location.search).has('m2'),MINI2=M2&&new URLSearchParams(location.search).has('mini');
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const VID=/\.(mp4|m4v|mkv|mov|avi|ts|m2ts|mts|wmv|webm|flv|mpg|mpeg|vob|3gp|divx|ogv)$/i;
 const fmtMB=mb=>mb>=1024?(mb/1024).toFixed(2).replace('.',',')+' GB':Math.round(mb).toLocaleString('de-DE')+' MB';
@@ -1215,7 +1217,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
 /* ---------- Tabs ---------- */
-function showTab(v){const view=v==='cmp'?'cmp':'conv';if(REAL&&INFO&&!RESTORING)setTimeout(saveSession,0);$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===view));$$('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+view));
+function showTab(v){const view=v==='cmp'?'cmp':v==='mini'?'mini':'conv';if(REAL&&INFO&&!RESTORING)setTimeout(saveSession,0);$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===view));$$('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+view));
   if(v==='play')setMode('play');else if(v==='ab')setMode('ab');if(view!=='conv')pPause();if(view==='cmp'||v==='conv')window.scrollTo(0,0);else if(matchMedia('(min-width:1301px) and (min-height:760px)').matches){$('.studio .center').scrollTop=0}else $('#stageCard').scrollIntoView({block:'start',behavior:'smooth'})}
 function setMode(m){if(m==='ab'){try{playerMini(false)}catch(e){}}$$('#stMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#mPlay').hidden=m!=='play';$('#mAb').hidden=m!=='ab';$('#plName').hidden=m!=='play';$('#abInfo').hidden=m!=='ab';
   if(m==='ab'){pPause();fillAbFile();if(!AB.before){const q=selQ();if(REAL&&q&&q.fid&&!(q.bad&&!q.force))realAB(q,.5);else if(q&&!(q.bad&&!q.force))grabFrame(q,.5).then(c=>setBefore(c,q,`Probestelle 50 % · ${q.name}`));else demoBefore()}else applyAb()}}
@@ -2021,14 +2023,30 @@ function mnWorker(){if(mnMode()!=='gpu'||!mnGpuOk())return null;return {slot:'mi
 function mnApply(m){if(!m)return;MN.ok=!!m.ok;if(!MN.t0)MN.t0=Date.now();MN.conf=m.conf||MN.conf;MN.info=m.info||MN.info;MN.err=m.err||m.error||'';mnBtn()}
 function mnBtn(){const b=$('#miniBtn');if(!b)return;const has=!!(MN.conf&&MN.conf.host);b.hidden=false;b.title=has?'Mini-PC: Filme auf dem Linux-Rechner im Netzwerk umwandeln':'Mini-PC verbinden (Adresse und Benutzer eintragen)';b.classList.toggle('off',!MN.ok);$('#mnDot').title=MN.ok?'verbunden':'nicht verbunden'}
 async function mnProbe(){try{const r=await api('/api/mini',{action:'probe'});MN.ok=r.ok;MN.info=r.info||{};MN.err=r.error||''}catch(e){MN.ok=false;MN.err=e.message}mnBtn();return MN.ok}
-function mnOpen(){if(!(MN.conf&&MN.conf.host))return msOpen();const d=$('#miniDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}try{dFlash();dStreak(dDir(),'in',d.querySelector('.dlg'))}catch(e){}}
+let MINIWIN=false;
+async function miniWinToggle(){const w=wapi();
+  if(!w||!w.dual_prepare||!DINFO||DINFO.n<2)return false;
+  if(!MINIWIN){if(document.body.classList.contains('dual')){await dualToggle();await dwait(1800)}
+    const ready=newReady();await w.dual_prepare(true);await ready;const d=dDir();dFlash();await dwait(350);await w.dual_show();MINIWIN=true;DOPEN=true;
+    w.send('m2',`m2Arrive('${opp(d)}',${aj()})`);try{_showTab('cmp')}catch(e){}toast('🖧 Der Mini-PC läuft jetzt auf dem anderen Bildschirm – hier bleibt der Ordner-Abgleich.')}
+  else{const d=dDir();w.send('m2',`m2Bye('${opp(d)}',1,${aj()})`);await dwait(RED()?400:1200+250*AK());setTimeout(()=>w.dual_hide(),1600*AK());MINIWIN=false;DOPEN=false;dFlash();toast('🖧 Mini-PC-Fenster geschlossen.')}
+  return true}
+function mnOpen(){if(!(MN.conf&&MN.conf.host))return msOpen();
+  if(M2){const w=wapi();if(w)w.send('main','miniBtnMain()');return}
+  if(MINIWIN||twoWin()&&DINFO.n>1)return miniWinToggle().then(ok=>{if(!ok)mnPage()});
+  return mnPage()}
+function miniBtnMain(){if(MINIWIN||twoWin()&&DINFO.n>1)miniWinToggle();else mnPage()}
+function mnPage(){if($('#v-mini').classList.contains('on'))return mnClose();try{dFlash();dStreak(dDir(),'in',$('#v-mini'))}catch(e){}showTab('mini');
   mnDraw();if(!MN.ok&&MN.conf.host)mnProbe().then(mnDraw);mnPoll()}
 let MNT=null;
-function mnPoll(){clearTimeout(MNT);const d=$('#miniDlg');if(!d.open)return;
+const mnOn=()=>$('#v-mini').classList.contains('on');
+function mnOpenNow(){mnDraw();mnPoll()}
+function mnClose(){clearTimeout(MNT);showTab('conv')}
+function mnPoll(){clearTimeout(MNT);if(!mnOn())return;
   (MN.ok?api('/api/mini',{action:'stats'}).then(r=>{MN.st=r.stats||{}}).catch(()=>{}):Promise.resolve()).then(()=>{mnDraw();MNT=setTimeout(mnPoll,3000)})}
 function mnGpuName(g){g=String(g||'');const m=g.match(/\[([^\]]*(Radeon|GeForce|Arc|RX)[^\]]*)\]/g);if(m)return m[m.length-1].replace(/[\[\]]/g,'').slice(0,34);return g.replace(/^[0-9a-f:.]+\s*/i,'').replace(/VGA compatible controller:?|Display controller:?/i,'').replace(/Advanced Micro Devices, Inc\.|\[AMD\/ATI\]/g,'AMD').trim().slice(0,34)||'Grafikkarte'}
 function mnQ(){return Q.filter(q=>q.mini)}
-function mnDraw(){const d=$('#miniDlg');if(!d.open)return;
+function mnDraw(){if(!mnOn())return;if(MINI2){Q.forEach(q=>{q.mini=true});mnFmtApply()}
   const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
   const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
   $('#mnWho').innerHTML=`<button class="btn sm ${mode==='gpu'?'on':''}" data-mw="gpu" ${gpu?'':'disabled'} title="${gpu?'Grafikkarte des Mini-PCs (VAAPI)':'Keine nutzbare Grafikkarte gefunden'}">🎮 ${esc(mnGpuName(i.gpu))}</button><button class="btn sm ${mode==='cpu'?'on':''}" data-mw="cpu" ${i.x265?'':'disabled'}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}</button>`;
@@ -2052,7 +2070,7 @@ function mnDraw(){const d=$('#miniDlg');if(!d.open)return;
   $$('[data-ev]').forEach(b=>b.classList.toggle('on',(MN.conf.every||'second')===b.dataset.ev));
   const run=L.some(q=>['run','queued'].includes(q.state));$('#mnStart').disabled=!MN.ok||!L.some(q=>q.state==='wait'||q.state==='stop'||q.state==='err')||RUN.on&&false;$('#mnStop').disabled=!run;$('#mnPause').disabled=!run;$('#mnBack').disabled=!L.some(q=>q.state==='wait');$('#mnTake').disabled=!MN.ok}
 $$('[data-ev]').forEach(b=>b.onclick=async()=>{MN.conf.every=b.dataset.ev;await api('/api/mini',{action:'save',every:b.dataset.ev});mnDraw()});
-$('#miniBtn').onclick=mnOpen;$('#mnClose').onclick=()=>$('#miniDlg').close();$('#miniDlg').addEventListener('close',()=>clearTimeout(MNT));
+$('#miniBtn').onclick=mnOpen;$('#mnClose').onclick=mnClose;
 $('#mnTake').onclick=()=>{let n=0;Q.forEach(q=>{if(q.state==='wait'&&!q.off&&!q.mini){q.mini=true;n++}});renderQ();mnDraw();toast(n?`${n} Film(e) zum Mini-PC geschoben.`:'Keine wartenden Filme.')};
 $('#mnBack').onclick=()=>{Q.forEach(q=>{if(q.state==='wait')q.mini=false});renderQ();mnDraw()};
 $('#mnStart').onclick=()=>{const ids=new Set(mnQ().filter(q=>['wait','stop','err'].includes(q.state)).map(q=>{if(q.state!=='wait')q.state='wait';return q.id}));if(ids.size)goConvert(ids.size,ids);setTimeout(mnDraw,600)};
@@ -2087,6 +2105,9 @@ $('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 S
 $('#msSave').onclick=async()=>{await msSave(true);if(!MN.ok)await mnProbe();$('#miniSet').close();mnBtn();if(MN.ok)mnOpen()};
 $('#msCancel').onclick=$('#msClose').onclick=()=>$('#miniSet').close();
 $('#mnSet').onclick=msOpen;
+$('#mnFmt').value=KV.get('bvc-minifmt')||'h265';$('#mnFmt').onchange=()=>{KV.set('bvc-minifmt',$('#mnFmt').value);mnFmtApply()};
+function mnFmtApply(){if(MINI2){const e=$('#sCompat');e.value=$('#mnFmt').value;cpUI()}}
+$('#mnFiles').onclick=()=>{if(REAL)pickAdd('files')};$('#mnDir').onclick=()=>{if(REAL)pickAdd('folder')};
 
 function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${cls}">${msg}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
 const cv=$('#chart'),cx=cv.getContext('2d');
@@ -3983,7 +4004,7 @@ $('#dualDir').onchange=e=>{const w=wapi();DINFO.dir=e.target.value;setTimeout(()
 const _oip=openInPlayer,_showTab=showTab,_setMode=setMode,_applyTheme=applyTheme;
 openInPlayer=function(q){if(!M2&&document.body.classList.contains('dual')&&DOPEN&&q&&q.fid){P.item=q;const o={};['id','fid','name','path','size','w','h','dur','fps','hdr','vcodec','direct','bad','force'].forEach(k=>o[k]=q[k]);
   wapi().send('m2','m2Play('+JSON.stringify(JSON.stringify(o))+')');toast('▶ Läuft auf dem anderen Bildschirm.');return}return _oip(q)};
-showTab=function(v){if(M2){if(v==='play')_setMode('play');else if(v==='cmp')_showTab('cmp');return}
+showTab=function(v){if(M2){if(MINI2){if(v==='mini')_showTab('mini');return}if(v==='play')_setMode('play');else if(v==='cmp')_showTab('cmp');return}
   if(document.body.classList.contains('dual')){if(v==='play')return;if(v==='cmp'){toast('Der Ordner-Abgleich ist auf dem anderen Bildschirm.');return}}return _showTab(v)};
 setMode=function(m){if(M2)m='play';else if(document.body.classList.contains('dual'))m='ab';return _setMode(m)};
 applyTheme=function(id){_applyTheme(id);const w=wapi();if(!M2&&DOPEN&&w)w.send('m2',`applyTheme('${id}')`);if(!M2&&w&&typeof POPPED!=='undefined')for(const p in POPPED)w.send('pop:'+p,`applyTheme('${id}')`)};
@@ -4003,7 +4024,12 @@ async function m2Bye(d,quick,cfg){setAnim(cfg);try{pPause()}catch(e){}const g=$(
 async function m2Info(){const w=wapi();if(w)DINFO=await w.dual_info().catch(()=>DINFO);dualUi()}
 async function m2Restore(){const m=sessM2();let o={};try{o=JSON.parse(KV.get('bvc-session')||'{}')||{}}catch(e){}const s=m&&(m.t||0)>=(o.t||0)?m:Object.assign({},o,m||{});
   $('#protA').checked=!!s.protA;$('#protB').checked=s.protB!==false;RESTORING=false;for(const x of ['A','B'])if(s[x])await realScan(x,s[x]);saveSession()}
-if(M2){document.body.classList.add('m2');document.title='Butchies Video Converter AI – Ordner-Abgleich';
+if(MINI2){document.body.classList.add('m2','mini2');document.title='Butchies Video Converter AI – Mini-PC';
+  $('.brand b').innerHTML='Mini-PC <span class="ai-mark">· Monitor 2</span>';$('.brand small').textContent='Eigene Warteschlange · Grafik oder Prozessor · Auslastung';
+  $('#mnClose').hidden=true;try{window.dropZone='conv'}catch(e){}_showTab('mini');dualUi();
+  addEventListener('pywebviewready',()=>setTimeout(()=>{const w=wapi();if(w){w.send('main','m2Ready()');m2Info()}},300));setTimeout(()=>{const w=wapi();if(w)w.send('main','m2Ready()')},2500);
+  setTimeout(()=>{RESTORING=false;mnOpenNow()},1500)}
+if(M2&&!MINI2){document.body.classList.add('m2');document.title='Butchies Video Converter AI – Ordner-Abgleich';
   $('.brand b').innerHTML='Ordner-Abgleich <span class="ai-mark">· Monitor 2</span>';$('.brand small').textContent='Ordner A ↔ B · KI-Suche · Player';
   const sc=$('#stageCard');$('#v-cmp').insertBefore(sc,$('#v-cmp').firstChild);_setMode('play');_showTab('cmp');dualUi();
   $('#pMiniTxt').textContent='klappt von selbst auf, wenn du ▶ bei einem Film drückst – oben „▴“ klappt wieder zu';playerMini(true);

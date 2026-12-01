@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.2'
+VERSION = '2.11.3'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -3413,7 +3413,7 @@ class Dual:
         return {'n': len(self.mons()), 'on': bool(c.get('dual')), 'side': side, 'dir': c.get('dualdir') or 'auto', 'open': bool(WIN2[0]),
                 'mixed': mixed_gpus(), 'soft': SOFT[0], 'igpu': IGPU_UI[0], 'gpumode': c.get('dualgpu') or 'igpu'}
 
-    def prepare(self):
+    def prepare(self, mini=False):
         """Fenster 2 unsichtbar vorbereiten (lädt im Hintergrund), damit es beim Flash sofort da ist."""
         if WIN2[0]:
             return True
@@ -3421,8 +3421,8 @@ class Dual:
         if not ex:
             return False
         import webview
-        u = self.url.replace('/#', '/?m2=1#', 1)
-        w = webview.create_window(APP_NAME + ' – Ordner-Abgleich', u, x=ex[0] + 40, y=ex[1] + 40, width=min(1400, ex[2] - 80),
+        u = self.url.replace('/#', '/?m2=1&mini=1#' if mini else '/?m2=1#', 1)
+        w = webview.create_window(APP_NAME + (' – Mini-PC' if mini else ' – Ordner-Abgleich'), u, x=ex[0] + 40, y=ex[1] + 40, width=min(1400, ex[2] - 80),
                                   height=min(900, ex[3] - 80), min_size=(960, 620), frameless=True, easy_drag=False, hidden=True,
                                   background_color='#000000', js_api=self.make_api('m2'), text_select=True)
         self.f2 = WinFrame()
@@ -3834,9 +3834,9 @@ def native_window(url):
             update_config(dualdir=str(d) if d in ('auto', 'l', 'r') else 'auto')
             return True
 
-        def dual_prepare(self):
+        def dual_prepare(self, mini=False):
             try:
-                return dual.prepare()
+                return dual.prepare(bool(mini))
             except Exception as ex:  # noqa: BLE001
                 print('Fenster 2:', ex, flush=True)
                 return False
