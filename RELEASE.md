@@ -1,5 +1,8 @@
 **Neu in 2.11.9**
 - **Mini-PC-Seite im Aufbau vom Studio:** links die Einstellungen (Wer arbeitet mit, Format von Monitor 1, Ordner-Zuordnung, Zugang), in der Mitte die Warteschlange mit allen Infos, rechts kleine Info-Tafeln (Mini-PC, NAS, Netzwerk, Heute). Der Name des Mini-PCs steht oben statt der Nummer.
+- **Umschalter oben** auf Monitor 2: „Ordner-Abgleich“ und „Mini-PC“ – jeder Knopf zeigt nur das, was drauf steht, der aktive ist hervorgehoben.
+- **„Wer arbeitet mit?“ wie im Studio:** Haken für Prozessor und Grafikkarte plus „Verteilung“ (KI / so schnell wie möglich / beste Qualität). Beide Haken + KI = die KI wählt pro Film.
+- NAS-Karte: Antwortzeit (jetzt, Durchschnitt, höchste) und Aussetzer.
 - **Mini-PC-Liste wie im Studio:** gleiche Zeilen mit Format, Größe vorher/nachher, Ersparnis in %, Arbeiter (Grafikkarte/Prozessor), Fortschritt und geschätzter Zeit.
 - **🤖 Automatisch** (neuer Standard beim Mini-PC): Die KI wählt pro Film Grafikkarte oder Prozessor (wenig Bitrate → Prozessor, „nur Ton“ immer Prozessor). Die zwei Knöpfe bleiben zum Festlegen.
 
