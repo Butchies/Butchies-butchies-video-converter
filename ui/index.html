@@ -714,7 +714,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
       </div>
         <div style="margin-bottom:12px"><label class="chk"><input type="checkbox" id="sYt"> <span>🚀 YouTube-Boost: auf 1440p hochrechnen <small style="color:var(--muted);font-weight:500">– YouTube gibt dann mehr Bitrate + besseren Codec, auch in 1080p schärfer (Datei wird größer, nur zum Hochladen)</small></span></label></div>
       <div class="compat real-only" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen.">
-        <label for="sCompat">🌍 Format</label><select id="sCompat"><option value="">wie gewohnt</option><option value="h265">Echo Show (8 Bit + AC3)</option><option value="h264">Alle Geräte (H.264)</option></select>
+        <label for="sCompat">🌍 Format</label><select id="sCompat"><option value="">wie gewohnt</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select>
       </div>
       <div class="arows">
       <div class="arow real-only" data-sec="par">
@@ -1680,7 +1680,7 @@ function buildCmd(f,s,w,h,srcW,vk,aK,fps){
 /* ---------- Format für alle Geräte (Auswahl beim KI-Autopilot) ---------- */
 const CP={
   h264:{n:'🌍 Alle Geräte',aud:'AAC',d:'H.264 · 8 Bit · AAC · MP4 – gleiche Auflösung, nur 4K wird Full HD',codec:/^h264$/,box:/\.(mp4|m4v)$/i,ext:' (Alle Geräte).mp4'},
-  h265:{n:'📺 Echo Show 1:1',aud:'AC3',d:'8 Bit · AC3 (H.265 bzw. H.264) – bis Full HD 1:1 (gleiche Auflösung und Datenmenge), 4K wird Full HD',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
+  h265:{n:'📺 Echo Show 1:1',aud:'AAC',stereo:true,d:'8 Bit · AAC Stereo (H.265 bzw. H.264) – bis Full HD 1:1 (gleiche Auflösung und Datenmenge), 4K wird Full HD',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
 function cpMode(){const e=$('#sCompat');return e&&CP[e.value]?e.value:''}
 
 /* ---------- Warteschlange ---------- */
@@ -2773,11 +2773,13 @@ let ANA_SHUT=KV.get('bvc-anafold')==='1';
 $('#anaHead').onclick=()=>{ANA_SHUT=!$('#anaCard').classList.contains('shut');KV.set('bvc-anafold',ANA_SHUT?'1':'0');anaFold(ANA_SHUT)};
 anaFold(ANA_SHUT);
 /* ---------- KI: Format für alle Geräte ----------
-   h264 = läuft praktisch überall (AAC). h265 = Echo Show: 8 Bit, bis 1080p, Ton AC3 (Erfahrung des Nutzers:
-   nur AC3 wird an seinem Gerät ausgegeben). Die Liste zeigt vorher, was passiert; umgewandelt wird nur, was nicht passt. */
-const isAud=(a,m)=>String(a.codec||'').replace(/-/g,'').toUpperCase()===CP[m].aud;
-/* neue Tonspur: AC3 640/224 kbit/s, AAC 448/256 */
-const cpAk=(a,m)=>{const multi=(parseFloat(a.ch)||2)>2.1;return CP[m].aud==='AC3'?(multi?640:224):(multi?448:256)};
+   h264 = läuft praktisch überall (AAC). h265 = Echo Show, am Gerät des Nutzers gemessen: MKV, HEVC Main 8 Bit,
+   Level 4.0, Ton AAC LC **2 Kanäle** 48 kHz (die Spur hieß dort „AC3-GER“, war aber AAC). AC3 und 5.1 nicht.
+   Die Liste zeigt vorher, was passiert; umgewandelt wird nur, was nicht passt. */
+const cpMulti=a=>(parseFloat(a.ch)||2)>2;
+const isAud=(a,m)=>String(a.codec||'').replace(/-/g,'').toUpperCase()===CP[m].aud&&!(CP[m].stereo&&cpMulti(a));
+/* neue Tonspur: Stereo 256 kbit/s, 5.1 (nur „Alle Geräte“) 448 */
+const cpAk=(a,m)=>!CP[m].stereo&&cpMulti(a)?448:256;
 function cpCheck(q,m){
   const f=CP[m],aud=(q.tracks&&q.tracks.audio)||[],vc=String(q.vcodec||'').toLowerCase(),why=[];
   if(!f.codec.test(vc))why.push('Codec '+(vc||'unbekannt'));
@@ -2785,7 +2787,7 @@ function cpCheck(q,m){
   if(q.hdr)why.push('HDR');
   if(cpBig(q))why.push('4K → Full HD');
   const video=why.length>0,bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
-  if(audio)why.push('Ton '+bad.codec+' → '+f.aud);
+  if(audio)why.push('Ton '+bad.codec+(f.stereo&&cpMulti(bad)?' '+bad.ch:'')+' → '+f.aud+(f.stereo?' Stereo':''));
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
   /* Dolby Vision ohne HDR10-Grundbild ergäbe falsche Farben */
   const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
@@ -2851,7 +2853,12 @@ function cpJob(q,c,m,w){
   const t=q.tracks||{audio:[],subs:[]},mp4=m==='h264',M=['-map','0:V:0'],A=[];
   t.audio.forEach((a,i)=>{M.push('-map','0:a:'+i);
     if(isAud(a,m))A.push('-c:a:'+i,'copy');
-    else{const multi=(parseFloat(a.ch)||2)>2.1;A.push('-c:a:'+i,CP[m].aud.toLowerCase(),'-b:a:'+i,cpAk(a,m)+'k');if(multi)A.push('-filter:a:'+i,'aformat=channel_layouts=5.1')}});
+    else{A.push('-c:a:'+i,'aac','-b:a:'+i,cpAk(a,m)+'k');
+      if(CP[m].stereo){A.push('-ar:a:'+i,'48000');if(cpMulti(a))A.push('-ac:a:'+i,'2')}
+      else if(cpMulti(a))A.push('-filter:a:'+i,'aformat=channel_layouts=5.1');
+      /* alter Spurname („AC3-GER“) würde sonst das falsche Format behaupten */
+      const t0=a.title||'',t1=t0.replace(/(^|[^a-z0-9])(e-?ac-?3|ac-?3|dts(-?hd)?( ?ma)?|true-?hd|ddp|dd\+)(?![a-z0-9])/ig,'$1AAC');
+      if(t1!==t0)A.push('-metadata:s:a:'+i,'title='+t1)}});
   let n=0;t.subs.forEach((s,i)=>{const text=TEXT_SUBS.has(s.codec);
     if(!text&&(mp4||!/^(hdmv_pgs_subtitle|dvd_subtitle|dvb_subtitle)$/.test(s.codec)))return;  /* MP4 kann keine Bild-Untertitel */
     M.push('-map','0:s:'+i);A.push('-c:s:'+(n++),mp4?'mov_text':s.codec==='mov_text'||s.codec==='text'?'srt':'copy')});

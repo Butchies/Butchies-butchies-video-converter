@@ -1,3 +1,6 @@
+**Neu in 2.10.3**
+- **Echo Show richtig:** Der Ton wird **AAC Stereo (48 kHz)** – genau das Format, das auf dem Gerät läuft. 2.10.2 hat fälschlich AC3 erzeugt. 5.1-Ton wird auf Stereo gemischt.
+
 **Neu in 2.10.2**
 - **Echo Show: Ton ist jetzt AC3** (vorher AAC). „Alle Geräte“ bleibt bei AAC.
 - **Kompakter:** Das Vorschau-Fenster und die Format-Karte sind weg. Links gibt es nur noch eine Zeile „🌍 Format“; die Liste zeigt je Film, was passiert und wie die neue Datei heißt. „▶ Umwandlung starten“ legt direkt los.
