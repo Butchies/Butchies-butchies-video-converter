@@ -831,7 +831,7 @@ body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:blo
         <div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ausgabe &amp; Zeitplan</b><small id="sum-out">–</small></div>
           <div class="am"><button data-a="auto" class="on">Auto</button><button data-a="man">Manuell</button></div></div>
         <div class="adrawer"><div class="adin"><div class="form">
-        <div class="f full"><label>Ausgabeordner</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="oDir" value="Videos\Butchies Converter"><button type="button" class="btn sm real-only" id="oPick" title="Ordner wählen">📁</button><button type="button" class="btn sm real-only" id="oShow" title="Ordner öffnen">↗</button></div></div>
+        <div class="f full"><label>Ausgabeordner <small style="color:var(--muted)">(leer = neben dem Original, Ordnerstruktur bleibt)</small></label><div class="row" style="flex-wrap:nowrap"><input type="text" id="oDir" placeholder="leer = neben dem Original" value="Videos\Butchies Converter"><button type="button" class="btn sm real-only" id="oPick" title="Ordner wählen">📁</button><button type="button" class="btn sm real-only" id="oShow" title="Ordner öffnen">↗</button></div></div>
         <div class="f full"><label>Dateiname</label><select id="oName"><option value="same" selected>Wie das Original (Codec + Gruppen-Name angepasst)</option><option value="orig">Original + Codec + Auflösung</option><option value="db">Titel (Jahr) – aus der Filmdatenbank</option></select></div>
         <div class="f full"><label>Steht ein Codec im Namen (z. B. x264)?</label><select id="oSwap"><option value="ask">Vorher fragen, ob er angepasst werden soll</option><option value="yes">Immer anpassen (x264 → x265, Original-Name bleibt)</option><option value="no">Nie anpassen</option></select></div>
         <div class="f full"><label>Gruppen-Name am Ende (z. B. „-WAYNE“)</label><select id="oGrp"><option value="replace">Durch „Butchies-Groove“ ersetzen</option><option value="keep">Behalten</option><option value="remove">Ganz entfernen</option></select>
@@ -1533,7 +1533,7 @@ function updSums(){
   const k=q&&q.a&&q.a.trk?{a:new Set(q.a.trk.a),s:new Set(q.a.trk.s)}:q&&keptTracks(q);
   set('tracks',k&&q.tracks?`${k.a.size}/${q.tracks.audio.length} Tonspuren · ${k.s.size} Untertitel${q.tracks.chapters?' · Kapitel':''}`:`Ton → ${$('#sAud').selectedOptions[0].text} ${s.abr} kbit/s`);
   const st={now:'sofort',22:'Start 22:00',1:'Start 01:00',3:'Start 03:00'}[s.out.start],af={none:'',sleep:' · dann Ruhezustand',off:' · dann PC aus'}[s.out.after];
-  set('out',`${s.out.dir} · ${st}${af}${s.out.push?' · 📱':''}`);
+  set('out',`${s.out.dir||'neben dem Original'} · ${st}${af}${s.out.push?' · 📱':''}`);
   if($('#contentInfo'))$('#contentInfo').textContent=d?`KI-Erkennung für „${q.name}“: ${CNAME[d.content]}${d.year?' · Jahr '+d.year:''}.`:'';
   if($('#hdrInfo'))$('#hdrInfo').textContent=d?(d.hdr?'Diese Datei ist HDR.':'Diese Datei ist kein HDR – die Einstellung gilt nur für HDR-Videos.'):'';
   renderTracks();
@@ -3157,8 +3157,8 @@ async function compatStart(todo){
   if(items.length){
     await askSwap(items.map(x=>x.q),q=>cpS(q,m));
     /* schon umgewandelt? Zieldatei gibt es bereits (und ist nicht das Original selbst) */
-    items.forEach(x=>{let n=cpName(x.q,m);if(lqk(dir+'\\'+n)===lqk(x.q.path))n=n.replace(/(\.[^.]+)$/,' (2)$1');x.check=n});
-    const r=await api('/api/exists',{outdir:dir,names:items.map(x=>x.check)});
+    items.forEach(x=>{let n=cpName(x.q,m);const d0=dir||x.q.path.replace(/[\\/][^\\/]*$/,'');x.dir=d0;if(lqk(d0+'\\'+n)===lqk(x.q.path))n=n.replace(/(\.[^.]+)$/,' (2)$1');x.check=n});
+    const r=await api('/api/exists',{outdir:dir,dirs:items.map(x=>x.dir),names:items.map(x=>x.check)});
     items.forEach((x,i)=>{if(r.exists[i]){x.q.state='skip';x.q.run=null;x.q.cpSkip='schon umgewandelt: '+x.check}});
   }
   const run=items.filter((x,i)=>!x.q.cpSkip),skipped=todo.length-run.length;
@@ -3249,13 +3249,13 @@ async function vmSearch(pl,s){
 }
 async function realRun(pl,s,startMsg){
   USER_ABORT=false;
-  const items=pl.plan.map(p=>{p.q.a=p.a;p.q.run=p.a;p.q.slot=p.slot;return {id:p.q.fid,passes:p.a.job.passes,outname:p.a.job.outname,outdir:settings().out.dir,slot:p.slot,
+  const items=pl.plan.map(p=>{p.q.a=p.a;p.q.run=p.a;p.q.slot=p.slot;return {id:p.q.fid,passes:p.a.job.passes,outname:p.a.job.outname,outdir:settings().out.dir,beside:!settings().out.dir,slot:p.slot,
     kind:p.a.compat?'compat':p.a.snd?'snd':'video',after:!!(p.a.snd&&p.slot!=='cpu'),enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
   if(pl.slots.length>1){log('ai','KI verteilt: '+pl.plan.map(p=>`${esc(p.q.name)} → ${wIcon(p.slot)} ${esc(wName(p.slot))}${p.slot==='cpu'?' (x265)':''}`).join(' · '));
     if(pl.single>pl.par*1.1)log('ai',`Geschätzt fertig in ${fmtT(pl.par)} statt ${fmtT(pl.single)} nacheinander.`)}
   try{const r=await api('/api/convert',{items});r.jobs.forEach((j,i)=>{const q=pl.plan[i].q;q.jid=j.id;q.state='queued';q.prog=0})}
   catch(err){toast('Start fehlgeschlagen: '+err.message);RUN.on=false;$('#bStart').disabled=false;$('#bStop').disabled=true;return}
-  log('ai',startMsg||`KI: Starte ${items.length} Datei(en) mit ${$('#sEnc').selectedOptions[0].text} → ${esc(s.out.dir)}`);
+  log('ai',startMsg||`KI: Starte ${items.length} Datei(en) mit ${$('#sEnc').selectedOptions[0].text} → ${esc(s.out.dir||'neben dem Original')}`);
   $('#bPause').disabled=false;renderQ();
   const pts=[];let last=null,warned={};
   clearInterval(POLL);POLL=setInterval(async()=>{
@@ -3747,7 +3747,7 @@ async function realInit(){
   VBASE='Version '+INFO.version+(INFO.gpus&&INFO.gpus.length?' · '+INFO.gpus.map(g=>g.name.replace(/\(TM\)|\(R\)|Graphics/gi,'').replace(/\s+/g,' ').trim()).join(' + '):'');
   if(!INFO.ffmpeg)toast('FFmpeg fehlt – bitte das Programm neu installieren.');
   if(INFO.config.tmdb)$('#cTmdb').value=INFO.config.tmdb;
-  $('#oDir').value=INFO.outdir;
+  $('#oDir').value=INFO.beside?'':INFO.outdir;
   {const v=+INFO.config.load;if(LD_STEPS.includes(v)&&!AUTO.load)LOAD=v;api('/api/config',{load:LOAD}).catch(()=>{})}
   $('#oMon').value=String(INFO.config.monoff!=null?INFO.config.monoff:5);$('#oMon').onchange=()=>api('/api/config',{monoff:+$('#oMon').value}).catch(()=>{});
   ['A','B'].forEach(x=>renderDirInfo(x));loadSpace();
@@ -3783,11 +3783,11 @@ async function monUi(){const w=window.pywebview&&window.pywebview.api;if(!w||!w.
 addEventListener('pywebviewready',()=>{setTimeout(monUi,600);setInterval(monUi,5000)});
 addEventListener('resize',()=>{const w=window.pywebview&&window.pywebview.api;if(document.body.classList.contains('full')&&w&&w.fit_full)w.fit_full()});
 addEventListener('keydown',e=>{if(e.key==='F11'){e.preventDefault();toggleFull()}else if(e.key==='Escape'&&document.body.classList.contains('full'))toggleFull()});
-$('#oPick').onclick=async()=>{try{const r=await api('/api/pick',{kind:'folder',start:$('#oDir').value});if(r.paths[0]){$('#oDir').value=r.paths[0];api('/api/config',{outdir:r.paths[0]}).then(x=>{if(INFO)INFO.outdir=x.outdir});update()}}catch(e){toast(e.message)}};
+$('#oPick').onclick=async()=>{try{const r=await api('/api/pick',{kind:'folder',start:$('#oDir').value});if(r.paths[0]){$('#oDir').value=r.paths[0];api('/api/config',{outdir:r.paths[0],beside:false}).then(x=>{if(INFO)INFO.outdir=x.outdir});update()}}catch(e){toast(e.message)}};
 $('#oShow').onclick=()=>api('/api/show',{path:$('#oDir').value}).catch(e=>toast(e.message));
 function outReset(){$('#oDir').value=REAL&&INFO?(INFO.outdir_default||INFO.outdir):'Videos\\Butchies Converter';setSel('#oName','same');setSel('#oSwap','ask');setSel('#oGrp','replace');
   $('#oDir').dispatchEvent(new Event('change'));['#oName','#oSwap','#oGrp'].forEach(id=>$(id).dispatchEvent(new Event('change')));try{saveSet()}catch(e){}update();toast('↺ Ausgabe auf Original zurückgesetzt.')}
-$('#oDir').addEventListener('change',()=>{if(REAL)api('/api/config',{outdir:$('#oDir').value}).then(x=>{if(INFO)INFO.outdir=x.outdir}).catch(()=>{})});
+$('#oDir').addEventListener('change',()=>{const v=$('#oDir').value.trim();if(REAL)api('/api/config',v?{outdir:v,beside:false}:{beside:true}).then(x=>{if(INFO)INFO.outdir=x.outdir}).catch(()=>{})});
 $('#oTopic').addEventListener('change',()=>{if(REAL)api('/api/config',{ntfy:$('#oTopic').value}).catch(()=>{})});
 /* Eigene (manuelle) Einstellungen merken und beim nächsten Start wiederherstellen */
 /* ---------- Aufgeräumt: KI-Autopilot behält seine Bereiche; Selten-Gebrauchtes unter ⚙ Einstellungen ---------- */

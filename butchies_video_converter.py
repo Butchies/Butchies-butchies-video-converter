@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.7'
+VERSION = '2.11.8'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -709,7 +709,12 @@ def new_job(item):
     name = safe_name(Path(item.get('outname') or e['name']).name)
     if Path(name).suffix.lower() not in ALLOWED_OUT:
         name += '.mkv'
-    folder = Path(item.get('outdir') or outdir())
+    folder = Path(e['path']).parent if item.get('beside') else Path(item.get('outdir') or outdir())
+    try:                                  # Neben dem Original: nie die Quelle überschreiben
+        if str(folder / name).lower().replace('/', '\\') == str(e['path']).lower().replace('/', '\\'):
+            name = Path(name).stem + ' (2)' + Path(name).suffix
+    except (OSError, ValueError):
+        pass
     jid = secrets.token_hex(6)
     slot = item.get('slot') if item.get('slot') in ('cpu', 'gpu1', 'gpu2', 'mini') else 'cpu'
     j = {'id': jid, 'slot': slot, 'fid': e['id'], 'src': e['path'], 'name': e['name'], 'folder': str(folder), 'outname': name, 'passes': passes,
@@ -2633,7 +2638,7 @@ class Handler(BaseHTTPRequestHandler):
                 conf = load_config()
                 return self.send_json(200, {'version': VERSION, 'ffmpeg': bool(FFMPEG and FFPROBE), 'hw': HW, 'filters': FILTERS, 'gpus': GPU, 'workers': WORKERS, 'cores': os.cpu_count() or 4,
                                             'disks': disks(), 'outdir': outdir(), 'config': conf, 'native': NATIVE[0],
-                                            'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'setup': conf.get('setup')})
+                                            'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
             if path == '/api/stats':
                 return self.send_json(200, {'stats': stats_load(), 'bench': load_config().get('bench'), 'plan': plan_conf()})
             if path == '/api/jobs':
@@ -2684,7 +2689,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {'task': start_task(task_fmt, [str(p) for p in d.get('paths', []) if p])})
             if path == '/api/exists':
                 folder = Path(str(d.get('outdir') or '') or outdir())
-                return self.send_json(200, {'exists': [(folder / safe_name(Path(str(n)).name)).is_file() for n in (d.get('names') or [])]})
+                dirs = d.get('dirs') or []
+                return self.send_json(200, {'exists': [((Path(str(dirs[i])) if i < len(dirs) and dirs[i] else folder) / safe_name(Path(str(n)).name)).is_file() for i, n in enumerate(d.get('names') or [])]})
             if path == '/api/convert':
                 jobs = [new_job(it) for it in d.get('items', [])]
                 return self.send_json(200, {'jobs': [job_view(j) for j in jobs]})
@@ -2857,7 +2863,7 @@ class Handler(BaseHTTPRequestHandler):
                 power(d.get('action', 'cancel'))
                 return self.send_json(200, {'ok': True})
             if path == '/api/config':
-                update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'monoff', 'load', 'plan') if k in d})
+                update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'monoff', 'load', 'plan', 'beside') if k in d})
                 return self.send_json(200, {'ok': True, 'outdir': outdir()})
             if path == '/api/show':
                 target = d.get('path') or outdir()

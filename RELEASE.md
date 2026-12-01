@@ -1,3 +1,6 @@
+**Neu in 2.11.8**
+- **Ausgabeordner leer lassen = neben dem Original:** Der umgewandelte Film landet im gleichen Ordner wie das Original, deine Ordnerstruktur auf dem NAS bleibt erhalten (auch beim Mini-PC). Das Original wird nie überschrieben.
+
 **Neu in 2.11.7**
 - Mini-PC-Fenster: **Netzwerk-Diagramm** (Lesen vom NAS blau, Schreiben ins NAS pink, Spitze, Gesamt heute) und **NAS-Karte** (erreichbar, Freigabe, Gesamt/Belegt/Frei mit Balken, Antwortzeit) – die Werte holt der Mini-PC selbst vom eingebundenen NAS.
 
