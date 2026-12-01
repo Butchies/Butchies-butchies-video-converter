@@ -959,7 +959,7 @@ body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:blo
 
 <!-- ================= ABGLEICH ================= -->
 <section class="view" id="v-mini"><div class="mn-big wrap">
-  <div class="mn-head"><h2 id="mnTitle">🖧 Mini-PC · <span id="mnName">butchies-ki</span></h2><span id="mnState" class="mn-state"></span><span style="flex:1"></span><button class="btn sm" id="mnPause">⏸ Pause</button><button class="btn sm" id="mnStop">⏹ Stopp</button><button class="btn sm pri" id="mnStart">▶ Mini-PC starten</button><button type="button" class="btn sm" id="mnSet" title="Adresse, Benutzer, Ordner-Zuordnung, KI-Prüfung">⚙ Einstellungen</button><button type="button" class="btn sm" id="mnClose" aria-label="Zurück zum Studio">↩ Zurück zum Studio</button></div>
+  <div class="mn-head"><h2 id="mnTitle">🖧 Mini-PC · <span id="mnName">butchies-ki</span></h2><span id="mnState" class="mn-state"></span><span style="flex:1"></span><button class="btn sm" id="mnPause">⏸ Pause</button><button class="btn sm" id="mnStop">⏹ Stopp</button><button class="btn sm pri" id="mnStart">▶ Mini-PC starten</button><button type="button" class="btn sm" id="mnHelp" title="Anleitung: Wie funktioniert der Mini-PC?">❔ Anleitung</button><button type="button" class="btn sm" id="mnSet" title="Adresse, Benutzer, Ordner-Zuordnung, KI-Prüfung">⚙ Einstellungen</button><button type="button" class="btn sm" id="mnClose" aria-label="Zurück zum Studio">↩ Zurück zum Studio</button></div>
   <div class="mn-grid">
     <div class="mn-col">
       <div class="card"><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div>
@@ -1077,6 +1077,36 @@ body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:blo
    <div class="row" style="gap:8px"><button class="btn sm" id="qdClear">Liste leeren</button><button class="btn sm" id="qdPause">⏸ Pause</button><button class="btn sm" id="qdStop">⏹ Stopp</button><button class="btn sm pri" id="qdStart">▶ Umwandlung starten</button></div></div>
 </div></dialog>
 
+<dialog id="mnHelpDlg" class="qdlg" aria-labelledby="mhTitle"><div class="dlg">
+  <div class="dlg-head"><h2 id="mhTitle">❔ Der Mini-PC – so geht’s</h2><button type="button" class="x" id="mhClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mn-form" style="line-height:1.5">
+    <div class="card"><b>Wozu ist das?</b><p style="margin:6px 0 0">Du hast einen zweiten Rechner (zum Beispiel einen Mini-PC mit Linux) im Netzwerk. Der Converter kann ihn als <b>zusätzlichen Arbeiter</b> nutzen: Er wandelt Filme um, während dein Haupt-PC frei bleibt. Der Mini-PC liest die Filme direkt vom NAS und schreibt das Ergebnis dorthin zurück.</p></div>
+    <div class="card"><b>Einmal einrichten (⚙ Einstellungen)</b>
+      <ol style="margin:6px 0 0 18px;padding:0">
+        <li><b>Adresse und Benutzer</b> des Mini-PCs eintragen (Name oder Zahlen-Adresse wie 192.168.178.86).</li>
+        <li><b>Schlüssel erzeugen</b> und den angezeigten Befehl einmal auf dem Mini-PC eingeben. So braucht der Converter nie ein Passwort.</li>
+        <li><b>Prüfen</b> klicken: Die KI testet Verbindung, FFmpeg, Grafikkarte und NAS und sagt dir, was noch fehlt – mit Befehlen zum Kopieren.</li>
+        <li>Falls das NAS auf dem Mini-PC noch nicht eingebunden ist, zeigt dir die Prüfung den passenden Befehl. Den gibst du einmal auf dem Mini-PC ein.</li>
+        <li><b>Fertig, Mini-PC nutzen</b> klicken.</li>
+      </ol></div>
+    <div class="card"><b>Im Alltag</b>
+      <ul style="margin:6px 0 0 18px;padding:0">
+        <li><b>Ordner-Abgleich → Format-Scan:</b> Haken „🖧 Mini-PC mitnutzen – KI verteilt“ setzen und auf „Umwandeln“ klicken. Die KI teilt die Filme so auf, dass beide Rechner etwa gleichzeitig fertig sind.</li>
+        <li><b>Direkt hier:</b> Filme oder Ordner in die Warteschlange ziehen und „Mini-PC starten“ drücken – sie laufen nur auf dem Mini-PC.</li>
+        <li><b>Pause / Stopp</b> wirken nur auf den Mini-PC. Dein Haupt-PC läuft unabhängig weiter.</li>
+        <li>Fällt der Mini-PC aus, bleibt der Film in der Liste – du kannst ihn zurück zum Haupt-PC holen.</li>
+      </ul></div>
+    <div class="card"><b>Was die Anzeigen bedeuten</b>
+      <ul style="margin:6px 0 0 18px;padding:0">
+        <li><b>Grafik / Prozessor:</b> wie stark der Mini-PC gerade arbeitet.</li>
+        <li><b>Wärme (Grafik):</b> Temperatur der Grafikeinheit – nur zur Anzeige, es wird nichts gedrosselt.</li>
+        <li><b>Netz:</b> Datenmenge, die gerade zum Mini-PC fließt.</li>
+        <li><b>KI-Studio dort:</b> „belegt“, wenn auf dem Mini-PC gerade etwas anderes rechnet.</li>
+      </ul></div>
+    <div class="card"><b>Gut zu wissen</b><p style="margin:6px 0 0">Gelöscht wird nichts automatisch. Originale löschst du weiterhin selbst im Ordner-Abgleich mit Nachfrage. Der Mini-PC arbeitet aktuell in der <b>Format-Umwandlung</b> (8 Bit + AAC Stereo), das Format kommt aus den Einstellungen deines Haupt-Fensters.</p></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn sm pri" id="mhOk">Verstanden</button></div>
+  </div>
+</div></dialog>
 <dialog id="miniSet" class="qdlg" aria-labelledby="msTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="msTitle">⚙ Einstellungen Mini-PC</h2><button type="button" class="x" id="msClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mn-form">
@@ -2078,6 +2108,9 @@ $('#mnBack').onclick=()=>{Q.forEach(q=>{if(q.state==='wait')q.mini=false});rende
 $('#mnStart').onclick=()=>{const ids=new Set(mnQ().filter(q=>['wait','stop','err'].includes(q.state)).map(q=>{if(q.state!=='wait')q.state='wait';return q.id}));if(ids.size)goConvert(ids.size,ids);setTimeout(mnDraw,600)};
 $('#mnPause').onclick=async()=>{MN.paused=!MN.paused;await api('/api/pause',{on:MN.paused,slot:'mini'});$('#mnPause').textContent=MN.paused?'▶ Weiter':'⏸ Pause'};
 $('#mnStop').onclick=async()=>{const ids=mnQ().filter(q=>q.jid&&['run','queued'].includes(q.state)).map(q=>q.jid);if(ids.length)await api('/api/cancel',{ids});};
+/* NAS-Freigaben aus den Ordnern, die das Programm schon kennt (\\\\HOST\\Freigabe\\…) */
+function mnShares(){const out=[],seen=new Set();try{[SRC&&SRC.A,SRC&&SRC.B,$('#oDir').value].forEach(x=>{const m=typeof x==='string'&&x.match(/^\\\\([^\\]+)\\([^\\]+)/);if(!m)return;const k=(m[1]+'/'+m[2]).toLowerCase();if(seen.has(k))return;seen.add(k);
+  out.push({host:m[1],share:m[2],win:'\\\\'+m[1]+'\\'+m[2],lin:'/mnt/'+m[2].toLowerCase().replace(/[^a-z0-9]/g,'')})})}catch(e){}return out}
 /* Ordner automatisch zuordnen: letzter Ordnername des Windows-Pfads = Ordnername auf dem Mini-PC */
 function mnGuessMap(i){const win=[];try{[SRC&&SRC.A,SRC&&SRC.B,$('#oDir').value].forEach(x=>{if(x&&typeof x==='string')win.push(x.replace(/\//g,'\\').replace(/\\+$/,''))})}catch(e){}
   const out=[],seen=new Set();for(const w of win){const base=w.split('\\').pop().toLowerCase();if(!base||seen.has(w))continue;
@@ -2100,13 +2133,19 @@ $('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 S
   R.push(i.x265?['ok','H.265-Prozessor-Umwandlung vorhanden']:['bad','x265 fehlt in FFmpeg']);
   if(i.mapguess&&i.mapguess.length){R.push(['ok','NAS-Ordner gefunden: '+esc(i.mapguess.map(m=>m[1]).join(', '))]);if(!$('#msMap').value.trim())$('#msMap').value=i.mapguess.map(m=>m.join(' = ')).join('\n')}
   else{const g=mnGuessMap(i);if(g.length){R.push(['ok','Ordner automatisch zugeordnet: '+esc(g.map(m=>m[0].split('\\\\').pop()+' → '+m[1]).join(', '))]);if(!$('#msMap').value.trim())$('#msMap').value=g.map(m=>m.join(' = ')).join('\n')}
-    else R.push(['w','Auf dem Mini-PC ist noch kein Film-Ordner zu sehen. Gefunden: '+esc((i.dirs||[]).slice(0,6).join(', ')||'nichts')+' – ist das NAS dort schon eingebunden?'])}
+    else{const sh=mnShares();
+      if(sh.length){const cmd=sh.map(x=>`sudo mkdir -p ${x.lin} && sudo mount -t cifs //${x.host}/${x.share} ${x.lin} -o guest,uid=$(id -u),gid=$(id -g),iocharset=utf8,vers=3.0`).join(' && ');
+        if(!$('#msMap').value.trim())$('#msMap').value=sh.map(x=>x.win+' = '+x.lin).join('\n');
+        R.push(['w','Das NAS ist auf dem Mini-PC noch nicht eingebunden. Die Zuordnung habe ich unten schon eingetragen. Gib einmal diesen Befehl auf dem Mini-PC ein (nur dort fragt er nach dem Passwort des Mini-PCs):']);
+        R.push(['cmd',cmd]);R.push(['w','Danach auf „Prüfen“ klicken.'])}
+      else R.push(['w','Auf dem Mini-PC ist noch kein Film-Ordner zu sehen und im Programm ist noch kein NAS-Ordner geöffnet. Öffne zuerst im Ordner-Abgleich deinen Film-Ordner.'])}}
   R.push(['ok',`Empfehlung: ${gpu?'Grafikkarte':'Prozessor'} nutzen, jeder zweite Film vom Haupt-PC geht an den Mini-PC.`]);
-  S.innerHTML=R.map(r=>`<div class="${r[0]}">${r[0]==='ok'?'✓':r[0]==='bad'?'✕':'!'} ${r[1]}</div>`).join('');
+  S.innerHTML=R.map(r=>r[0]==='cmd'?`<code class="mn-cmd">${esc(r[1])}</code>`:`<div class="${r[0]}">${r[0]==='ok'?'✓':r[0]==='bad'?'✕':'!'} ${r[1]}</div>`).join('');
   const c=MN.conf.setup||{};c.mode=gpu?'gpu':'cpu';MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c,every:'second'});MN.conf.every='second'};
 $('#msSave').onclick=async()=>{await msSave(true);if(!MN.ok)await mnProbe();$('#miniSet').close();mnBtn();if(MN.ok)mnOpen()};
 $('#msCancel').onclick=$('#msClose').onclick=()=>$('#miniSet').close();
 $('#mnSet').onclick=msOpen;
+$('#mnHelp').onclick=()=>{const d=$('#mnHelpDlg');try{d.showModal()}catch(e){d.setAttribute('open','')}};$('#mhClose').onclick=$('#mhOk').onclick=()=>$('#mnHelpDlg').close();
 /* Format kommt von Monitor 1 (dort eingestellt) – hier nur übernehmen */
 function mnFmtApply(){if(isMini2()){const e=$('#sCompat'),v=KV.get('bvc-compat')||'h265';if(e.value!==v){e.value=v;cpUI()}}}
 $('#mnFiles').onclick=()=>{if(REAL)pickAdd('files')};$('#mnDir').onclick=()=>{if(REAL)pickAdd('folder')};

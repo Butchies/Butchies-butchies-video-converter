@@ -1,3 +1,7 @@
+**Neu in 2.11.4**
+- **❔ Anleitung** im Mini-PC-Fenster: erklärt in einfachen Worten, was der Mini-PC macht, wie man ihn einrichtet und was die Anzeigen bedeuten.
+- Die KI-Prüfung erkennt die NAS-Freigabe aus deinen geöffneten Ordnern (z. B. \\\\NAS\\Public), trägt die Zuordnung selbst ein und zeigt den Befehl zum Einbinden auf dem Mini-PC zum Kopieren.
+
 **Neu in 2.11.3**
 - **Mini-PC-Fenster auf Monitor 2:** Der Schalter „🖧 Mini-PC“ öffnet wie bei „2 Monitore“ ein eigenes Fenster auf dem anderen Bildschirm (mit Flug-Animation). Der Ordner-Abgleich bleibt auf Monitor 1.
 - Im Mini-PC-Fenster: eigene Warteschlange (Dateien/Ordner hineinziehen), Gerade, Zuletzt erledigt, Auslastung mit Verlauf, Heute, KI-Studio frei/belegt.
