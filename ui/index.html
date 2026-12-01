@@ -171,6 +171,7 @@ body:not(.real) .real-only{display:none!important}
  .studio .col.center{height:100%}
  .center #filesCard{flex:1;min-height:300px;display:flex;flex-direction:column}
  .center #filesCard .queue{flex:1;overflow:auto;min-height:80px}
+ .center #mnQCard{flex:1;min-height:300px;display:flex;flex-direction:column}.center #mnQCard .mn-list{flex:1;max-height:none;min-height:80px}
 }
 @media (max-width:1300px){.studio{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.studio .center{grid-column:1/-1;order:-1}}
 @media (max-width:760px){.studio{grid-template-columns:1fr}}
@@ -647,7 +648,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .netg small{display:block;font-size:11px;color:var(--muted)}.netg b{font:800 15px var(--fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .netsvg{width:100%;height:70px;margin-top:8px;border-radius:10px;background:var(--inset);display:block}
 .netwarn{margin-top:8px;padding:9px 11px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-size:13px}
-#v-mini .mn-big{padding:6px 2px}.drv .mn-graph{width:100%;height:110px;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 26px,var(--line) 26px 27px),var(--panel2)}.drv .mn-graph polyline{fill:none;stroke-width:2.2;vector-effect:non-scaling-stroke}.mn-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.mn-head h2{margin:0}.mn-now{font-size:20px;font-weight:800;margin:6px 0}.mn-now .big{font-size:44px;font-weight:900;display:block}.mn-now .pr{height:10px;border-radius:8px;background:var(--panel2);overflow:hidden;margin:8px 0}.mn-now .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-graph{display:block;width:100%;height:80px;margin-top:10px;background:var(--panel);border-radius:10px}.mn-graph polyline{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.mn-list{max-height:30vh}.mn-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:4px 2px}.mn-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+#v-mini .mn-big{padding:6px 2px}.mn-graph{width:100%;height:84px;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 20px,var(--line) 20px 21px),var(--panel2);display:block}.drv .mn-graph{width:100%;height:110px;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 26px,var(--line) 26px 27px),var(--panel2)}.drv .mn-graph polyline{fill:none;stroke-width:2.2;vector-effect:non-scaling-stroke}.mn-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.mn-head h2{margin:0}.mn-now{font-size:20px;font-weight:800;margin:6px 0}.mn-now .big{font-size:44px;font-weight:900;display:block}.mn-now .pr{height:10px;border-radius:8px;background:var(--panel2);overflow:hidden;margin:8px 0}.mn-now .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-graph{display:block;width:100%;height:80px;margin-top:10px;background:var(--panel);border-radius:10px}.mn-graph polyline{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.mn-list{max-height:30vh}.mn-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:4px 2px}.mn-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mn-state{margin-left:10px;font-weight:700;font-size:13px}.mn-state.ok{color:var(--ok)}.mn-state.bad{color:var(--bad)}
 .mn-who{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mn-who button{border-radius:999px}.mn-who button.on{background:linear-gradient(135deg,var(--a),var(--b));color:var(--on,#fff);border-color:transparent}.mn-who button:disabled{opacity:.45}
 .mn-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:46vh;overflow:auto}.mn-it{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 9px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:0}
@@ -959,32 +960,45 @@ body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:blo
 
 <!-- ================= ABGLEICH ================= -->
 <section class="view" id="v-mini"><div class="mn-big wrap">
-  <div class="mn-head"><h2 id="mnTitle">🖧 Mini-PC · <span id="mnName">butchies-ki</span></h2><span id="mnState" class="mn-state"></span><span style="flex:1"></span><button class="btn sm" id="mnPause">⏸ Pause</button><button class="btn sm" id="mnStop">⏹ Stopp</button><button class="btn sm pri" id="mnStart">▶ Mini-PC starten</button><button type="button" class="btn sm" id="mnHelp" title="Anleitung: Wie funktioniert der Mini-PC?">❔ Anleitung</button><button type="button" class="btn sm" id="mnSet" title="Adresse, Benutzer, Ordner-Zuordnung, KI-Prüfung">⚙ Einstellungen</button><button type="button" class="btn sm" id="mnClose" aria-label="Zurück zum Studio">↩ Zurück zum Studio</button></div>
-  <div class="cmpgrid">
-    <div class="card"><h2>🖧 Mini-PC <span class="sub" id="mnHw"></span></h2>
-      <div class="drop loaded"><div class="dz-info">
-        <div class="dhead"><b id="mnDev">🖧 –</b></div>
-        <div class="dstats"><div><small>🎮 Grafik</small><b id="mnG">–</b></div><div><small>🧠 Prozessor</small><b id="mnC">–</b></div><div><small>🌡 Wärme (Grafik)</small><b id="mnT">–</b></div><div><small>🌐 Netz</small><b id="mnN">–</b></div></div>
-        <div id="mnBars" style="display:grid;gap:10px"></div>
-        <div class="drv"><div class="t"><span>📈 Auslastung der letzten Minuten</span></div><svg id="mnGraph" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><div class="leg"><span style="--c:#ec4899">Grafik</span><span style="--c:#38bdf8">Prozessor</span></div></div>
-        <div class="dtwo" id="mnInfo"></div>
-      </div></div></div>
-    <div>    <div class="card"><h2>🗄 NAS <span class="sub" id="mnNasState"></span></h2>
-      <div class="drop loaded"><div class="dz-info" id="mnNas"></div></div></div>
-    <div class="card" style="margin-top:14px"><h2>🌐 Netzwerk Mini-PC ⇄ NAS <span class="sub" id="mnNetNow"></span></h2>
-    <div class="drop loaded"><div class="dz-info">
-      <div class="drv"><div class="t"><span>📈 Datenverkehr der letzten Minuten</span></div><svg id="mnNet" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none" style="height:140px"></svg><div class="leg"><span style="--c:#38bdf8">Lesen vom NAS</span><span style="--c:#ec4899">Schreiben ins NAS</span></div></div>
-      <div class="dstats"><div><small>⬇ Lesen vom NAS</small><b id="mnRx">–</b></div><div><small>⬆ Schreiben ins NAS</small><b id="mnTx">–</b></div><div><small>⚡ Spitze</small><b id="mnPk">–</b></div><div><small>📦 Gesamt heute</small><b id="mnTot">–</b></div></div>
-    </div></div></div></div>
-  </div>
-  <div class="card" style="margin-top:14px"><h2>🎬 Warteschlange Mini-PC <span class="sub" id="mnCount"></span></h2>
-    <div class="drop loaded" style="margin-bottom:10px"><div class="dz-info"><div><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div></div></div>
-    <div class="dsave" id="mnSave" hidden style="margin-bottom:10px"></div>
-    <div class="mn-drop" id="mnDrop"><b>Filme oder Ordner hierher ziehen</b> <span style="color:var(--muted)">– sie laufen auf dem Mini-PC</span><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" id="mnFiles">📄 Dateien wählen</button><button class="btn sm" id="mnDir">📁 Ordner wählen</button></div></div><div id="mnList" class="mn-list"></div>
-    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Wartende Filme der Haupt-Schlange zum Mini-PC schieben">⇆ Wartende hierher holen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
-  <div class="cmpgrid" style="margin-top:14px">
-    <div class="card"><h2>📅 Heute</h2><div class="bil" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div><div id="mnStudio" style="margin-top:10px"></div></div>
-    <div class="card"><h2>✅ Zuletzt erledigt</h2><div id="mnDone" class="mn-list" style="margin-top:6px"></div></div>
+  <div class="mn-head"><h2 id="mnTitle">🖧 Mini-PC · <span id="mnName">butchies-ki</span></h2><span id="mnState" class="mn-state"></span><span style="flex:1"></span><button class="btn sm" id="mnPause">⏸ Pause</button><button class="btn sm" id="mnStop">⏹ Stopp</button><button class="btn sm pri" id="mnStart">▶ Mini-PC starten</button><button type="button" class="btn sm" id="mnClose" aria-label="Zurück zum Studio">↩ Zurück zum Studio</button></div>
+  <div class="studio">
+    <div class="col left">
+      <div class="card"><h2>⚙️ Einstellungen Mini-PC <span class="sub"><button type="button" class="btn sm" id="mnHelp" title="Anleitung: Wie funktioniert der Mini-PC?">❔ Anleitung</button></span></h2>
+        <div class="f" style="margin-bottom:12px"><label>Wer arbeitet mit?</label><div id="mnWho2" class="mn-who"></div><small id="mnWhoInfo2" style="color:var(--muted)"></small></div>
+        <div class="arows">
+          <div class="arow"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div></div></div>
+          <div class="arow"><div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ordner-Zuordnung</b><small id="mnMapSum">–</small></div><div class="am"><button type="button" class="on" id="mnMapBtn">Ändern</button></div></div></div>
+          <div class="arow"><div class="ahead"><span class="aic">🔌</span><div class="atx"><b>Mini-PC &amp; Zugang</b><small id="mnHostSum">–</small></div><div class="am"><button type="button" class="on" id="mnSet">⚙ Einstellungen</button></div></div></div>
+        </div>
+        <div class="hint" style="margin:10px 0 0">Das Format kommt von Monitor 1 – hier musst du nichts doppelt einstellen. Die Verteilung der Filme macht die KI.</div>
+      </div>
+    </div>
+    <div class="col center">
+      <div class="card" id="mnQCard"><h2>🎬 Warteschlange Mini-PC <span class="sub" id="mnCount"></span></h2>
+        <div style="margin-bottom:10px"><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div>
+        <div class="dsave" id="mnSave" hidden style="margin-bottom:10px"></div>
+        <div class="mn-drop" id="mnDrop"><b>Filme oder Ordner hierher ziehen</b> <span style="color:var(--muted)">– sie laufen auf dem Mini-PC</span><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" id="mnFiles">📄 Dateien wählen</button><button class="btn sm" id="mnDir">📁 Ordner wählen</button></div></div><div id="mnList" class="mn-list"></div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Wartende Filme der Haupt-Schlange zum Mini-PC schieben">⇆ Wartende hierher holen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
+    </div>
+    <div class="col right">
+      <div class="card"><h2>🖧 Mini-PC <span class="sub fname" id="mnDev">–</span></h2>
+        <div class="mon"><div class="kv" style="display:contents"><div><small>Grafik</small><b id="mnG">–</b></div><div><small>Prozessor</small><b id="mnC">–</b></div><div><small>Wärme</small><b id="mnT">–</b></div><div><small>Netz</small><b id="mnN">–</b></div></div></div>
+        <div id="mnBars" hidden></div><div class="dtwo" id="mnInfo" hidden></div>
+        <svg id="mnGraph" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+        <div class="hint" style="margin:6px 0 0"><span id="mnHw"></span> · Linie pink = Grafik, blau = Prozessor</div>
+      </div>
+      <div class="card"><h2>🗄 NAS <span class="sub" id="mnNasState"></span></h2><div id="mnNas"></div></div>
+      <div class="card"><h2>📶 Netzwerk <span class="sub" id="mnNetNow"></span></h2>
+        <svg id="mnNet" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+        <div class="hint" style="margin:6px 0 8px">Linie blau = Lesen vom NAS, pink = Schreiben ins NAS</div>
+        <div class="netg"><div><small>Lesen vom NAS</small><b id="mnRx">–</b></div><div><small>Schreiben ins NAS</small><b id="mnTx">–</b></div><div><small>Spitze</small><b id="mnPk">–</b></div><div><small>Gesamt heute</small><b id="mnTot">–</b></div></div>
+      </div>
+      <div class="card"><h2>📅 Heute</h2>
+        <div class="netg"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div>
+        <div id="mnStudio" style="margin-top:8px;font-size:13px"></div>
+        <div style="margin-top:10px"><b style="font-size:13px">✅ Zuletzt erledigt</b></div><div id="mnDone" class="mn-list" style="margin-top:6px"></div>
+      </div>
+    </div>
   </div>
 </div></section>
 <section class="view" id="v-cmp">
@@ -2116,9 +2130,10 @@ function mnRowHtml(r){const st={run:'läuft '+Math.floor((r.prog||0)*100)+' %',q
 function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mnFmtApply()}
   const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
   const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
-  $('#mnWho').innerHTML=`<button class="btn sm ${mode==='auto'?'on':''}" data-mw="auto" ${gpu?'':'disabled'} title="Die KI wählt für jeden Film selbst: Grafikkarte oder Prozessor">🤖 Automatisch</button><button class="btn sm ${mode==='gpu'?'on':''}" data-mw="gpu" ${gpu?'':'disabled'} title="${gpu?'Grafikkarte des Mini-PCs (VAAPI)':'Keine nutzbare Grafikkarte gefunden'}">🎮 ${esc(mnGpuName(i.gpu))}</button><button class="btn sm ${mode==='cpu'?'on':''}" data-mw="cpu" ${i.x265?'':'disabled'}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}</button>`;
-  $('#mnWhoInfo').textContent=MN.ok?(mode==='auto'?'🤖 Die KI wählt pro Film: normale Filme mit der Grafikkarte (schnell), Filme mit wenig Bitrate mit dem Prozessor (genauer), „nur Ton“ immer mit dem Prozessor. ':'')+'Es gibt nur, was auf dem Mini-PC wirklich da ist. Eine Datei nach der anderen.':'';
-  $$('#mnWho [data-mw]').forEach(b=>b.onclick=async()=>{const c=MN.conf.setup||{};c.mode=b.dataset.mw;MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c});mnDraw()});
+  const _who=`<button class="btn sm ${mode==='auto'?'on':''}" data-mw="auto" ${gpu?'':'disabled'} title="Die KI wählt für jeden Film selbst: Grafikkarte oder Prozessor">🤖 Automatisch</button><button class="btn sm ${mode==='gpu'?'on':''}" data-mw="gpu" ${gpu?'':'disabled'} title="${gpu?'Grafikkarte des Mini-PCs (VAAPI)':'Keine nutzbare Grafikkarte gefunden'}">🎮 ${esc(mnGpuName(i.gpu))}</button><button class="btn sm ${mode==='cpu'?'on':''}" data-mw="cpu" ${i.x265?'':'disabled'}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}</button>`;
+  $('#mnWho').innerHTML=_who;$('#mnWho2').innerHTML=_who;
+  const _wi=MN.ok?(mode==='auto'?'🤖 Die KI wählt pro Film: normale Filme mit der Grafikkarte (schnell), Filme mit wenig Bitrate mit dem Prozessor (genauer), „nur Ton“ immer mit dem Prozessor. ':'')+'Es gibt nur, was auf dem Mini-PC wirklich da ist. Eine Datei nach der anderen.':'';$('#mnWhoInfo').textContent=_wi;$('#mnWhoInfo2').textContent=_wi;
+  $$('#mnWho [data-mw],#mnWho2 [data-mw]').forEach(b=>b.onclick=async()=>{const c=MN.conf.setup||{};c.mode=b.dataset.mw;MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c});mnDraw()});
   const st=MN.st||{};$('#mnG').textContent=st.gbusy!=null?st.gbusy+' %':'–';$('#mnC').textContent=st.cpu!=null?Math.min(100,st.cpu)+' %':'–';$('#mnT').textContent=st.gtemp!=null?st.gtemp+' °C':'–';$('#mnN').textContent=st.net!=null?st.net+' MB/s':'–';
   $('#mnHw').textContent=MN.ok?`${i.cores||'?'} Kerne · ${i.mem||'?'} GB RAM`:'';
   const L=(M2?[...Q.filter(q=>q.mini).map(mnRow),...(MN.remote||[])]:mnQ().map(mnRow)),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
@@ -2136,10 +2151,9 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mn
     if(!MN.ok){ns.textContent='';$('#mnNas').innerHTML='<small style="color:var(--muted)">Der Mini-PC ist nicht verbunden.</small>'}
     else if(!N.length){ns.innerHTML='<span style="color:var(--warn)">● nicht eingebunden</span>';$('#mnNas').innerHTML='<small style="color:var(--muted)">Auf dem Mini-PC ist noch kein NAS eingebunden.</small>'}
     else{const gb=x=>fmtMB(x/1048576);ns.innerHTML='<span style="color:var(--ok)">● erreichbar</span>';
-      $('#mnNas').innerHTML=N.map(x=>{const pc=x.size?Math.round(x.used/x.size*100):0,fr=100-pc;return `<div class="dhead"><b title="${esc(x.source)}">🌐 ${esc(x.source.replace(/^\/\//,'\\\\').replace(/\//g,'\\'))}</b></div>
-        <div class="dstats"><div><small>💽 Gesamt</small><b>${fmtSz(x.size)}</b></div><div><small>📦 Belegt</small><b>${fmtSz(x.used)}</b></div><div><small>🆓 Frei</small><b>${fmtSz(x.avail)}</b></div><div><small>⏱ Antwortzeit</small><b>${x.ping!=null?x.ping+' ms':'–'}</b></div></div>
-        ${mnBar('💾 Belegung',[['belegt',pc,pc>90?'var(--bad)':'var(--a)',pc+' %'],['frei',fr,'var(--ok)',fr+' %']],pc+' % belegt')}
-        <div class="dtwo"><div><small>📍 Auf dem Mini-PC eingebunden als</small>${esc(x.target)}</div><div><small>🔁 Jetzt</small>↓ ${st.net!=null?st.net:0} MB/s lesen · ↑ ${st.up!=null?st.up:0} MB/s schreiben</div></div>`}).join('')}}
+      $('#mnNas').innerHTML=N.map(x=>{const pc=x.size?Math.round(x.used/x.size*100):0,fr=100-pc;return `<div class="mon"><div class="kv" style="display:contents"><div><small>Gesamt</small><b>${fmtSz(x.size)}</b></div><div><small>Belegt</small><b>${fmtSz(x.used)}</b></div><div><small>Frei</small><b>${fmtSz(x.avail)}</b></div><div><small>Antwort</small><b>${x.ping!=null?x.ping+' ms':'–'}</b></div></div></div>
+        <div class="dbar" style="height:10px"><i style="width:${pc}%;background:${pc>90?'var(--bad)':'var(--a)'}"></i><i style="width:${fr}%;background:var(--ok)"></i></div>
+        <div class="hint" style="margin:6px 0 0">${pc} % belegt · 🌐 ${esc(x.source.replace(/^\/\//,'\\\\').replace(/\//g,'\\'))} · auf dem Mini-PC: ${esc(x.target)}</div>`}).join('')}}
   /* Verlauf, Gerade, Heute, KI-Studio */
   if(MN.ok){MN.hist=(MN.hist||[]);if(MN.hlast!==MN.st){MN.hist.push([st.gbusy||0,Math.min(100,st.cpu||0)]);if(MN.hist.length>60)MN.hist.shift();MN.hlast=MN.st}}
   {const H=MN.hist||[],pl=k=>H.map((v,x)=>`${(x/Math.max(59,H.length-1))*300},${68-v[k]*.66}`).join(' ');$('#mnGraph').innerHTML=`<polyline points="${pl(0)}" stroke="#ec4899"/><polyline points="${pl(1)}" stroke="#38bdf8"/>`}
@@ -2148,14 +2162,14 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mn
   const dn2=L.filter(q=>q.state==='done'),sv=dn2.reduce((a,q)=>a+Math.max(0,(q.size||0)-(q.outSize||q.size||0)),0);
   $('#mnTF').textContent=dn2.length;$('#mnTS').textContent=sv?fmtMB(sv/1048576):'–';$('#mnTT').textContent=MN.t0?fmtT((Date.now()-MN.t0)/1000):'–';
   const busy=(st.gbusy||0)>=25&&!cur;$('#mnStudio').innerHTML=MN.ok?`KI-Studio dort: <b style="color:${busy?'var(--warn)':'var(--ok)'}">${busy?'belegt':'frei'}</b> <small style="color:var(--muted)">· Läuft dort eine KI-Aufgabe, steht hier „belegt“.</small>`:'';
-  {const nm=(MN.info&&MN.info.name)||MN.conf.host||'';$('#mnName').textContent=nm;$('#mnDev').textContent='🖧 '+nm+(MN.conf.host&&MN.conf.host!==nm?' · '+MN.conf.host:'');
-   const g=Math.min(100,st.gbusy||0),cp=Math.min(100,st.cpu||0);
-   $('#mnBars').innerHTML=MN.ok?mnBar('🎮 Grafik',[['belegt',g,'var(--b)',g+' %'],['frei',100-g,'var(--panel2)',(100-g)+' %']],g+' %')+mnBar('🧠 Prozessor',[['belegt',cp,'var(--a)',cp+' %'],['frei',100-cp,'var(--panel2)',(100-cp)+' %']],cp+' %'):'';
-   $('#mnInfo').innerHTML=MN.ok?`<div><small>💻 System</small>${esc(i.os||'–')}</div><div><small>⚙ Ausstattung</small>${i.cores||'?'} Kerne · ${i.mem||'?'} GB RAM · Antwort ${i.ms||'?'} ms</div>`:'';
+  {const nm=(MN.info&&MN.info.name)||MN.conf.host||'';$('#mnName').textContent=nm;$('#mnDev').textContent=MN.ok?nm+' · '+(i.os||''):'nicht verbunden';
+   const cm0=cpMode();$('#mnFmt').textContent='von Monitor 1: '+(cm0==='h265'?'Echo Show (8 Bit + AAC Stereo)':cm0==='h264'?'Alle Geräte (H.264 · 8 Bit + AAC)':'wie gewohnt');
+   const mp=MN.conf.map;$('#mnMapSum').textContent=((mp&&(Array.isArray(mp)?mp.length:Object.keys(mp).length))||0)+' Zuordnung(en) Windows → Mini-PC';
+   $('#mnHostSum').textContent=(MN.conf.user||'butchies')+'@'+(MN.conf.host||'–')+(MN.ok?' · verbunden':' · nicht verbunden');
    const wt=L.filter(q=>q.state==='wait'),sv=wt.reduce((a,q)=>a+((q.size||0)/1048576)*((q.sav||0)/100),0),sa=$('#mnSave');
    sa.hidden=!wt.length;sa.innerHTML=wt.length?`💾 <span><b>${wt.length} Film${wt.length>1?'e warten':' wartet'}</b> auf dem Mini-PC${sv>0?' – umwandeln spart etwa <b>'+fmtMB(sv)+'</b>':''}.</span><button class="btn sm pri" id="mnStart2">▶ Jetzt starten</button>`:'';const b2=$('#mnStart2');if(b2)b2.onclick=()=>$('#mnStart').click()}
   const run=L.some(q=>['run','queued'].includes(q.state));$('#mnStart').disabled=!MN.ok||!L.some(q=>q.state==='wait'||q.state==='stop'||q.state==='err')||RUN.on&&false;$('#mnStop').disabled=!run;$('#mnPause').disabled=!run;$('#mnBack').disabled=!L.some(q=>q.state==='wait');$('#mnTake').disabled=!MN.ok}
-$('#miniBtn').onclick=mnOpen;$('#mnClose').onclick=mnClose;
+$('#mnMapBtn').onclick=()=>$('#mnSet').click();$('#miniBtn').onclick=mnOpen;$('#mnClose').onclick=mnClose;
 function mnTake0(){let n=0;Q.forEach(q=>{if(q.state==='wait'&&!q.off&&!q.mini){q.mini=true;n++}});renderQ();mnDraw();toast(n?`${n} Film(e) zum Mini-PC geschoben.`:'Keine wartenden Filme.')}
 $('#mnTake').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main','mnTake0()')}else mnTake0()};
 function mnBack0(){Q.forEach(q=>{if(q.state==='wait')q.mini=false});renderQ();mnDraw()}

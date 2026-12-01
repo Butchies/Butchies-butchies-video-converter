@@ -1,5 +1,5 @@
 **Neu in 2.11.9**
-- **Mini-PC-Seite im Design vom Ordner-Abgleich:** Karten „Mini-PC“ und „NAS“ mit großen Kacheln, bunten Balken mit Legende, Diagrammen mit Raster, grünem Start-Streifen, Info-Kacheln. Der Name des Mini-PCs steht oben statt der Nummer.
+- **Mini-PC-Seite im Aufbau vom Studio:** links die Einstellungen (Wer arbeitet mit, Format von Monitor 1, Ordner-Zuordnung, Zugang), in der Mitte die Warteschlange mit allen Infos, rechts kleine Info-Tafeln (Mini-PC, NAS, Netzwerk, Heute). Der Name des Mini-PCs steht oben statt der Nummer.
 - **Mini-PC-Liste wie im Studio:** gleiche Zeilen mit Format, Größe vorher/nachher, Ersparnis in %, Arbeiter (Grafikkarte/Prozessor), Fortschritt und geschätzter Zeit.
 - **🤖 Automatisch** (neuer Standard beim Mini-PC): Die KI wählt pro Film Grafikkarte oder Prozessor (wenig Bitrate → Prozessor, „nur Ton“ immer Prozessor). Die zwei Knöpfe bleiben zum Festlegen.
 
