@@ -1,3 +1,11 @@
+**Neu in 2.10.2**
+- **Echo Show: Ton ist jetzt AC3** (vorher AAC). „Alle Geräte“ bleibt bei AAC.
+- **Kompakter:** Das Vorschau-Fenster und die Format-Karte sind weg. Links gibt es nur noch eine Zeile „🌍 Format“; die Liste zeigt je Film, was passiert und wie die neue Datei heißt. „▶ Umwandlung starten“ legt direkt los.
+- **Deine Umbenenn-Regeln gelten auch beim Format** (Dateiname, Codec im Namen, Gruppen-Name). 2160p wird zu 1080p, 10bit zu 8bit.
+- **Einzeln auswählen:** Häkchen vor jeder Datei. „Markierte verarbeiten“ wandelt nur die markierten um.
+- **Ordner-Abgleich:** ein Auswahlfeld „📺 Format“: noch umzuwandeln · gleicher Film alt + neu · schon neues Format.
+- **4K wird auf Full HD** umgewandelt, alles darunter behält seine Auflösung.
+
 **Neu in 2.10.1**
 - „Format für alle Geräte“ **verkleinert nicht mehr**: Die Auflösung bleibt, das Bild bekommt etwa dieselbe Datenmenge wie im Original. Umgewandelt wird nur in 8 Bit und AAC-Ton.
 - Auswahl **„Echo Show: 1:1, nur 8 Bit + AAC“**. 4K bleibt 4K (am Echo Show vermutlich nicht abspielbar).
