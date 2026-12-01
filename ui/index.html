@@ -2611,7 +2611,14 @@ function kiWatch(){try{if(M2||!cpMode())return;
     el.innerHTML=`KI-Aufsicht aktiv · wartend: Haupt-PC ${W2.length-mm} · Mini-PC ${mm}${KIW.last&&Date.now()-KIW.t<600000?' · zuletzt: '+esc(KIW.last):''}`}
   }catch(e){}}
 setInterval(kiWatch,2500);
+let FMT_NOW='';
+function fmtRemote(j,mode,go){try{const l=JSON.parse(j);if(mode)cpSet(mode);WHO_NOW=null;procEntries(l,go)}catch(e){log('warn','Übergabe vom Ordner-Abgleich: '+e.message)}}
 function procEntries(list,autoGo){
+  /* Ordner-Abgleich auf Monitor 2: Filme ans Studio (Monitor 1) geben – dort wird geprüft, verteilt und gestartet */
+  if(REAL&&M2&&!isMini2()){const w=wapi(),l=list.filter(x=>x.full).map(x=>({full:x.full,name:x.name,size:x.size})),md=FMT_NOW;FMT_NOW='';
+    if(w&&l.length){list.forEach(x=>{if(x.full)x.queued=true});w.send('main',`fmtRemote(${JSON.stringify(JSON.stringify(l))},${JSON.stringify(md)},${autoGo?'true':'false'})`);
+      toast(`${l.length} Datei(en) an das Studio übergeben${autoGo?' – die Umwandlung startet dort':''}.`);renderCmp()}
+    return}
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
       const ids=new Set(fs.map(e=>(Q.find(q=>q.fid===e.id)||{}).id).filter(Boolean));Q.forEach(q=>{if(ids.has(q.id))q.off=false});
@@ -2711,8 +2718,8 @@ async function fmtScan(){
 }
 function fmtWhoUi(){const e=$('#fmtWho');if(!e)return;$('#fmtWhoW').hidden=true;if(!e.dataset.init){e.dataset.init=1;e.checked=KV.get('bvc-fmtwho')!=='0';e.onchange=()=>KV.set('bvc-fmtwho',e.checked?'1':'0')}}
 setInterval(()=>{try{fmtWhoUi()}catch(e){}},2000);
-function fmtConvert(l){if(!l.length)return;if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
-  cpSet($('#fmtMode').value);bgSet('fmt',null);FSEL.clear();fmtRender();WHO_NOW=null;procEntries(l,true)}
+function fmtConvert(l){if(!l.length)return;if(RUN.on&&!M2)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
+  cpSet($('#fmtMode').value);FMT_NOW=$('#fmtMode').value;bgSet('fmt',null);FSEL.clear();fmtRender();WHO_NOW=null;procEntries(l,true)}
 $('#fmtScan').onclick=fmtScan;
 $('#fmtMode').value=KV.get('bvc-compat')||'h265';
 $('#fmtMode').onchange=()=>{FSEL.clear();FLIM=200;fmtRender()};
@@ -3283,8 +3290,9 @@ function sndJob(q,c){
 }
 async function realStart0(opts){
   opts=opts||{};
+  if(!RUN.on)Q.forEach(q=>{if(q.state==='queued'||q.state==='run'){q.state='wait';q.prog=0}}); /* hängengebliebene Reste (z. B. abgebrochener Mini-PC) wieder startbar */
   let todo=Q.filter(q=>(opts.snd?!['run','queued'].includes(q.state):!['done','run','queued'].includes(q.state))&&!(q.bad&&!q.force)&&(opts.only?opts.only.has(q.id):!q.off));
-  if(!todo.length){const t=opts.snd?'Keine Datei ausgewählt.':'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
+  if(!todo.length){const ob=opts.only?Q.filter(q=>opts.only.has(q.id)):[],nd=ob.filter(q=>q.state==='done').length,nb=ob.filter(q=>q.bad&&!q.force).length;const t=opts.snd?'Keine Datei ausgewählt.':ob.length?`Nichts zu tun – ${nd} schon fertig, ${nb} defekt/nicht lesbar.`:'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
   if(!opts.snd&&cpMode())return compatStart(todo);
   const s=settings();
   if(opts.snd){
@@ -4443,7 +4451,7 @@ $('#dualGpu').onchange=async e=>{const w=wapi();if(!w||!w.gpu_mode)return;await 
   if(isSpan())ask('Neu starten?','<p>Der neue Zeichen-Modus wirkt nach einem Neustart des Programms.</p>',[{t:'Später'},{t:'🔄 Jetzt neu starten',cls:'pri',fn:()=>w.restart()}]);else toast('Wird beim nächsten Einschalten von „2 Monitore“ benutzt.')};
 window.monSpanTest=g=>{SPAN=g;document.body.classList.add('span');spanVars();spanNodes(true);$('#p2cover').classList.add('off')};
 window.monSet=a=>{MONS=a};window.popGone=popGone;window.popReady=popReady;window.popAct=popAct;
-window.flyIn=flyIn;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
+window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
 bindRows();renderPresets();applyAuto();applyCmpAuto();renderBil();
 if(REAL&&!POP)realInit();
 update();
