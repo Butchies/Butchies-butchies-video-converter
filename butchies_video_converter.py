@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.10.0'
+VERSION = '2.10.1'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -428,7 +428,7 @@ def probe(path):
     direct = (vcodec in ('h264', 'vp9', 'av1') and (v.get('pix_fmt') or '') in ('yuv420p', 'yuvj420p') and ext in ('.mp4', '.m4v', '.mov', '.webm')
               and acodecs <= {'aac', 'mp3', 'opus', 'vorbis'})
     return {'w': w, 'h': h, 'dur': round(dur, 3), 'fps': fps, 'hdr': hdr, 'vcodec': vcodec, 'pix': v.get('pix_fmt') or '',
-            'bits': 10 if '10' in (v.get('pix_fmt') or '') else 8, 'direct': direct, 'trc': trc,
+            'bits': 10 if '10' in (v.get('pix_fmt') or '') else 8, 'direct': direct, 'trc': trc, 'vkbps': stream_kbps(v, 0),
             'akbps': sum(a['kbps'] for a in audio),
             'tracks': {'audio': audio, 'subs': subs, 'chapters': len(d.get('chapters') or [])}}
 
@@ -511,6 +511,72 @@ def task_add(tid, paths):
             T['phase'] = '%d von %d · %s' % (done[0], len(files), Path(f).name)
     with concurrent.futures.ThreadPoolExecutor(4) as ex:
         list(ex.map(one, files))
+    if T.get('cancel'):
+        raise Abort()
+    T['pct'], T['state'] = 100, 'fertig'
+
+
+# ---------- Format-Prüfung im Ordner-Abgleich (8 Bit + AAC) ----------
+FMT_FILE = HOME / 'fmtcache.json'
+FMT_LOCK = threading.Lock()
+
+
+def task_fmt(tid, paths):
+    """Liest bei vielen Dateien nur Codec, Bit-Tiefe und Ton. Gemerkt, solange Größe + Datum gleich bleiben."""
+    T = TASKS[tid]
+    res = T['result'] = {}
+    try:
+        cache = json.loads(FMT_FILE.read_text(encoding='utf-8'))
+        if not isinstance(cache, dict):
+            cache = {}
+    except (OSError, ValueError):
+        cache = {}
+    done = [0]
+
+    def save():
+        try:
+            HOME.mkdir(parents=True, exist_ok=True)
+            tmp = FMT_FILE.with_suffix('.tmp')
+            tmp.write_text(json.dumps(dict(list(cache.items())[-30000:]), ensure_ascii=False), encoding='utf-8')
+            os.replace(tmp, FMT_FILE)
+        except OSError:
+            pass
+
+    def one(p):
+        if T.get('cancel'):
+            return
+        try:
+            k = net_retry(fkey, p, T=T)
+            info = cache.get(k)
+            if not info:
+                try:
+                    e = probe(p)
+                except (ValueError, subprocess.TimeoutExpired) as ex:
+                    os.stat(p)                   # Datei noch erreichbar? Dann ist sie wirklich nicht lesbar
+                    info = {'err': str(ex) if isinstance(ex, ValueError) else 'Prüfung dauerte zu lange'}
+                else:
+                    info = {x: e[x] for x in ('w', 'h', 'dur', 'hdr', 'trc', 'vcodec', 'pix', 'vkbps', 'akbps')}
+                    info['tracks'] = {'audio': [{x: a.get(x) for x in ('codec', 'ch', 'kbps')} for a in e['tracks']['audio']],
+                                      'subs': [{'codec': s.get('codec')} for s in e['tracks']['subs']]}
+                    with FMT_LOCK:
+                        cache[k] = info
+        except NetGone:
+            info = {'err': 'Netzwerk/NAS nicht erreichbar', 'net': True}
+        except OSError as ex:
+            info = {'err': str(ex), 'net': True}
+        with FMT_LOCK:
+            res[p] = info
+            done[0] += 1
+            T['pct'] = round(done[0] / max(1, len(paths)) * 100)
+            T['phase'] = '%d von %d · %s' % (done[0], len(paths), Path(p).name)
+            if done[0] % 100 == 0:
+                save()
+    try:
+        with concurrent.futures.ThreadPoolExecutor(4) as ex:
+            list(ex.map(one, paths))
+    finally:
+        with FMT_LOCK:
+            save()
     if T.get('cancel'):
         raise Abort()
     T['pct'], T['state'] = 100, 'fertig'
@@ -2386,6 +2452,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {'task': start_task(task_add, [p for p in d.get('paths', []) if p])})
             if path == '/api/add':
                 return self.send_json(200, {'files': add_files([p for p in d.get('paths', []) if p])})
+            if path == '/api/fmt':
+                return self.send_json(200, {'task': start_task(task_fmt, [str(p) for p in d.get('paths', []) if p])})
             if path == '/api/exists':
                 folder = Path(str(d.get('outdir') or '') or outdir())
                 return self.send_json(200, {'exists': [(folder / safe_name(Path(str(n)).name)).is_file() for n in (d.get('names') or [])]})
@@ -3785,6 +3853,10 @@ def selftest():
              '-metadata:s:a:0', 'language=ger', '-metadata:s:a:1', 'language=eng', '-metadata:s:s:0', 'language=ger', str(src)], timeout=120)
     check('Testvideo erzeugt', r.returncode == 0, r.stderr.decode('utf-8', 'replace')[-200:])
     e = file_entry(src)
+    TASKS['fmt'] = {'state': 'läuft'}
+    task_fmt('fmt', [str(src), str(src) + '.fehlt'])
+    fr = TASKS['fmt']['result']
+    check('Format-Prüfung', bool(fr[str(src)].get('vcodec')) and 'err' in fr[str(src) + '.fehlt'])
     check('Prüf-Angaben für Echo Show', e.get('pix') == 'yuv420p' and e.get('trc') is not None and e['tracks']['audio'][0]['codec'] == 'AAC', e.get('pix'))
     check('Datei prüfen (ffprobe)', e.get('w') == 1280 and len(e['tracks']['audio']) == 2 and len(e['tracks']['subs']) == 1 and not e.get('bad'),
           {k: e.get(k) for k in ('w', 'h', 'dur', 'fps', 'bad')})

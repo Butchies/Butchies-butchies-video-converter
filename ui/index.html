@@ -483,6 +483,14 @@ dialog[open]{animation:dlg .3s ease}
 .cpsum{margin-bottom:8px;line-height:1.7}.cpwrap{max-height:calc(50vh*var(--iz,1));overflow:auto;border:1px solid var(--line);border-radius:12px}
 .cptbl{width:100%;border-collapse:collapse;font-size:13px}.cptbl th,.cptbl td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
 .cptbl th{position:sticky;top:0;background:var(--panel);color:var(--muted)}.cptbl small{display:block;color:var(--muted)}.cptbl .cpn{word-break:break-word;max-width:260px}
+.bgbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(720px,calc(94vw*var(--iz,1)));background:var(--bg2);border:1px solid var(--acc);border-radius:14px;padding:10px 14px;z-index:59;box-shadow:0 6px 30px rgba(0,0,0,.45);font-size:13px}
+.bgbar[hidden]{display:none}.bgbar .bgl{display:flex;gap:10px;align-items:center}.bgbar .bgl span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgbar .bgt{height:8px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}.bgbar .bgt i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+body.bgon .toast{bottom:96px}body.bgon .wrap{padding-bottom:100px}body.span .bgbar{left:calc(var(--mL) + var(--mW) / 2)}body.pop .bgbar{display:none!important}
+.fmtcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}@media(max-width:900px){.fmtcols{grid-template-columns:1fr}}
+.fmtcol{border:1px solid var(--line);border-radius:12px;overflow:hidden}.fmtcol h4{margin:0;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.fmtlist{max-height:calc(46vh*var(--iz,1));overflow:auto}.fmtrow{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.fmtrow>div{flex:1;min-width:0;word-break:break-word}.fmtrow small{display:block;color:var(--mut)}.fmtrow input{width:16px;height:16px;flex:none;margin-top:2px;accent-color:var(--acc)}.fmtrow .have{color:var(--ok);font-weight:700}
 .dlg h2{font-size:20px}
 .dlg p{margin:0;color:var(--muted)}
 .dlg-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
@@ -713,7 +721,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
         <div style="margin-bottom:12px"><label class="chk"><input type="checkbox" id="sYt"> <span>🚀 YouTube-Boost: auf 1440p hochrechnen <small style="color:var(--muted);font-weight:500">– YouTube gibt dann mehr Bitrate + besseren Codec, auch in 1080p schärfer (Datei wird größer, nur zum Hochladen)</small></span></label></div>
       <div class="compat real-only">
         <div class="f"><label for="sCompat">🌍 KI: Format für alle Geräte</label>
-          <div style="display:grid;gap:8px"><select id="sCompat"><option value="">Aus</option><option value="h264">Alle Geräte (H.264)</option><option value="h265">Neuere Geräte &amp; Echo Show (H.265)</option></select><button type="button" class="btn sm pri" id="bCompat">🔍 Suchen + Vorschau</button></div></div>
+          <div style="display:grid;gap:8px"><select id="sCompat"><option value="">Aus</option><option value="h264">Alle Geräte (H.264, nicht verkleinern)</option><option value="h265">Echo Show: 1:1, nur 8 Bit + AAC</option></select><button type="button" class="btn sm pri" id="bCompat">🔍 Suchen + Vorschau</button></div></div>
         <div class="hint" id="cpHint" style="margin:6px 0 0"></div>
       </div>
       <div class="arows">
@@ -985,7 +993,12 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="bil" id="bil"></div>
 </div>
 
-<div class="card" style="margin-top:14px">
+<div class="card real-only" id="fmtCard">
+    <h2>📺 Format-Vergleich <span class="sub" id="fmtInfo">Welche Filme sind schon im neuen Format?</span></h2>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><select id="fmtMode" style="width:auto"><option value="h265">Echo Show: 8 Bit + AAC (1:1)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC · MP4)</option></select><button type="button" class="btn pri" id="fmtScan">🔍 Format prüfen (Ordner A + B)</button><span style="flex:1"></span><button type="button" class="btn sm" id="fmtAll" hidden>☑ Alle ohne neue Fassung markieren</button><button type="button" class="btn sm pri" id="fmtGo" hidden></button></div>
+    <div id="fmtOut" hidden></div>
+  </div>
+  <div class="card" style="margin-top:14px">
   <h2>⚖️ Beide Ordner im Vergleich <span class="sub" id="cmpInfo">startet automatisch</span></h2>
   <div class="arow" data-sec="cmp" style="margin-bottom:10px">
     <div class="ahead"><span class="aic">🧠</span><div class="atx"><b>Abgleich-Regeln</b><small id="sum-cmp">–</small></div>
@@ -1045,11 +1058,11 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 </div></dialog>
 <dialog id="cpDlg" class="qdlg" aria-labelledby="cpTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="cpTitle">🌍 Vorschau: Format für alle Geräte</h2><button type="button" class="x" id="cpClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><select id="cpMode" style="width:auto"><option value="h264">Alle Geräte (H.264 · MP4)</option><option value="h265">Neuere Geräte &amp; Echo Show (H.265 · MKV)</option></select><button type="button" class="btn sm" id="cpScan">📁 Ordner durchsuchen</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><select id="cpMode" style="width:auto"><option value="h264">Alle Geräte (H.264 · MP4)</option><option value="h265">Echo Show: 1:1, nur 8 Bit + AAC (MKV)</option></select><button type="button" class="btn sm" id="cpScan">📁 Ordner durchsuchen</button></div>
   <div id="cpSum" class="cpsum"></div>
   <div id="cpTblWrap" class="cpwrap"><table class="cptbl"><thead><tr><th>Film</th><th>Jetzt</th><th>KI-Urteil</th><th>Neue Datei</th></tr></thead><tbody id="cpList"></tbody></table></div>
   <p class="hint" id="cpNote"></p>
-  <div class="row" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn sm" id="cpCancel">Abbrechen</button><button type="button" class="btn sm" id="cpGpu">⚡ Grafikkarte (schneller)</button><button type="button" class="btn sm pri" id="cpCpu">▶ Umwandeln</button></div>
+  <div class="row" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn sm" id="cpCancel">Abbrechen</button><button type="button" class="btn sm" id="cpHide" title="Fenster schließen – der Fortschritt steht unten in der Mitte">⬇ Im Hintergrund</button><button type="button" class="btn sm" id="cpGpu">⚡ Grafikkarte (schneller)</button><button type="button" class="btn sm pri" id="cpCpu">▶ Umwandeln</button></div>
 </div></dialog>
 <dialog id="grpDlg" class="qdlg" aria-labelledby="grTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="grTitle">🏷️ Gruppen-Namen ersetzen</h2><button type="button" class="x" id="grClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1120,6 +1133,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 <div class="modal" id="modal"><div class="box"><h3 id="mdT"></h3><div id="mdB" style="margin:10px 0;color:var(--mut);font-size:13px;max-height:260px;overflow:auto"></div>
   <div class="row" id="mdBtns" style="justify-content:flex-end"></div></div></div>
 <div class="toast" id="toast"><span id="tsT"></span><button class="btn sm" id="tsB"></button></div>
+<div class="bgbar" id="bgBar" hidden><div class="bgl"><span id="bgTxt"></span><b id="bgPct"></b><button type="button" class="btn sm pri" id="bgShowBtn">Anzeigen</button><button type="button" class="btn sm" id="bgX" title="Abbrechen">✕</button></div><div class="bgt"><i id="bgFill"></i></div></div>
 <div class="foot demo-only">Vorschau · Die Analyse rechnet echt mit den Daten deiner Videos (Dauer, Auflösung, Größe) · Die Umwandlung selbst wird hier nur simuliert – echtes Kodieren übernimmt später ffmpeg im Windows-Programm.</div>
 </div>
 
@@ -1684,6 +1698,12 @@ function buildCmd(f,s,w,h,srcW,vk,aK,fps){
   return {text,passes,vargs:[...V,...xp([])],outname,notes};
 }
 
+/* ---------- Format für alle Geräte (Auswahl beim KI-Autopilot) ---------- */
+const CP={
+  h264:{n:'🌍 Alle Geräte',d:'Nur umwandeln in H.264 · 8 Bit · AAC · MP4 – nicht verkleinern',codec:/^h264$/,box:/\.(mp4|m4v)$/i,ext:' (Alle Geräte).mp4'},
+  h265:{n:'📺 Echo Show 1:1',d:'1:1: gleiche Auflösung und etwa gleiche Datenmenge, nur 8 Bit · AAC (H.265 bzw. H.264)',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
+function cpMode(){const e=$('#sCompat');return e&&CP[e.value]?e.value:''}
+
 /* ---------- Warteschlange ---------- */
 let Q=[], selId=null, uid=0;
 function addFiles(list){
@@ -1766,12 +1786,13 @@ function renderQ(){
   Q.forEach(q=>{q.a=analyze(q,sQ)});
   let show=Q;const many=Q.length>2;
   if(many&&!QOPEN){const pri=[...Q.filter(q=>q.state==='run'),...Q.filter(q=>q.id===selId),...Q.filter(q=>q.state==='queued'),...Q];const keep=new Set();for(const q of pri){if(keep.size>=2)break;keep.add(q)}show=Q.filter(q=>keep.has(q))}
-  $('#queue').innerHTML=show.map(q=>{const a=(q.run&&['run','queued','skip','done'].includes(q.state))?q.run:q.a;const [lb,c]=label(a.score);
+  const cm=cpMode();
+  $('#queue').innerHTML=show.map(q=>{const a=(q.run&&['run','queued','skip','done'].includes(q.state))?q.run:q.a;const [lb,c]=label(a.score),cv=cm?cpView(q,cm):null;
     const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?'<span class="bad">✕ Fehler</span>':q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ}${q.slot&&REAL?' ('+esc(wName(q.slot))+')':''} – nicht umgewandelt</span>`:'übersprungen'):'';
     return `<div class="qi ${q.id===selId?'sel':''} ${q.state} ${q.bad&&!q.force?'isbad':''}" data-id="${q.id}">
       <div class="nm" title="${esc(q.path)}"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
-      <div class="sc"><span style="color:${c}">${a.score} · ${lb}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
-      <div class="meta">${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(q.size/1048576)} → ${a.outW}×${a.outH}, ~${fmtMB(a.est)}${a.same?`<span class="samec" title="Die Datei hat schon diesen Codec – die KI prüft, ob sich ein erneutes Umwandeln lohnt">♻️ schon ${a.same}</span>`:''}</div>
+      <div class="sc"><span style="color:${cv?cv.col:c}">${cv?cv.t:`${a.score} · ${lb}`}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
+      <div class="meta">${cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(q.size/1048576)} → ${a.outW}×${a.outH}, ~${fmtMB(a.est)}${a.same?`<span class="samec" title="Die Datei hat schon diesen Codec – die KI prüft, ob sich ein erneutes Umwandeln lohnt">♻️ schon ${a.same}</span>`:''}`}</div>
       <div class="meta" style="text-align:right">${st}<button class="fold qd" data-det="${q.id}" title="Alle Details zu diesem Film">ⓘ Details</button></div>
       <div class="bar"><i style="width:${q.prog*100}%"></i></div></div>`}).join('')
     +(many?`<button class="qmore" id="qMore">${QOPEN?'▴ Liste einklappen':`▾ Alle ${Q.length} Dateien anzeigen (${Q.length-show.length} weitere)`}</button>`:'');
@@ -1801,6 +1822,11 @@ function update(){
   renderQ();
   const q=Q.find(x=>x.id===selId);
   if(!q){updSums();$('#anaMini').textContent='';$('#anaName').textContent='– keine Datei gewählt –';$('#anaBox').innerHTML='<div class="empty">Wähle eine Datei aus der Liste – die KI berechnet Auflösung, Bitrate, Qualität und gibt Tipps.</div>';return}
+  const cm=cpMode();
+  if(cm){const v=cpView(q,cm);$('#anaName').textContent=q.name;$('#anaName').title=q.name;
+    $('#anaMini').innerHTML=`<b style="color:${v.col}">${v.t}</b> · <span style="color:var(--a)">aufklappen ▾</span>`;
+    $('#anaBox').innerHTML=`<p style="font-size:18px;color:${v.col}"><b>${v.t}</b></p><p>${v.line}</p>${v.why?`<p class="hint">Grund: ${esc(v.why)}</p>`:''}<p class="hint">${esc(CP[cm].d)}. Zielgröße und Qualitäts-Einstellungen gelten hier nicht.</p>${q.err?`<p style="white-space:pre-wrap;color:#ef4444">Fehler beim Umwandeln: ${esc(q.err)}</p>`:''}`;
+    updSums();return}
   const a=q.a,[lb,c]=label(a.score),C=2*Math.PI*62;
   $('#anaName').textContent=q.name;$('#anaName').title=q.name;
   $('#anaMini').innerHTML=`<b style="color:${c}">${a.score}</b> ${lb} · ${a.outW}×${a.outH} · ${fmtMB(q.size/1048576)} → ${fmtMB(a.est)} · <span style="color:var(--a)">aufklappen ▾</span>`;
@@ -2300,6 +2326,83 @@ function procEntries(list,autoGo){
   if(!selId&&Q.length)selId=Q[0].id;renderQ();update();renderCmp();
   toast(n?`${n} Datei(en) in die Konverter-Warteschlange gelegt.`:'Schon in der Warteschlange.','Zum Konverter',()=>showTab('conv'));
 }
+/* ---------- Info-Leiste unten mittig: Fortschritt im Hintergrund ---------- */
+const BG=new Map();let BGCUR=null;
+function bgSet(k,v){if(v)BG.set(k,v);else BG.delete(k);bgDraw()}
+function bgDraw(){
+  let e=null,k=null;for(const [a,b] of BG){k=a;e=b}
+  if(typeof RUN!=='undefined'&&RUN.on&&!$('#progDlg').open){const all=parseFloat($('#pAllT').textContent)||0,q=Q.find(x=>x.state==='run');
+    const done=Q.filter(x=>x.state==='done').length,tot=Q.filter(x=>['done','run','queued'].includes(x.state)).length;
+    k='run';e={txt:`${RUN.pause?'⏸ Pause':'🎞️ Umwandlung'} · Datei ${Math.min(done+1,tot)}/${tot}${q?' · '+q.name:''} · Rest ${$('#mEta').textContent}`,pct:all,show:pgShow,keep:true}}
+  BGCUR=e&&{k,...e};$('#bgBar').hidden=!e;document.body.classList.toggle('bgon',!!e);if(!e)return;
+  $('#bgTxt').textContent=e.txt;$('#bgTxt').title=e.txt;$('#bgPct').textContent=e.pct==null?'':Math.floor(e.pct)+' %';
+  $('#bgBar .bgt').hidden=e.pct==null;$('#bgFill').style.width=(e.pct||0)+'%';
+  $('#bgShowBtn').hidden=!e.show;$('#bgX').hidden=!!e.keep;$('#bgX').title=e.stop?'Abbrechen':'Ausblenden'}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#bgShowBtn,#bgX');if(!b||!BGCUR)return;
+  const c=BGCUR;if(b.id==='bgShowBtn'){if(!c.stop&&c.k!=='run')bgSet(c.k,null);c.show&&c.show()}else{if(c.stop)api('/api/task-cancel',{id:c.stop}).catch(()=>{});bgSet(c.k,null)}});
+setInterval(()=>{try{bgDraw()}catch(e){}},700);
+/* ---------- Format-Vergleich im Ordner-Abgleich ---------- */
+const FMT=new Map(),FSEL=new Set();let FRUN=false,FLIM={old:200,neu:200};
+const fmtFiles=()=>{const seen=new Set();return [...DIR.A,...DIR.B].filter(x=>x.full&&VID.test(x.name)&&!seen.has(x.full)&&seen.add(x.full))};
+const fmtBase=n=>n.replace(/\.[^.]+$/,'').replace(/ \((8 Bit|Alle Geräte)\)$/i,'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,160);
+function fmtGroups(){
+  const m=$('#fmtMode').value,old=[],neu=[],bad=[];let open=0;
+  for(const x of fmtFiles()){const v=FMT.get(x.full);if(!v||v.size!==x.size){open++;continue}
+    const i=v.i;if(i.err){bad.push({x,why:i.err});continue}
+    const q={...i,name:x.name,size:x.size},c=cpCheck(q,m);
+    if(!c.need)neu.push({x,q,c});else if(c.skip)bad.push({x,why:c.skip});else old.push({x,q,c})}
+  /* Gibt es zum alten Film schon eine neue Fassung? (gleicher Name bzw. Titel + Jahr, gleiche Länge) */
+  const idx=new Map(),put=(k,r)=>{if(!idx.has(k))idx.set(k,[]);idx.get(k).push(r)},keys=x=>{const k=['n:'+fmtBase(x.name)];if(x.n&&x.n.key&&x.n.year)k.push('t:'+x.n.key+'|'+x.n.year+'|'+(x.n.ep||''));return k};
+  neu.forEach(r=>keys(r.x).forEach(k=>put(k,r)));
+  old.forEach(r=>{r.have=null;for(const k of keys(r.x)){r.have=(idx.get(k)||[]).find(n=>r.q.dur&&Math.abs(n.q.dur-r.q.dur)<=3);if(r.have)break}});
+  old.sort((a,b)=>(!!a.have)-(!!b.have)||COLL.compare(a.x.name,b.x.name));neu.sort((a,b)=>COLL.compare(a.x.name,b.x.name));
+  return {old,neu,bad,open};
+}
+const fmtDesc=q=>{const a=((q.tracks&&q.tracks.audio)||[])[0];return `${String(q.vcodec).toUpperCase()} · ${/10/.test(q.pix||'')?'10 Bit':/12/.test(q.pix||'')?'12 Bit':'8 Bit'}${q.hdr?' HDR':''} · ${q.w}×${q.h} · ${a?a.codec:'ohne Ton'} · ${fmtMB(q.size/1048576)}`};
+function fmtRender(){
+  const out=$('#fmtOut');if(!FMT.size){out.hidden=true;$('#fmtAll').hidden=$('#fmtGo').hidden=true;return}
+  const g=fmtGroups(),todo=g.old.filter(r=>!r.have),sum=l=>fmtMB(l.reduce((s,r)=>s+r.x.size,0)/1048576);
+  for(const u of [...FSEL])if(!g.old.some(r=>r.x.full===u))FSEL.delete(u);
+  const row=(r,isOld)=>`<div class="fmtrow">${isOld?`<input type="checkbox" data-fk="${esc(r.x.full)}" ${FSEL.has(r.x.full)?'checked':''}>`:''}<div title="${esc(r.x.full)}">${esc(r.x.name)}<small>Ordner ${r.x.side} · ${esc(fmtDesc(r.q))}</small>${
+    isOld?`<small>${r.c.video?'🎞️ Bild + Ton':'🔊 nur Ton/Format'}: ${esc(r.c.why.join(', '))}</small>${r.have?`<small class="have">✅ neue Fassung ist schon da (Ordner ${r.have.x.side}: ${esc(r.have.x.name)})</small>`:''}`:''}${cpBig(r.q)?'<small style="color:#f59e0b">4K – am Echo Show vermutlich nicht abspielbar</small>':''}</div><button class="ico" data-fplay="${r.x.u}" title="Im Player abspielen">▶</button><button class="ico" data-fdel="${r.x.u}" title="Löschen">🗑</button></div>`;
+  const col=(key,title,list,isOld,empty)=>`<div class="fmtcol"><h4>${title}</h4><div class="fmtlist" data-fl="${key}">${list.slice(0,FLIM[key]).map(r=>row(r,isOld)).join('')||`<div class="empty">${empty}</div>`}${list.length>FLIM[key]?`<div class="row" style="justify-content:center;padding:8px"><button class="btn sm" data-fmore="${key}">▾ Weitere anzeigen (${FLIM[key]} von ${list.length})</button></div>`:''}</div></div>`;
+  const pos={};$$('#fmtOut [data-fl]').forEach(e=>pos[e.dataset.fl]=e.scrollTop);
+  out.hidden=false;out.innerHTML=`<div class="fmtcols">${col('old',`🔄 Noch altes Format: ${g.old.length} · ${sum(g.old)}<br><small>davon ${todo.length} noch umzuwandeln, ${g.old.length-todo.length} mit neuer Fassung</small>`,g.old,true,'Nichts mehr umzuwandeln 🎉')}${col('neu',`✅ Neues Format: ${g.neu.length} · ${sum(g.neu)}<br><small>passen schon, nichts zu tun</small>`,g.neu,false,'Noch keine')}</div>`+
+    (g.bad.length?`<details style="margin-top:10px"><summary>⚠️ ${g.bad.length} Datei(en) nicht lesbar oder nicht umwandelbar</summary>${g.bad.slice(0,200).map(r=>`<div class="fmtrow"><div>${esc(r.x.name)}<small>${esc(r.why)}</small></div></div>`).join('')}</details>`:'')+
+    (g.open?`<p class="hint">${g.open} Datei(en) noch nicht geprüft – „Format prüfen“ nochmal antippen.</p>`:'');
+  $$('#fmtOut [data-fl]').forEach(e=>e.scrollTop=pos[e.dataset.fl]||0);
+  const sel=todo.length||FSEL.size,n=FSEL.size||todo.length;
+  $('#fmtAll').hidden=!todo.length;$('#fmtGo').hidden=!sel;$('#fmtGo').textContent=FSEL.size?`🎞️ ${n} markierte umwandeln (mit Vorschau)`:`🎞️ Alle ${n} umwandeln (mit Vorschau)`;
+}
+async function fmtScan(){
+  if(!REAL||FRUN)return;const files=fmtFiles();if(!files.length)return toast('Zuerst Ordner A oder B laden.');
+  FRUN=true;$('#fmtScan').disabled=true;
+  const take=res=>{for(const x of files){const i=res&&res[x.full];if(i)FMT.set(x.full,{size:x.size,i})}};
+  const show=()=>$('#fmtCard').scrollIntoView({behavior:'smooth'}),go=()=>{showTab('cmp');show()};
+  try{const {task}=await api('/api/fmt',{paths:files.map(x=>x.full)});let lt=0;
+    let res;try{res=await waitTask(task,t=>{const p=t.pct||0;$('#fmtInfo').textContent=`prüfe … ${p} % · ${t.phase||''}`;bgSet('fmt',{txt:`📺 Format prüfen · ${t.phase||''}`,pct:p,stop:task,show:go});
+        if(Date.now()-lt>2500){lt=Date.now();take(t.result);fmtRender()}})}
+    catch(e){if(!e.abort)throw e;res=e.partial;toast('Prüfen abgebrochen – bis dahin Geprüftes bleibt gemerkt.')}
+    take(res);fmtRender();const g=fmtGroups();
+    $('#fmtInfo').textContent=`${files.length} Dateien · ${g.neu.length} neu · ${g.old.length} alt`;
+    bgSet('fmt',{txt:`✅ Format-Vergleich fertig: ${g.neu.length} im neuen Format, ${g.old.filter(r=>!r.have).length} noch umzuwandeln.`,pct:100,show:go})
+  }catch(e){bgSet('fmt',null);$('#fmtInfo').textContent='Prüfen fehlgeschlagen';toast('Fehler: '+e.message)}
+  finally{FRUN=false;$('#fmtScan').disabled=false}
+}
+$('#fmtScan').onclick=fmtScan;
+$('#fmtMode').value=KV.get('bvc-compat')||'h265';
+$('#fmtMode').onchange=()=>{FSEL.clear();fmtRender()};
+$('#fmtAll').onclick=()=>{const l=fmtGroups().old.filter(r=>!r.have).map(r=>r.x.full),all=l.every(u=>FSEL.has(u));l.forEach(u=>all?FSEL.delete(u):FSEL.add(u));fmtRender()};
+$('#fmtGo').onclick=()=>{if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
+  const g=fmtGroups(),l=g.old.filter(r=>FSEL.size?FSEL.has(r.x.full):!r.have).map(r=>r.x);if(!l.length)return;
+  cpSet($('#fmtMode').value);bgSet('fmt',null);FSEL.clear();fmtRender();procEntries(l,true)};
+$('#fmtOut').onclick=e=>{const t=e.target;
+  if(t.dataset.fk){t.checked?FSEL.add(t.dataset.fk):FSEL.delete(t.dataset.fk);return fmtRender()}
+  if(t.dataset.fmore){FLIM[t.dataset.fmore]+=200;return fmtRender()}
+  const b=t.closest('[data-fplay],[data-fdel]');if(!b)return;const x=entry(b.dataset.fplay||b.dataset.fdel);if(!x)return;b.dataset.fplay?playEntry(x):askDelete([x])};
+/* nach Löschen/Neu-Einlesen die Listen auffrischen */
+let FSIG='';setInterval(()=>{if(!FMT.size||FRUN)return;const s=fmtFiles().reduce((a,x)=>a+x.size,0)+':'+DIR.A.length+':'+DIR.B.length;if(s!==FSIG){FSIG=s;fmtRender()}},1500);
+
 /* Toast */
 let tsTimer=null;
 function toast(msg,btn,fn){$('#tsT').textContent=msg;const b=$('#tsB');b.hidden=!btn;if(btn){b.textContent=btn;b.onclick=()=>{$('#toast').classList.remove('on');fn()}}
@@ -2654,7 +2757,7 @@ function renderPar(){
 /* ================= ECHTES PROGRAMM: Anbindung an den Kern (ffmpeg) ================= */
 var INFO=null;
 function eToQ(e){return {id:++uid,fid:e.id,name:e.name,path:e.path,size:e.size,w:e.w||0,h:e.h||0,dur:e.dur||0,fps:e.fps||25,hdr:e.hdr,
-  tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,pix:e.pix||'',trc:e.trc||'',state:'wait',prog:0}}
+  tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,pix:e.pix||'',trc:e.trc||'',vkbps:e.vkbps||0,state:'wait',prog:0}}
 async function realAdd(paths,open){
   if(!paths||!paths.length)return;
   if(window.ADDING&&paths.length>3){toast('Es werden gerade schon Dateien geprüft – bitte kurz warten, bis der Balken fertig ist.');return []}
@@ -2667,9 +2770,10 @@ async function realAdd(paths,open){
     if(many){ /* 2.9.8: viele Dateien (z. B. aus dem Abgleich) – mit Fortschritt, Liste füllt sich nach und nach */
       window.ADDING=true;const {task}=await api('/api/add',{paths,task:true}).catch(e=>{window.ADDING=false;throw e});let lt=0;
       const show=t=>{const p=t.pct||0,tx=`🔍 Prüfe Dateien für den Konverter · ${t.phase||''}`;if($('#v-cmp').classList.contains('on'))prog('cmpProg','cmpProgTxt','cmpProgPct',p,tx);
-        if(t.result){take(t.result.files);const now=Date.now();if(now-lt>1500){lt=now;renderQ();update();toast(`🔍 Prüfe ${t.result.files.length} von ${t.result.total||paths.length} Dateien … ${p} % (Auflösung, Spuren, Defekt-Check)`)}}};
-      try{files=(await waitTask(task,show,true)).files}catch(e){if(!e.abort){window.ADDING=false;prog('cmpProg',null,null,null);throw e}files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
-      window.ADDING=false;prog('cmpProg',null,null,null);
+        bgSet('add',{txt:tx,pct:p,stop:task,show:window.CPSCAN?cpShow:()=>showTab('conv')});if(window.CPSCAN&&$('#cpDlg').open)$('#cpSum').textContent=`${tx} … ${p} %`;
+        if(t.result){take(t.result.files);const now=Date.now();if(now-lt>1500){lt=now;renderQ();update()}}};
+      try{files=(await waitTask(task,show,true)).files}catch(e){if(!e.abort){window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);throw e}files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
+      window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);
     }else files=(await api('/api/add',{paths})).files;
     take(files);
     if(!files.length){toast('Keine Videodateien gefunden.');return}
@@ -2699,16 +2803,11 @@ anaFold(ANA_SHUT);
 /* ---------- KI: Format für alle Geräte ----------
    h264 = läuft praktisch überall. h265 = am Echo Show (Silk) gemessen: 8 Bit + AAC läuft (auch MKV, bis 1080p),
    10 Bit und AC3/E-AC3/DTS nicht. Die KI prüft jede Datei, zeigt zuerst eine Vorschau und wandelt nur um, was nicht passt. */
-const CP={
-  h264:{n:'🌍 Alle Geräte',d:'H.264 · 8 Bit · AAC · MP4 · bis Full HD',codec:/^h264$/,box:/\.(mp4|m4v)$/i,ext:' (Alle Geräte).mp4'},
-  h265:{n:'📺 Neuere Geräte & Echo Show',d:'H.265 oder H.264 · 8 Bit · AAC · MKV/MP4 · bis Full HD',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
-const cpMode=()=>CP[$('#sCompat').value]?$('#sCompat').value:'';
 function cpCheck(q,m){
   const f=CP[m],aud=(q.tracks&&q.tracks.audio)||[],vc=String(q.vcodec||'').toLowerCase(),why=[];
   if(!f.codec.test(vc))why.push('Codec '+(vc||'unbekannt'));
   if(!/^yuvj?420p$/.test(q.pix||''))why.push('nicht 8 Bit');
   if(q.hdr)why.push('HDR');
-  if(q.w>2048||q.h>1088)why.push('größer als Full HD');
   const video=why.length>0,audio=!!aud.length&&aud[0].codec!=='AAC';
   if(audio)why.push('Ton '+aud[0].codec);
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
@@ -2716,22 +2815,46 @@ function cpCheck(q,m){
   const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
   return {need:video||audio||remux,video,audio,why,skip};
 }
+/* Bild-Datenmenge wie im Original (kbit/s): aus der Datei, sonst Dateigröße minus Ton */
+function cpKbps(q){
+  if(q.vkbps>0)return Math.round(q.vkbps);
+  if(!q.dur||!q.size)return 0;
+  const total=q.size*8/1000/q.dur;return Math.round(Math.max(total-(q.akbps||0),total*.6));
+}
+/* H.265/AV1 → H.264 braucht für dieselbe Qualität mehr Daten */
+const cpRate=(q,fam)=>{const v=cpKbps(q);return v?Math.max(150,Math.round(v*(fam==='h264'&&/hevc|h265|av1|vp9/i.test(q.vcodec||'')?1.5:1))):0};
+const cpFam=(q,m)=>m==='h264'||String(q.vcodec).toLowerCase()==='h264'?'h264':'h265';
+/* Auflösung bleibt immer. Nur 8 Bit (bei HDR: normale Farben), Datenmenge wie im Original. */
 function cpVideo(q,c,m,w){
   if(!c.video)return ['-c:v','copy'];
-  const vf=[];
-  if(q.hdr)vf.push('zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p');
-  if(q.w>2048||q.h>1088)vf.push('scale=1920:1080:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos');
-  const enc=w?w.enc[m]:m==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc];
-  if(k==='amf')V.push('-quality','quality','-rc','cqp','-qp_i','18','-qp_p','20');
-  else if(k==='nvenc')V.push('-preset','p6','-tune','hq','-rc','vbr','-cq','19','-b:v','0');
-  else if(k==='qsv')V.push('-preset','slow','-global_quality','19');
-  else V.push('-preset','medium','-crf','18');
-  V.push('-profile:v',m==='h264'?'high':'main','-pix_fmt',k==='sw'?'yuv420p':'nv12');
-  if(vf.length)V.push('-vf',vf.join(','));
-  if(q.hdr)V.push('-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709');
+  const fam=cpFam(q,m),enc=w?w.enc[fam]:fam==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc],v=cpRate(q,fam);
+  const rate=['-b:v',v+'k','-maxrate',Math.round(v*1.6)+'k'],buf=['-bufsize',v*3+'k'];
+  if(k==='amf')V.push('-quality','quality',...(v?['-rc','vbr_peak',...rate]:['-rc','cqp','-qp_i','18','-qp_p','20']));
+  else if(k==='nvenc')V.push('-preset','p6','-tune','hq',...(v?['-rc','vbr',...rate,...buf]:['-rc','vbr','-cq','19','-b:v','0']));
+  else if(k==='qsv')V.push('-preset','slow',...(v?[...rate,...buf]:['-global_quality','19']));
+  else V.push('-preset','medium',...(v?[...rate,...buf]:['-crf','18']));
+  V.push('-profile:v',fam==='h264'?'high':'main','-pix_fmt',k==='sw'?'yuv420p':'nv12');
+  if(q.hdr)V.push('-vf','zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p',
+    '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709');
   return V;
 }
-const cpName=(q,m)=>q.name.replace(/\.[^.]+$/,'').slice(0,160)+CP[m].ext;
+function cpName(q,m){return q.name.replace(/\.[^.]+$/,'').slice(0,160)+CP[m].ext}
+/* geschätzte neue Größe in MB */
+function cpEst(q,c,m){
+  const mb=(q.size||0)/1048576,v=c.video?cpRate(q,cpFam(q,m)):0;if(!c.video||!v||!q.dur)return mb;
+  const a=((q.tracks&&q.tracks.audio)||[]).reduce((x,t)=>x+(t.codec==='AAC'?t.kbps||0:(parseFloat(t.ch)||2)>2.1?448:256),0);
+  return (v+a)*1000/8*q.dur/1048576;
+}
+const cpBig=q=>q.w>2048||q.h>1088;
+/* Anzeige in Liste und Analyse, solange das Format eingeschaltet ist */
+function cpView(q,m){
+  if(q.bad&&!q.force)return {t:'⚠️ defekt',col:'#ef4444',line:esc(q.bad),why:''};
+  const c=cpCheck(q,m),big=cpBig(q)?' · 4K bleibt 4K (am Echo Show vermutlich nicht abspielbar)':'';
+  if(!c.need)return {t:'✅ passt schon',col:'#22c55e',line:'bleibt wie sie ist'+big,why:''};
+  if(c.skip)return {t:'⚠️ nicht möglich',col:'#f59e0b',line:esc(c.skip),why:''};
+  return {t:c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
+    line:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}${big}`};
+}
 function cpJob(q,c,m,w){
   const t=q.tracks||{audio:[],subs:[]},mp4=m==='h264',M=['-map','0:V:0'],A=[];
   t.audio.forEach((a,i)=>{M.push('-map','0:a:'+i);
@@ -2741,11 +2864,10 @@ function cpJob(q,c,m,w){
     if(!text&&(mp4||!/^(hdmv_pgs_subtitle|dvd_subtitle|dvb_subtitle)$/.test(s.codec)))return;  /* MP4 kann keine Bild-Untertitel */
     M.push('-map','0:s:'+i);A.push('-c:s:'+(n++),mp4?'mov_text':s.codec==='mov_text'||s.codec==='text'?'srt':'copy')});
   if(!mp4)M.push('-map','0:t?');
-  const V=cpVideo(q,c,m,w),outname=cpName(q,m),mb=(q.size||0)/1048576;
+  const V=cpVideo(q,c,m,w),outname=cpName(q,m),mb=cpEst(q,c,m);
   if(mp4&&!c.video&&String(q.vcodec).toLowerCase()==='hevc')V.push('-tag:v','hvc1');
   const passes=[['-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI',...(mp4?['-movflags','+faststart']:[]),'{OUT}']];
-  const small=c.video&&(q.w>2048||q.h>1088),f=small?Math.min(1920/q.w,1080/q.h):1;
-  return {outW:Math.round(q.w*f/2)*2,outH:Math.round(q.h*f/2)*2,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:mb,score:c.video?95:100,
+  return {outW:q.w,outH:q.h,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:mb,score:c.video?95:100,
     encTime:c.video?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname,vargs:c.video?V:[]},snd:true,compat:c.video?'video':'ton'};
 }
 let CPLAN=null;
@@ -2754,7 +2876,7 @@ async function compatPreview(){
   if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
   const m=cpMode();if(!m)return toast('Zuerst bei „Format für Geräte“ ein Format wählen.');
   const d=$('#cpDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}
-  $('#cpMode').value=m;
+  bgSet('cp',null);$('#cpMode').value=m;
   const rows=Q.filter(q=>!['run','queued'].includes(q.state)).map(q=>({q,c:q.bad&&!q.force?null:cpCheck(q,m)}));
   const dir=settings().out.dir,need=rows.filter(r=>r.c&&r.c.need&&!r.c.skip);
   if(need.length){const r=await api('/api/exists',{outdir:dir,names:need.map(x=>cpName(x.q,m))});need.forEach((x,i)=>x.done=r.exists[i])}
@@ -2762,34 +2884,37 @@ async function compatPreview(){
   rows.forEach(r=>{const c=r.c;
     r.kind=!c?'bad':!c.need?'ok':c.skip?'no':r.done?'done':c.video?'video':'ton'});
   CPLAN={m,dir,todo:rows.filter(r=>r.kind==='video'||r.kind==='ton')};
-  const L={video:['🎞️ Bild neu berechnen','var(--a)'],ton:['🔊 nur Ton/Format – Bild bleibt 1:1','var(--a)'],ok:['✅ passt schon','#22c55e'],done:['📁 schon umgewandelt','#22c55e'],no:['⚠️ nicht möglich','#f59e0b'],bad:['⚠️ defekt','#ef4444']};
+  const L={video:['🎞️ Bild in 8 Bit umwandeln','var(--a)'],ton:['🔊 nur Ton/Format – Bild bleibt 1:1','var(--a)'],ok:['✅ passt schon','#22c55e'],done:['📁 schon umgewandelt','#22c55e'],no:['⚠️ nicht möglich','#f59e0b'],bad:['⚠️ defekt','#ef4444']};
   const order=['video','ton','no','bad','done','ok'];rows.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind));
   const count=k=>rows.filter(r=>r.kind===k).length;
   $('#cpSum').innerHTML=rows.length?`<b>${rows.length}</b> Film(e) geprüft · `+order.filter(count).map(k=>`<span style="color:${L[k][1]}">${count(k)} × ${L[k][0]}</span>`).join(' · '):'Noch keine Filme. Tippe auf „📁 Ordner durchsuchen“.';
   $('#cpList').innerHTML=rows.map(({q,c,kind})=>{const a=((q.tracks&&q.tracks.audio)||[])[0],pix=/10/.test(q.pix||'')?'10 Bit':/12/.test(q.pix||'')?'12 Bit':'8 Bit';
     const lost=m==='h264'&&c&&c.need&&q.tracks&&q.tracks.subs.some(s=>!TEXT_SUBS.has(s.codec))?' · Bild-Untertitel fallen weg':'';
     return `<tr><td class="cpn" title="${esc(q.path)}">${esc(q.name)}</td><td>${c?esc(`${String(q.vcodec).toUpperCase()} · ${pix}${q.hdr?' HDR':''} · ${q.w}×${q.h} · ${a?a.codec:'ohne Ton'}`):esc(q.bad)}</td>`+
-      `<td style="color:${L[kind][1]}">${L[kind][0]}${c&&c.need?`<small>${esc(kind==='no'?c.skip:c.why.join(', ')+lost)}</small>`:''}</td><td class="cpn">${kind==='video'||kind==='ton'||kind==='done'?esc(cpName(q,m)):'–'}</td></tr>`}).join('');
+      `<td style="color:${L[kind][1]}">${L[kind][0]}${c&&c.need?`<small>${esc(kind==='no'?c.skip:c.why.join(', ')+lost)}</small>`:''}${c&&(kind==='video'||kind==='ton')?`<small>${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}</small>`:''}${c&&cpBig(q)?'<small style="color:#f59e0b">4K bleibt 4K – am Echo Show vermutlich nicht abspielbar</small>':''}</td><td class="cpn">${kind==='video'||kind==='ton'||kind==='done'?esc(cpName(q,m)):'–'}</td></tr>`}).join('');
   $('#cpTblWrap').hidden=!rows.length;
-  $('#cpNote').innerHTML=`Neue Dateien kommen nach <b>${esc(dir)}</b>, die Originale bleiben unverändert. Neu berechnen ist <b>nicht verlustfrei</b> (meist unsichtbar). HDR wird zu normalen Farben, 4K zu Full HD${m==='h264'?', die Dateien werden oft deutlich größer':', die Dateien können größer werden'}.`;
+  $('#cpNote').innerHTML=`Neue Dateien kommen nach <b>${esc(dir)}</b>, die Originale bleiben unverändert. <b>Auflösung bleibt gleich</b>, die Datenmenge wie im Original${m==='h264'?' (H.265 → H.264 bekommt 1,5-mal so viel und wird größer)':''}. Umwandeln ist trotzdem <b>nicht ganz verlustfrei</b> (meist unsichtbar). HDR wird zu normalen Farben.`;
   const n=CPLAN.todo.length,gpu=cpGpus(m).length&&count('video');
   $('#cpCpu').disabled=!n;$('#cpCpu').textContent=!n?'Nichts zu tun':count('video')?`🎯 ${n} umwandeln · Prozessor (beste Qualität)`:`▶ ${n} umwandeln`;
   $('#cpGpu').hidden=!gpu;
 }
-const cpGpus=m=>((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&(m==='h264'||w.hevc)&&encKind(w.enc[m])!=='sw');
+const cpGpus=m=>((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&encKind(w.enc[m])!=='sw'&&encKind(w.enc.h264)!=='sw');
 function compatRun(useGpu){
   if(RUN.on||!CPLAN||!CPLAN.todo.length)return;
   const {m,dir,todo}=CPLAN,gpus=cpGpus(m),slots=useGpu?gpus.map(w=>w.slot):['cpu'],load={};slots.forEach(s=>load[s]=0);
   const plan=todo.map(({q,c})=>{let slot='cpu',w=null;
-    if(c.video&&useGpu){slot=slots.reduce((a,b)=>load[b]<load[a]?b:a);w=gpus.find(g=>g.slot===slot)}
+    if(c.video&&useGpu){const fit=slots.filter(s=>cpFam(q,m)==='h264'||gpus.find(g=>g.slot===s).hevc);
+      if(fit.length){slot=fit.reduce((a,b)=>load[b]<load[a]?b:a);w=gpus.find(g=>g.slot===slot)}}
     const a=cpJob(q,c,m,w);if(slot in load)load[slot]+=a.encTime;return {q,slot,a}});
   $('#cpDlg').close();CPLAN=null;
   RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
   realRun({plan,slots:[...new Set(plan.map(p=>p.slot))],single:0,par:0},settings(),`${CP[m].n}: ${plan.length} Datei(en) → ${esc(dir)}`);
 }
-function cpUI(){const m=cpMode();$('#cpHint').textContent=m?`${CP[m].d}. „▶ Umwandlung starten“ zeigt zuerst die Vorschau.`:'Aus: Die KI wandelt wie bisher um.';$('#bCompat').disabled=!m}
+function cpUI(){const m=cpMode();$('.sizes').style.opacity=m?'.4':'';
+  $('#cpHint').textContent=m?`${CP[m].d}. „▶ Umwandlung starten“ zeigt zuerst die Vorschau.`:'Aus: Die KI wandelt wie bisher um.';$('#bCompat').disabled=!m}
 $('#sCompat').value=KV.get('bvc-compat')||'';if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
-const cpSet=v=>{$('#sCompat').value=v;KV.set('bvc-compat',v);cpUI()};
+const cpSet=v=>{$('#sCompat').value=v;KV.set('bvc-compat',v);cpUI();update()};
+if(cpMode())setTimeout(update,0);
 const cpShow=()=>compatPreview().catch(e=>toast('Fehler: '+e.message));
 $('#sCompat').onchange=()=>cpSet($('#sCompat').value);
 $('#cpMode').onchange=()=>{cpSet($('#cpMode').value);cpShow()};
@@ -2797,7 +2922,11 @@ $('#bCompat').onclick=cpShow;
 $('#cpClose').onclick=$('#cpCancel').onclick=()=>$('#cpDlg').close();
 $('#cpCpu').onclick=()=>compatRun(false);$('#cpGpu').onclick=()=>compatRun(true);
 $('#cpScan').onclick=async()=>{try{const r=await api('/api/pick',{kind:'folder'});if(!r.paths.length)return;
-  $('#cpSum').textContent='🔍 Die KI durchsucht den Ordner …';$('#cpCpu').disabled=true;await realAdd(r.paths);await compatPreview()}catch(e){toast('Fehler: '+e.message)}};
+  if(window.ADDING)return toast('Es werden gerade schon Dateien geprüft – bitte kurz warten.');
+  $('#cpSum').textContent='🔍 Die KI durchsucht den Ordner …';$('#cpCpu').disabled=true;window.CPSCAN=true;
+  try{await realAdd(r.paths)}finally{window.CPSCAN=false}
+  if($('#cpDlg').open)await compatPreview();else bgSet('cp',{txt:'✅ Ordner fertig geprüft – die Vorschau ist bereit.',pct:100,show:cpShow})}catch(e){toast('Fehler: '+e.message)}};
+$('#cpHide').onclick=()=>{$('#cpDlg').close();if(!window.CPSCAN)bgSet('cp',{txt:'🌍 Vorschau „Format für alle Geräte“ wartet auf dich.',show:cpShow})};
 async function realStart(opts){
   if(!(opts&&opts.snd)&&cpMode())return cpShow();
   try{await realStart0(opts)}
@@ -3829,7 +3958,7 @@ if(POP){document.body.classList.add('pop');const sp=$('#splash');if(sp)sp.remove
   addEventListener('pywebviewready',()=>setTimeout(()=>fwd(`popReady(${JSON.stringify(POP)})`),200));setTimeout(()=>fwd(`popReady(${JSON.stringify(POP)})`),1500)}
 
 /* ================= Zwei-Monitor-Ansicht: EIN Fenster über beide Bildschirme ================= */
-['#goodbye','#modal','.toast'].forEach(q=>{const el=$(q);if(el)document.body.appendChild(el)}); /* über allem, auch wenn .wrap fest steht */
+['#goodbye','#modal','.toast','#bgBar'].forEach(q=>{const el=$(q);if(el)document.body.appendChild(el)}); /* über allem, auch wenn .wrap fest steht */
 let SPAN=null;const SPL_HTML=$('#splash')?$('#splash').innerHTML:'',GB_HTML=$('#goodbye').innerHTML;
 const isSpan=()=>document.body.classList.contains('span');
 const P2=document.createElement('div');P2.id='pane2';P2.innerHTML='<div class="p2head"><b>🗂️ Ordner-Abgleich</b><small style="color:var(--muted)">Monitor 2 · Player</small><span style="flex:1"></span><button class="btn ghost sm" id="p2swap" title="Monitore tauschen">⇄</button><button class="btn ghost sm" id="p2one">🖥 1 Monitor</button></div><div id="p2body"></div><div id="p2cover"></div>';document.body.appendChild(P2);

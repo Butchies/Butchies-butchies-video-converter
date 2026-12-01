@@ -1,3 +1,10 @@
+**Neu in 2.10.1**
+- „Format für alle Geräte“ **verkleinert nicht mehr**: Die Auflösung bleibt, das Bild bekommt etwa dieselbe Datenmenge wie im Original. Umgewandelt wird nur in 8 Bit und AAC-Ton.
+- Auswahl **„Echo Show: 1:1, nur 8 Bit + AAC“**. 4K bleibt 4K (am Echo Show vermutlich nicht abspielbar).
+- **Neu im Ordner-Abgleich: „📺 Format-Vergleich“** – prüft Ordner A + B und zeigt getrennt: noch altes Format / neues Format. Er erkennt, wenn zu einem alten Film schon eine neue Fassung da ist.
+- Vorschau-Fenster mit Knopf **„⬇ Im Hintergrund“**; der Fortschritt steht in einer **Leiste unten in der Mitte** (auch beim Umwandeln im Hintergrund).
+- Liste und KI-Analyse zeigen bei eingeschaltetem Format, was wirklich passiert (keine Zielgröße, keine Verkleinerung).
+
 **Neu in 2.10.0**
 - KI-Autopilot: neue Option **„🌍 Format für alle Geräte“** – „Alle Geräte“ (H.264 · 8 Bit · AAC · MP4) oder „Neuere Geräte & Echo Show“ (H.265 · 8 Bit · AAC · MKV).
 - **„🔍 Suchen + Vorschau“**: Die KI prüft alle Filme (auch Ordner) und zeigt zuerst eine Tabelle: passt schon, nur Ton, Bild neu, schon umgewandelt, nicht möglich. Erst danach wird umgewandelt.
