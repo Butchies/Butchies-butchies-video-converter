@@ -1865,7 +1865,7 @@ function renderQ(){
       <div class="nm" title="${esc(q.path)}"><input type="checkbox" class="qpick" data-pick="${q.id}" ${q.off?'':'checked'} title="Diese Datei mit umwandeln"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
       <div class="sc"><span style="color:${cv?cv.col:c}">${cv?cv.t:`${a.score} · ${lb}`}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
       <div class="meta">${cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(q.size/1048576)} → ${a.outW}×${a.outH}, ~${fmtMB(a.est)}${a.same?`<span class="samec" title="Die Datei hat schon diesen Codec – die KI prüft, ob sich ein erneutes Umwandeln lohnt">♻️ schon ${a.same}</span>`:''}`}</div>
-      <div class="meta" style="text-align:right">${st}<button class="fold qd" data-det="${q.id}" title="Alle Details zu diesem Film">ⓘ Details</button></div>
+      <div class="meta" style="text-align:right">${q.mini&&mnUse()?'<span class="samec" title="Dieser Film läuft auf dem Mini-PC">🖧 Mini-PC</span> ':''}${st}<button class="fold qd" data-det="${q.id}" title="Alle Details zu diesem Film">ⓘ Details</button></div>
       <div class="bar"><i style="width:${q.prog*100}%"></i></div></div>`}).join('')
     +(many?`<button class="qmore" id="qMore">${QOPEN?'▴ Liste einklappen':`▾ Alle ${Q.length} Dateien anzeigen (${Q.length-show.length} weitere)`}</button>`:'');
   const qm=$('#qMore');if(qm)qm.onclick=()=>{QOPEN=!QOPEN;KV.set('bvc-qopen',QOPEN?'1':'0');renderQ()};
@@ -2074,6 +2074,13 @@ const mnOn=()=>$('#v-mini').classList.contains('on');
 function m2MiniSwitch(){if(!M2||MINI2){return}const b=document.body,on=!b.classList.contains('mini2');b.classList.toggle('mini2',on);
   if(on){window.dropZone='conv';_showTab('mini');mnOpenNow();try{dFlash()}catch(e){}}else{_showTab('cmp');clearTimeout(MNT)}
   $('.brand b').innerHTML=on?'Mini-PC <span class="ai-mark">· Monitor 2</span>':'Ordner-Abgleich <span class="ai-mark">· Monitor 2</span>';$('#mnClose').hidden=true}
+/* Hauptfenster -> Mini-PC-Fenster: welche Filme gehören dem Mini-PC? */
+function mnPush(){if(M2)return;const w=wapi();if(!w||!w.send||!(MINIWIN||(document.body.classList.contains('dual')&&DOPEN)))return;
+  const items=Q.filter(q=>q.mini).map(q=>({id:q.id,name:q.name,state:q.state,prog:q.prog||0,path:q.path,size:q.size}));
+  const sig=JSON.stringify(items);if(sig===MN.psig)return;MN.psig=sig;w.send('m2',`mnSync(${JSON.stringify(sig)})`)}
+setInterval(()=>{try{mnPush()}catch(e){}},1500);
+function mnSync(j){try{MN.remote=JSON.parse(j)}catch(e){MN.remote=[]}if(mnOn())mnDraw()}
+function miniStartMain(){const L=mnQ().filter(q=>['wait','stop','err'].includes(q.state));if(!L.length)return;L.forEach(q=>{q.state='wait'});goConvert(L.length,new Set(L.map(q=>q.id)))}
 function mnOpenNow(){mnDraw();mnPoll()}
 function mnClose(){clearTimeout(MNT);showTab('conv')}
 function mnPoll(){clearTimeout(MNT);if(!mnOn())return;
@@ -2088,7 +2095,7 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mn
   $$('#mnWho [data-mw]').forEach(b=>b.onclick=async()=>{const c=MN.conf.setup||{};c.mode=b.dataset.mw;MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c});mnDraw()});
   const st=MN.st||{};$('#mnG').textContent=st.gbusy!=null?st.gbusy+' %':'–';$('#mnC').textContent=st.cpu!=null?Math.min(100,st.cpu)+' %':'–';$('#mnT').textContent=st.gtemp!=null?st.gtemp+' °C':'–';$('#mnN').textContent=st.net!=null?st.net+' MB/s':'–';
   $('#mnHw').textContent=MN.ok?`${i.os||''} · ${i.cores||'?'} Kerne · ${i.mem||'?'} GB RAM · Antwort ${i.ms||'?'} ms`:'';
-  const L=mnQ(),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
+  const L=(M2?[...Q.filter(q=>q.mini),...(MN.remote||[])]:mnQ()),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
   $('#mnCount').textContent=L.length?L.length+' Film(e)':'';
   $('#mnList').innerHTML=L.length?L.map(q=>`<div class="mn-it"><span>${ico[q.state]||'▫️'}</span><span class="nm" title="${esc(q.path||q.name)}">${esc(q.name)}</span><small>${q.state==='run'?Math.floor((q.prog||0)*100)+' %':q.state==='done'?'fertig':q.state==='err'?'Fehler':'wartet'}</small>${q.state==='run'||q.state==='done'?`<div class="pr"><i style="width:${(q.prog||0)*100}%"></i></div>`:''}</div>`).join(''):'<small style="color:var(--muted)">Noch nichts auf dem Mini-PC. Im Ordner-Abgleich beim Format-Scan „dieser PC + Mini-PC“ wählen.</small>';
   const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').innerHTML=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
@@ -2103,11 +2110,13 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mn
   $('#mnName').textContent=MN.conf.host||'';
   const run=L.some(q=>['run','queued'].includes(q.state));$('#mnStart').disabled=!MN.ok||!L.some(q=>q.state==='wait'||q.state==='stop'||q.state==='err')||RUN.on&&false;$('#mnStop').disabled=!run;$('#mnPause').disabled=!run;$('#mnBack').disabled=!L.some(q=>q.state==='wait');$('#mnTake').disabled=!MN.ok}
 $('#miniBtn').onclick=mnOpen;$('#mnClose').onclick=mnClose;
-$('#mnTake').onclick=()=>{let n=0;Q.forEach(q=>{if(q.state==='wait'&&!q.off&&!q.mini){q.mini=true;n++}});renderQ();mnDraw();toast(n?`${n} Film(e) zum Mini-PC geschoben.`:'Keine wartenden Filme.')};
-$('#mnBack').onclick=()=>{Q.forEach(q=>{if(q.state==='wait')q.mini=false});renderQ();mnDraw()};
-$('#mnStart').onclick=()=>{const ids=new Set(mnQ().filter(q=>['wait','stop','err'].includes(q.state)).map(q=>{if(q.state!=='wait')q.state='wait';return q.id}));if(ids.size)goConvert(ids.size,ids);setTimeout(mnDraw,600)};
+function mnTake0(){let n=0;Q.forEach(q=>{if(q.state==='wait'&&!q.off&&!q.mini){q.mini=true;n++}});renderQ();mnDraw();toast(n?`${n} Film(e) zum Mini-PC geschoben.`:'Keine wartenden Filme.')}
+$('#mnTake').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main','mnTake0()')}else mnTake0()};
+function mnBack0(){Q.forEach(q=>{if(q.state==='wait')q.mini=false});renderQ();mnDraw()}
+$('#mnBack').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main','mnBack0()')}else mnBack0()};
+$('#mnStart').onclick=()=>{if(M2&&(MN.remote||[]).some(q=>['wait','stop','err'].includes(q.state))){const w=wapi();if(w)w.send('main','miniStartMain()');return}const ids=new Set(mnQ().filter(q=>['wait','stop','err'].includes(q.state)).map(q=>{if(q.state!=='wait')q.state='wait';return q.id}));if(ids.size)goConvert(ids.size,ids);setTimeout(mnDraw,600)};
 $('#mnPause').onclick=async()=>{MN.paused=!MN.paused;await api('/api/pause',{on:MN.paused,slot:'mini'});$('#mnPause').textContent=MN.paused?'▶ Weiter':'⏸ Pause'};
-$('#mnStop').onclick=async()=>{const ids=mnQ().filter(q=>q.jid&&['run','queued'].includes(q.state)).map(q=>q.jid);if(ids.length)await api('/api/cancel',{ids});};
+$('#mnStop').onclick=async()=>{try{const r=await api('/api/jobs');const ids=r.jobs.filter(j=>j.slot==='mini'&&['läuft','wartet'].includes(j.state)).map(j=>j.id);if(ids.length)await api('/api/cancel',{ids})}catch(e){toast(e.message)}};
 /* NAS-Freigaben aus den Ordnern, die das Programm schon kennt (\\\\HOST\\Freigabe\\…) */
 function mnShares(){const out=[],seen=new Set();try{[SRC&&SRC.A,SRC&&SRC.B,$('#oDir').value].forEach(x=>{const m=typeof x==='string'&&x.match(/^\\\\([^\\]+)\\([^\\]+)/);if(!m)return;const k=(m[1]+'/'+m[2]).toLowerCase();if(seen.has(k))return;seen.add(k);
   out.push({host:m[1],share:m[2],win:'\\\\'+m[1]+'\\'+m[2],lin:'/mnt/'+m[2].toLowerCase().replace(/[^a-z0-9]/g,'')})})}catch(e){}return out}
@@ -2598,10 +2607,10 @@ async function fmtScan(){
   }catch(e){bgSet('fmt',null);toast('Format-Scan: '+e.message)}
   finally{FRUN=false;$('#fmtScan').disabled=false;$('#fmtScan').textContent='🔍 Format scannen (Ordner A + B)';fmtRender()}
 }
-function fmtWhoUi(){const e=$('#fmtWho');if(!e)return;$('#fmtWhoW').hidden=!mnUse();if(!e.dataset.init){e.dataset.init=1;e.checked=KV.get('bvc-fmtwho')!=='0';e.onchange=()=>KV.set('bvc-fmtwho',e.checked?'1':'0')}}
+function fmtWhoUi(){const e=$('#fmtWho');if(!e)return;$('#fmtWhoW').hidden=true;if(!e.dataset.init){e.dataset.init=1;e.checked=KV.get('bvc-fmtwho')!=='0';e.onchange=()=>KV.set('bvc-fmtwho',e.checked?'1':'0')}}
 setInterval(()=>{try{fmtWhoUi()}catch(e){}},2000);
 function fmtConvert(l){if(!l.length)return;if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
-  cpSet($('#fmtMode').value);bgSet('fmt',null);FSEL.clear();fmtRender();WHO_NOW=mnUse()&&$('#fmtWho').checked?'ai':'main';procEntries(l,true)}
+  cpSet($('#fmtMode').value);bgSet('fmt',null);FSEL.clear();fmtRender();WHO_NOW=null;procEntries(l,true)}
 $('#fmtScan').onclick=fmtScan;
 $('#fmtMode').value=KV.get('bvc-compat')||'h265';
 $('#fmtMode').onchange=()=>{FSEL.clear();FLIM=200;fmtRender()};
@@ -3141,6 +3150,7 @@ async function compatStart(todo){
   let slots=parSlots().filter(s=>s==='cpu'||cpGpus(m).some(g=>g.slot===s));if(!slots.length)slots=['cpu'];
   const load={};slots.forEach(s=>load[s]=0);
   const useMini=mnUse();
+  if(useMini&&!isMini2()){aiSplit(run.filter(x=>x.q.state!=='run').map(x=>x.q))}
   const plan=run.map(({q,c})=>{q.state='wait';let slot='cpu',w=null;
     if(q.mini&&useMini){const mw=mnWorker(),a=cpJob(q,c,m,mw);return {q,slot:'mini',a}}
     if(c.video){const fit=slots.filter(s=>s==='cpu'||cpFam(q,m)==='h264'||cpGpus(m).find(g=>g.slot===s).hevc);
@@ -4331,7 +4341,7 @@ $('#dualGpu').onchange=async e=>{const w=wapi();if(!w||!w.gpu_mode)return;await 
   if(isSpan())ask('Neu starten?','<p>Der neue Zeichen-Modus wirkt nach einem Neustart des Programms.</p>',[{t:'Später'},{t:'🔄 Jetzt neu starten',cls:'pri',fn:()=>w.restart()}]);else toast('Wird beim nächsten Einschalten von „2 Monitore“ benutzt.')};
 window.monSpanTest=g=>{SPAN=g;document.body.classList.add('span');spanVars();spanNodes(true);$('#p2cover').classList.add('off')};
 window.monSet=a=>{MONS=a};window.popGone=popGone;window.popReady=popReady;window.popAct=popAct;
-window.flyIn=flyIn;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
+window.flyIn=flyIn;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
 bindRows();renderPresets();applyAuto();applyCmpAuto();renderBil();
 if(REAL&&!POP)realInit();
 update();

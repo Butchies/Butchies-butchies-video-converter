@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.5'
+VERSION = '2.11.6'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1043,7 +1043,7 @@ MINI = {'ok': False, 'info': {}, 'err': '', 'at': 0.0, 'stats': {}}
 
 def mini_conf():
     c = load_config().get('mini') or {}
-    return {'on': bool(c.get('on')), 'host': str(c.get('host') or '').strip(), 'user': str(c.get('user') or '').strip(),
+    return {'on': bool(c.get('on', True)), 'host': str(c.get('host') or 'butchies-ki').strip(), 'user': str(c.get('user') or 'butchies').strip(),
             'port': int(fnum(c.get('port'), 22)) or 22, 'map': [m for m in (c.get('map') or []) if isinstance(m, list) and len(m) == 2],
             'every': c.get('every') if c.get('every') in ('speed', 'second', 'manual') else 'second',
             'dev': str(c.get('dev') or '/dev/dri/renderD128'), 'setup': c.get('setup') or {}}
@@ -1161,6 +1161,13 @@ def mini_probe():
             'gpu': d.get('gpu') or '', 'os': d.get('os') or '', 'mounts': d['mounts'], 'ms': int((time.time() - t0) * 1000),
             'mapguess': mini_map_guess(d['mounts']), 'fm': d['fm'][:30], 'dirs': d['dirs'][:80]}
     MINI.update(ok=True, info=info, err='', at=time.time())
+    try:
+        c = dict(load_config().get('mini') or {})
+        if not c.get('map') and info['mapguess']:
+            c['map'] = info['mapguess']
+            update_config(mini=c)
+    except Exception:  # noqa: BLE001
+        pass
     return MINI
 
 
@@ -1181,6 +1188,20 @@ def mini_stats():
     return {k: v for k, v in st.items() if not k.startswith('_')}
 
 
+_IPC = {}
+
+
+def host_ip(h):
+    h = str(h).strip().lower()
+    if h not in _IPC:
+        try:
+            import socket
+            _IPC[h] = socket.gethostbyname(h)
+        except Exception:  # noqa: BLE001
+            _IPC[h] = h
+    return _IPC[h]
+
+
 def mini_path(p):
     """Windows-/UNC-Pfad -> Pfad auf dem Mini-PC (laut Zuordnung)."""
     p = str(p)
@@ -1190,6 +1211,11 @@ def mini_path(p):
         w = str(win).replace('/', '\\').rstrip('\\').lower()
         if low == w or low.startswith(w + '\\'):
             return str(lin).rstrip('/') + '/' + norm[len(w):].lstrip('\\').replace('\\', '/')
+        # Zuordnung mit IP-Adresse (\\192.168.x.x\Freigabe) passt auch auf den Namen (\\NAS\Freigabe)
+        m1, m2 = re.match(r'^\\\\([^\\]+)\\([^\\]+)', low), re.match(r'^\\\\([^\\]+)\\([^\\]+)', w)
+        if m1 and m2 and m1.group(2) == m2.group(2) and host_ip(m1.group(1)) == host_ip(m2.group(1)):
+            rest = norm[len(m1.group(0)):].lstrip('\\').replace('\\', '/')
+            return str(lin).rstrip('/') + ('/' + rest if rest else '')
     raise RuntimeError('Der Pfad „%s“ ist auf dem Mini-PC nicht eingebunden (Einstellung „Mini-PC“ → Ordner-Zuordnung).' % p)
 
 

@@ -1,3 +1,9 @@
+**Neu in 2.11.6**
+- **Alles automatisch:** Mini-PC (`butchies-ki`, Benutzer `butchies`) ist fest eingetragen und wird beim Start selbst verbunden. Die Ordner-Zuordnung liest die KI aus dem, was auf dem Mini-PC eingebunden ist. Name und IP des NAS werden gleich behandelt.
+- **KI verteilt immer:** Sobald der Mini-PC verbunden ist, teilt die KI jede Umwandlung selbst auf beide PCs auf – ohne Haken, egal von wo gestartet.
+- Das Mini-PC-Fenster zeigt jetzt die Filme, die ihm das Hauptfenster zugeteilt hat (Fortschritt live). Pause/Stopp/Start dort wirken auf diese Filme. In der Liste steht an Mini-PC-Filmen „🖧 Mini-PC“.
+- Fehler behoben: Der Mini-PC-Schalter im Monitor-2-Fenster hat vorher nichts bewirkt.
+
 **Neu in 2.11.5**
 - Der NAS-Befehl nutzt die IP-Adresse des NAS statt des Windows-Namens (Linux kennt den Namen oft nicht – „No route to host“).
 - Klarere Anleitung: Die Befehle für den Mini-PC (Schlüssel, NAS einbinden) zeigen jetzt vorher, wie man sich in der PowerShell mit dem Mini-PC verbindet (`ssh benutzer@name`), und warnen davor, sie auf dem NAS einzugeben.
