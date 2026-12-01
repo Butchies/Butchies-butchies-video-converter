@@ -479,7 +479,7 @@ dialog[open]{animation:dlg .3s ease}
 #themeDlg{width:min(calc(820px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px))}
 .dlg-head{display:flex;align-items:center;justify-content:space-between}
 .compat{display:flex;gap:8px;align-items:center;margin-bottom:10px}.compat label{font-weight:700;white-space:nowrap}.compat select{flex:1;min-width:0}
-.fmtline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fmtline .res{flex:1}.fmtline select{width:auto}.ftag{display:inline-block;font-size:11px;font-weight:700;color:var(--mut)}.ftag.ok{color:var(--ok)}
+#fmtTbl{max-height:calc(62vh*var(--iz,1))}#fmtTbl table{table-layout:fixed;width:100%}#fmtTbl td{overflow-wrap:anywhere;word-break:break-word;vertical-align:top}#fmtTbl .fc>div{flex:1;min-width:0}#fmtTbl .fc small{display:block;color:var(--mut);font-size:12px}#fmtTbl .fc small.why{color:var(--warn)}#fmtTbl tr.mk{background:color-mix(in srgb,var(--a) 12%,transparent)}
 .qpick{width:16px;height:16px;vertical-align:middle;margin-right:6px;accent-color:var(--acc)}.qi.off{opacity:.55}
 .bgbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(720px,calc(94vw*var(--iz,1)));background:var(--bg2);border:1px solid var(--acc);border-radius:14px;padding:10px 14px;z-index:59;box-shadow:0 6px 30px rgba(0,0,0,.45);font-size:13px}
 .bgbar[hidden]{display:none}.bgbar .bgl{display:flex;gap:10px;align-items:center}.bgbar .bgl span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -985,6 +985,24 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="bil" id="bil"></div>
 </div>
 
+<div class="card real-only" id="fmtCard" style="margin-top:14px">
+  <h2>📺 Format-Scan: alt ⇄ neu <span class="sub" id="fmtInfo">Eigener Scan: Welche Filme müssen noch umgewandelt werden?</span></h2>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><select id="fmtMode" style="width:auto"><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC · MP4)</option></select><button type="button" class="btn pri" id="fmtScan">🔍 Format scannen (Ordner A + B)</button></div>
+  <div id="fmtOut" hidden>
+    <div class="res" id="fmtTabs" style="margin-top:12px"></div>
+    <input type="search" id="fmtQ" placeholder="Film suchen …" style="width:100%;margin:10px 0">
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <button type="button" class="btn sm" id="fmtAll">☑ Alle markieren</button>
+      <button type="button" class="btn sm" id="fmtNone">Markierung aufheben</button>
+      <button type="button" class="btn sm" id="fmtOld" title="Markiert die alten Dateien, zu denen es schon eine neue Fassung mit gleicher Länge gibt (4K und HDR nie)">✨ Alte mit neuer Fassung markieren</button>
+      <span style="flex:1"></span><span id="fmtMk" style="font-size:12px;color:var(--mut)"></span>
+      <button type="button" class="btn sm pri" id="fmtGo">🎞️ Umwandeln</button>
+      <button type="button" class="btn sm" id="fmtDel">🗑 Markierte löschen</button>
+    </div>
+    <div class="tbl" id="fmtTbl"></div>
+  </div>
+</div>
+
 <div class="card" style="margin-top:14px">
   <h2>⚖️ Beide Ordner im Vergleich <span class="sub" id="cmpInfo">startet automatisch</span></h2>
   <div class="arow" data-sec="cmp" style="margin-bottom:10px">
@@ -1006,7 +1024,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
     <button class="btn" id="bRen" title="Benennt erkannte Filme einheitlich: Titel (Jahr).mkv">✏️ Einheitlich umbenennen</button>
   </div>
   <div id="cmpProg" hidden style="margin-top:12px"><div class="pgline"><small id="cmpProgTxt"></small><b id="cmpProgPct">0 %</b><button class="btn sm pstop" title="Abbrechen">⏹ Abbrechen</button></div><div class="segbar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div class="fmtline"><div class="res" id="resTabs"></div><select id="fmtSel" class="real-only" title="Nach Format filtern (gilt für das Format links im Studio, sonst Echo Show)"><option value="">📺 Format: alle</option><option value="todo">Noch umzuwandeln</option><option value="pair">Gleicher Film: alt + neu</option><option value="neu">Schon neues Format</option></select></div>
+  <div class="res" id="resTabs"></div>
   <div class="row" style="margin-bottom:8px">
     <button class="btn sm" id="bAuto" title="Merkt bei doppelten Filmen das große Original vor (Platz schaffen) – nicht, wenn die Kopie unter deiner Mindest-Qualität liegt oder eine andere Länge hat">✨ KI: Originale zum Löschen vormerken</button>
     <button class="btn sm" id="bMarkAll" title="Markiert alle Einträge im gewählten Reiter: Nur in A → Datei in A, Nur in B → Datei in B, doppelte Filme → das große Original">☑ Alle markieren</button>
@@ -2176,7 +2194,7 @@ function demoDir(side){const L=side==='A'?DEMO_A:DEMO_B;const sz=[8.1,58,21,4.4,
 ['A','B'].forEach(s=>{makeDrop($('#drop'+s),l=>setDir(s,l),s);$('#i'+s).onchange=e=>{setDir(s,[...e.target.files]);e.target.value=''}});
 $$('[data-pick]').forEach(b=>b.onclick=async()=>{if(!REAL)return $('#i'+b.dataset.pick).click();try{const r=await api('/api/pick',{kind:'folder'});if(r.paths[0])realScan(b.dataset.pick,r.paths[0])}catch(e){toast(e.message)}});
 $$('[data-demo]').forEach(b=>b.onclick=()=>demoDir(b.dataset.demo));
-function autoCmp(){applyCmpAuto();if(REAL)applyNest();if(DIR.A.length&&DIR.B.length){compare();if($('#fmtSel').value)fmtScan()}else if($('#fmtSel').value){CMP=null;renderCmp();fmtScan()}else{CMP=null;$('#resTabs').innerHTML='';$('#cmpTbl').innerHTML=`<div class="empty">${DIR.A.length||DIR.B.length?'Noch den zweiten Ordner laden – der Abgleich startet dann automatisch.':'Ordner A und B laden (oder Demo) – der Abgleich startet automatisch.'}</div>`}}
+function autoCmp(){applyCmpAuto();if(REAL)applyNest();if(DIR.A.length&&DIR.B.length)compare();else{CMP=null;$('#resTabs').innerHTML='';$('#cmpTbl').innerHTML=`<div class="empty">${DIR.A.length||DIR.B.length?(REAL&&ROOT.A&&ROOT.B&&pnorm(ROOT.A)===pnorm(ROOT.B))?'Ordner A und B sind derselbe Ordner – für den Vergleich bitte bei B einen anderen Ordner wählen. Der Format-Scan darüber geht auch so.':'Noch den zweiten Ordner laden – der Abgleich startet dann automatisch.':'Ordner A und B laden (oder Demo) – der Abgleich startet automatisch.'}</div>`}}
 
 let CMP=null, cTab='all';
 function compare(){
@@ -2214,16 +2232,12 @@ function why(r){if(!r.a||!r.b)return '';const t=[];const a=r.a.n,b=r.b.n;
 const ST={same:['✓ Gleich','var(--ok)'],similar:['≈ Ähnlich','var(--warn)'],onlyA:['Nur in A','var(--info)'],onlyB:['Nur in B','var(--violet)']};
 function fileCell(x){
   if(!x)return '<span style="color:var(--mut)">–</span>';
-  return `<div class="fc"><input type="checkbox" data-mk="${x.u}" ${MK.has(x)?'checked':''} title="Markieren"><div style="flex:1;min-width:0">${esc(x.name)}${CS().db&&dbTitle(x.name)?`<br><span class="dbtag">🎬 ${esc(dbTitle(x.name))}</span>`:''}${prot(x.side)?' <span class="shield" title="geschützt">🛡</span>':''}${lowTag(x)}${fmtTag(x)}<div class="p">${esc(x.path)} · ${fmtMB(x.size/1048576)}${x.queued?' · <span style="color:var(--acc)">⚙ in Warteschlange</span>':''}</div></div>
+  return `<div class="fc"><input type="checkbox" data-mk="${x.u}" ${MK.has(x)?'checked':''} title="Markieren"><div style="flex:1;min-width:0">${esc(x.name)}${CS().db&&dbTitle(x.name)?`<br><span class="dbtag">🎬 ${esc(dbTitle(x.name))}</span>`:''}${prot(x.side)?' <span class="shield" title="geschützt">🛡</span>':''}${lowTag(x)}<div class="p">${esc(x.path)} · ${fmtMB(x.size/1048576)}${x.queued?' · <span style="color:var(--acc)">⚙ in Warteschlange</span>':''}</div></div>
     <button class="ico real-only" data-play2="${x.u}" title="Im Player abspielen">▶</button><button class="ico" data-proc="${x.u}" title="Verarbeiten (in den Konverter)">⚙</button><button class="ico" data-del="${x.u}" title="Löschen">🗑</button></div>`;
 }
 const entry=u=>DIR.A.find(x=>x.u==u)||DIR.B.find(x=>x.u==u);
 var CLIM=200;const COLL=new Intl.Collator('de');
 function renderCmp(){
-  const fv=$('#fmtSel').value;
-  if(fv){const rows=fmtRows();CMPVIEW=rows;$('#resTabs').innerHTML=`<span class="pill on">${rows.length.toLocaleString('de-DE')} Film(e)${FCACHE.open?` · ${FCACHE.open} noch nicht geprüft`:''}</span>`;updMk();
-    $('#cmpTbl').innerHTML=rows.length?`<table><thead><tr><th style="width:39%">${fv==='neu'?'':'🔄 Altes Format'}</th><th style="width:22%">Status</th><th style="width:39%">${fv==='todo'?'':'✅ Neues Format'}</th></tr></thead><tbody>${rows.slice(0,CLIM).map(r=>`<tr class="${MK.has(r.a||r.b)?'mk':''}"><td>${fileCell(r.a)}</td><td class="st">${fv==='todo'?'muss umgewandelt werden':fv==='pair'?'alt ➜ neu vorhanden':'passt schon'}</td><td>${fileCell(r.b)}</td></tr>`).join('')}</tbody></table>${rows.length>CLIM?`<div class="row" style="justify-content:center;padding:10px"><button class="btn sm" id="cmpMore">▾ Weitere anzeigen (${CLIM} von ${rows.length})</button></div>`:''}`:`<div class="empty">${fmtFiles().length?(FCACHE.open?'Format wird geprüft …':'Keine Filme in dieser Auswahl.'):'Zuerst einen Ordner laden.'}</div>`;
-    return bindCmp()}
   if(!CMP)return;
   /* sortierte Gesamtliste nur einmal pro Abgleich bauen (bei 15.000 Dateien sonst ~1 s bei jedem Klick) */
   const all=CMP._all||(CMP._all=[...CMP.same,...CMP.similar,...CMP.onlyA,...CMP.onlyB].sort((p,q)=>COLL.compare((p.a||p.b).n.key,(q.a||q.b).n.key)));
@@ -2242,10 +2256,6 @@ function renderCmp(){
     rows.map(r=>{const [lb,c]=ST[r.type];const near=r.type==='onlyA'&&r.b&&r.s>=.3?`<div class="st">nächster Treffer: ${esc(r.b.name)} (${Math.round(r.s*100)} %)</div>`:'';
       const mk=(r.a&&MK.has(r.a))||(r.type!=='onlyA'&&r.b&&MK.has(r.b));
       return `<tr class="${mk?'mk':''}"><td>${fileCell(r.a)}</td><td><span class="score" style="background:color-mix(in srgb,${c} 15%,transparent);color:${c}">${lb}</span>${r.a&&r.b&&r.type!=='onlyA'?' '+scPill(r.s):''}${r.img?'<br><span class="imgtag">🖼 gleiche Bilder, anderer Name</span>':''}${r.db?'<br><span class="imgtag">🎬 laut Filmdatenbank derselbe Film</span>':''}<div class="st">${why(r.type==='onlyA'?{}:r)}</div>${r.type==='same'||r.type==='similar'?qCell(r):''}${near}</td><td>${fileCell(r.type==='onlyA'?null:r.b)}</td></tr>`}).join('')}</tbody></table>${more}`;
-  bindCmp();
-}
-var CMPVIEW=[];
-function bindCmp(){
   {const m=$('#cmpMore');if(m)m.onclick=()=>{CLIM+=200;renderCmp()}}
   $$('[data-mk]').forEach(c=>c.onchange=()=>{const x=entry(c.dataset.mk);if(!x)return;c.checked?MK.add(x):MK.delete(x);renderCmp()});
   $$('[data-del]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.del);if(x)askDelete([x])});
@@ -2258,8 +2268,8 @@ function updMk(){try{renderBil()}catch(e){}const n=MK.size,sz=[...MK].reduce((s,
 $('#bCmp').onclick=async()=>{if(REAL&&(SRC.A||SRC.B)){for(const x of ['A','B'])if(SRC[x])await realScan(x,SRC[x],false,true);return}compare()}; $('#cTh').onchange=()=>CMP&&compare(); $('#cVid').onchange=()=>autoCmp();
 $('#bMarkNone').onclick=()=>{MK.clear();renderCmp()};
 /* Alle im aktuellen Reiter markieren (auch die noch nicht gezeichneten); nochmal klicken = Markierung im Reiter wieder weg */
-function markPick(r){if(r.type==='fmt')return r.a||r.b;if(r.type==='onlyA')return r.a;if(r.type==='onlyB')return r.b;if(!r.a||!r.b)return r.a||r.b;return r.b.size>r.a.size*1.03?r.b:r.a}
-$('#bMarkAll').onclick=()=>{const fv=$('#fmtSel').value;if(!CMP&&!fv)return;const rows=fv?CMPVIEW:cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(Boolean);if(!l.length)return toast('Keine Einträge in diesem Reiter.');
+function markPick(r){if(r.type==='onlyA')return r.a;if(r.type==='onlyB')return r.b;if(!r.a||!r.b)return r.a||r.b;return r.b.size>r.a.size*1.03?r.b:r.a}
+$('#bMarkAll').onclick=()=>{if(!CMP)return;const rows=cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(Boolean);if(!l.length)return toast('Keine Einträge in diesem Reiter.');
   const all=l.every(x=>MK.has(x));l.forEach(x=>all?MK.delete(x):MK.add(x));renderCmp();
   toast(all?`Markierung von ${l.length} Datei(en) aufgehoben.`:`${l.length} Datei(en) markiert – jetzt „⚙ Markierte verarbeiten“ oder „🗑 Markierte löschen“.`)};
 $('#bDelMk').onclick=()=>askDelete([...MK]);
@@ -2301,7 +2311,7 @@ function guessMeta(name){const s=name.toLowerCase();const w=/2160p|4k|uhd/.test(
 let START_AFTER=false,START_ONLY=null;
 function goConvert(n,only){if(RUN.on){START_AFTER=true;START_ONLY=only;toast(`${n} Datei(en) liegen in der Warteschlange – sie werden umgewandelt, sobald die laufende Liste fertig ist.`);return}
   showTab('conv');toast(`▶ Starte die Umwandlung von ${n} Datei(en) …`);setTimeout(()=>realStart({only}),300)}
-function procEntries(list,autoGo){if($('#fmtSel').value&&!cpMode()){cpSet(fmtM());toast('🌍 Format „'+$('#sCompat').selectedOptions[0].text+'“ eingeschaltet.')}
+function procEntries(list,autoGo){
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
       const ids=new Set(fs.map(e=>(Q.find(q=>q.fid===e.id)||{}).id).filter(Boolean));Q.forEach(q=>{if(ids.has(q.id))q.off=false});
@@ -2332,48 +2342,96 @@ function bgDraw(){
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#bgShowBtn,#bgX');if(!b||!BGCUR)return;
   const c=BGCUR;if(b.id==='bgShowBtn'){if(!c.stop&&c.k!=='run')bgSet(c.k,null);c.show&&c.show()}else{if(c.stop)api('/api/task-cancel',{id:c.stop}).catch(()=>{});bgSet(c.k,null)}});
 setInterval(()=>{try{bgDraw()}catch(e){}},700);
-/* ---------- Format-Filter im Ordner-Abgleich ---------- */
-const FMT=new Map();let FRUN=false,FCACHE=null;
-const fmtM=()=>cpMode()||'h265';
+/* ---------- Format-Scan: eigener Vergleich alt/neu (eigene Markierung, getrennt vom Ordner-Abgleich) ---------- */
+const FMT=new Map(),FSEL=new Set();let FRUN=false,FTAB='all',FLIM=200,FSHOWN=false;
 const fmtFiles=()=>{const seen=new Set();return [...DIR.A,...DIR.B].filter(x=>x.full&&VID.test(x.name)&&!seen.has(x.full)&&seen.add(x.full))};
-const fmtBase=n=>n.replace(/\.[^.]+$/,'').replace(CPSUF,'').replace(/-butchies-groove$/i,'').replace(/-[A-Za-z0-9&_]+$/,'').replace(/(x26[45]|h\.?26[45]|hevc|\bavc|10.?bit|8.?bit|2160p|1080p|\b4k\b|\buhd\b)/ig,'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,160);
+/* Name ohne Format-Angaben und Gruppen-Kürzel (Kürzel nur hinter Jahr, Auflösung oder Folge abschneiden) */
+const fmtBase=n=>n.replace(/\.[^.]+$/,'').replace(CPSUF,'').replace(/-butchies-groove$/i,'').replace(/((?:19|20)\d\d.*|\d{3,4}p.*|s\d\de\d\d.*)-[A-Za-z0-9&_]+$/i,'$1').replace(/(x26[45]|h\.?26[45]|hevc|\bavc|10.?bit|8.?bit|2160p|1080p|\b4k\b|\buhd\b)/ig,'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,160);
 /* Titel bis zum Jahr bzw. bis zur Folge (S01E02) */
 const fmtTitle=n=>{const m=n.match(/^(.*?[\s._\-(\[])(s\d\d?e\d\d?|(?:19|20)\d\d(?!.*[\s._\-(\[](?:(?:19|20)\d\d|s\d\d?e\d)))(?=$|[\s._\-)\]])/i);return m?(m[1]+m[2]).toLowerCase().replace(/[^a-z0-9äöüß]+/g,''):''};
 function fmtGroups(){
-  const m=fmtM(),old=[],neu=[],info=new Map();let open=0;
+  const m=$('#fmtMode').value,old=[],neu=[],bad=[];let open=0;
   for(const x of fmtFiles()){const v=FMT.get(x.full);if(!v||v.size!==x.size){open++;continue}
-    if(v.i.err){info.set(x,{err:v.i.err});continue}
-    const q={...v.i,name:x.name,size:x.size},c=cpCheck(q,m),r={x,q,c};info.set(x,r);
-    if(!c.need)neu.push(r);else if(!c.skip)old.push(r)}
+    if(v.i.err){bad.push({x,why:v.i.err});continue}
+    const q={...v.i,name:x.name,size:x.size},c=cpCheck(q,m);
+    if(!c.need)neu.push({x,q,c});else if(c.skip)bad.push({x,q,why:c.skip});else old.push({x,q,c})}
   /* gleicher Film in neuer Fassung: gleicher Name bzw. Titel + Jahr, gleiche Länge */
   const idx=new Map(),keys=x=>{const k=['n:'+fmtBase(x.name)],t=fmtTitle(x.name);if(t)k.push('t:'+t);return k};
   neu.forEach(r=>keys(r.x).forEach(k=>{if(!idx.has(k))idx.set(k,[]);idx.get(k).push(r)}));
-  old.forEach(r=>{for(const k of keys(r.x)){r.have=(idx.get(k)||[]).find(n=>r.q.dur&&Math.abs(n.q.dur-r.q.dur)<=3);if(r.have)break}});
-  return {old,neu,info,open};
+  const used=new Set();
+  old.forEach(r=>{r.have=null;for(const k of keys(r.x)){r.have=(idx.get(k)||[]).find(n=>r.q.dur&&Math.abs(n.q.dur-r.q.dur)<=3);if(r.have)break}if(r.have)used.add(r.have)});
+  return {old,neu,bad,open,solo:neu.filter(n=>!used.has(n))};
 }
-/* Zeilen für den gewählten Format-Filter (nutzt Häkchen und Knöpfe des Abgleichs) */
-function fmtRows(){
-  const v=$('#fmtSel').value,g=FCACHE=fmtGroups();
-  const l=v==='todo'?g.old.filter(r=>!r.have).map(r=>({a:r.x,b:null})):v==='pair'?g.old.filter(r=>r.have).map(r=>({a:r.x,b:r.have.x})):g.neu.map(r=>({a:null,b:r.x}));
-  return l.map(r=>({...r,s:1,type:'fmt'})).sort((p,q)=>COLL.compare((p.a||p.b).name,(q.a||q.b).name));
+/* Zeilen je Reiter: links alt, rechts neu */
+function fmtRows(g){
+  const todo=g.old.filter(r=>!r.have).map(r=>({a:r,k:'todo'})),pair=g.old.filter(r=>r.have).map(r=>({a:r,b:r.have,k:'pair'})),
+    solo=g.solo.map(r=>({b:r,k:'neu'})),bad=g.bad.map(r=>({a:r,k:'bad'}));
+  const nm=r=>(r.a||r.b).x.name,ord=l=>l.sort((p,q)=>COLL.compare(nm(p),nm(q)));
+  return {todo:ord(todo),pair:ord(pair),neu:ord(solo),bad:ord(bad),all:ord([...todo,...pair,...solo,...bad])};
 }
-function fmtTag(x){
-  if(!$('#fmtSel').value||!FCACHE)return '';const r=FCACHE.info.get(x);if(!r||r.err)return '';const q=r.q,a=((q.tracks&&q.tracks.audio)||[])[0];
-  return `<br><span class="ftag ${r.c.need?'':'ok'}">${r.c.need?'':'✓ '}${String(q.vcodec).toUpperCase()} · ${/10/.test(q.pix||'')?'10 Bit':'8 Bit'} · ${cpBig(q)?'4K':q.w+'×'+q.h} · ${a?a.codec:'ohne Ton'}</span>`;
+const fmtDesc=q=>{const a=((q.tracks&&q.tracks.audio)||[])[0];return `${String(q.vcodec).toUpperCase()} · ${/10/.test(q.pix||'')?'10 Bit':/12/.test(q.pix||'')?'12 Bit':'8 Bit'}${q.hdr?' HDR':''} · ${q.w}×${q.h} · Ton ${a?a.codec+(a.ch?' '+a.ch:''):'keiner'}${q.dur?` · ${Math.floor(q.dur/3600)}:${String(Math.floor(q.dur/60)%60).padStart(2,'0')} Std.`:''}`};
+let FVIEW=[],FSIG='';
+const fmtSig=()=>fmtFiles().reduce((a,x)=>a+x.size,0)+':'+DIR.A.length+':'+DIR.B.length+':'+fmtFiles().map(x=>x.full).join('|').length;
+function fmtRender(){
+  FSIG=fmtSig();$('#fmtOut').hidden=!FSHOWN;if(!FSHOWN)return;
+  const g=fmtGroups(),R=fmtRows(g),files=new Map(fmtFiles().map(x=>[x.full,x]));
+  for(const u of [...FSEL])if(!files.has(u))FSEL.delete(u);
+  const T=[['all','Alle'],['todo','🔄 Noch umzuwandeln'],['pair','⇄ Alt + Neu vorhanden'],['neu','✅ Nur neues Format']];if(R.bad.length)T.push(['bad','⚠️ Geht nicht']);
+  if(!R[FTAB]||(FTAB==='bad'&&!R.bad.length))FTAB='all';
+  $('#fmtTabs').innerHTML=T.map(t=>`<span class="pill ${FTAB===t[0]?'on':''}" data-ft="${t[0]}">${t[1]}<em>${R[t[0]].length.toLocaleString('de-DE')}</em></span>`).join('');
+  const s=$('#fmtQ').value.trim().toLowerCase().split(/[\s._-]+/).filter(Boolean);
+  const list=R[FTAB].filter(r=>!s.length||[r.a,r.b].some(c=>c&&s.every(w=>c.x.path.toLowerCase().includes(w))));FVIEW=list;
+  const cell=r=>{if(!r)return '<span style="color:var(--mut)">–</span>';const x=r.x;
+    return `<div class="fc"><input type="checkbox" data-fk="${esc(x.full)}" ${FSEL.has(x.full)?'checked':''} title="Markieren"><div><b>${esc(x.name)}</b><small>Ordner ${x.side}${prot(x.side)?' 🛡':''} · ${esc(x.path)}</small><small>${r.q?esc(fmtDesc(r.q))+' · ':''}${fmtMB(x.size/1048576)}${x.queued?' · ⚙ in Warteschlange':''}</small>${r.c&&r.c.need?`<small class="why">ändern: ${esc(r.c.why.join(', '))}</small>`:''}${r.why?`<small class="why">${esc(r.why)}</small>`:''}</div>
+      <button type="button" class="ico" data-fplay="${x.u}" title="Im Player abspielen">▶</button>${r.c&&r.c.need?`<button type="button" class="ico" data-fproc="${x.u}" title="Diesen Film umwandeln">⚙</button>`:''}<button type="button" class="ico" data-fdel="${x.u}" title="Löschen">🗑</button></div>`};
+  const L={todo:['muss umgewandelt werden','var(--warn)'],pair:['neue Fassung ist da','var(--ok)'],neu:['passt schon','var(--ok)'],bad:['geht nicht','var(--bad)']};
+  const sum=l=>fmtMB(l.reduce((n,r)=>n+((r.a||r.b).x.size),0)/1048576);
+  const top=$('#fmtTbl').scrollTop;
+  $('#fmtTbl').innerHTML=list.length?`<table><thead><tr><th style="width:42%">🔄 Altes Format</th><th style="width:16%">Status</th><th style="width:42%">✅ Neues Format</th></tr></thead><tbody>${list.slice(0,FLIM).map(r=>`<tr class="${[r.a,r.b].some(c=>c&&FSEL.has(c.x.full))?'mk':''}"><td>${cell(r.a)}</td><td><span class="score" style="background:color-mix(in srgb,${L[r.k][1]} 15%,transparent);color:${L[r.k][1]}">${L[r.k][0]}</span></td><td>${cell(r.b)}</td></tr>`).join('')}</tbody></table>${list.length>FLIM?`<div class="row" style="justify-content:center;padding:10px"><button type="button" class="btn sm" id="fmtMore">▾ Weitere anzeigen (${FLIM} von ${list.length})</button></div>`:''}`:`<div class="empty">${g.open?'Format wird geprüft …':'Keine Filme in dieser Auswahl.'}</div>`;
+  $('#fmtTbl').scrollTop=top;
+  $('#fmtInfo').textContent=`${fmtFiles().length.toLocaleString('de-DE')} Filme · ${R.todo.length} noch umzuwandeln (${sum(R.todo)}) · ${R.pair.length} alt + neu · ${R.neu.length} nur neu${g.open?` · ${g.open} noch nicht geprüft`:''}`;
+  const sel=[...FSEL].map(u=>files.get(u)),conv=fmtTodo(g,sel);
+  $('#fmtMk').textContent=sel.length?`${sel.length} markiert · ${fmtMB(sel.reduce((n,x)=>n+x.size,0)/1048576)}`:'';
+  $('#fmtDel').disabled=!sel.length;$('#fmtGo').disabled=!conv.length;
+  $('#fmtGo').textContent=sel.length?`🎞️ ${conv.length} markierte umwandeln`:`🎞️ Alle ${conv.length} offenen umwandeln`;
 }
+/* Was wird umgewandelt? Markierte im alten Format, sonst alle ohne neue Fassung */
+function fmtTodo(g,sel){return sel.length?g.old.filter(r=>FSEL.has(r.x.full)).map(r=>r.x):g.old.filter(r=>!r.have).map(r=>r.x)}
 async function fmtScan(){
-  if(!REAL||FRUN)return;const files=fmtFiles().filter(x=>{const v=FMT.get(x.full);return !v||v.size!==x.size});if(!files.length)return;
-  FRUN=true;
+  if(!REAL||FRUN)return;const files=fmtFiles();if(!files.length)return toast('Zuerst Ordner A oder B laden.');
+  FRUN=true;FSHOWN=true;$('#fmtScan').disabled=true;fmtRender();
   const take=res=>{for(const x of files){const i=res&&res[x.full];if(i)FMT.set(x.full,{size:x.size,i})}};
-  const go=()=>{showTab('cmp');$('#fmtSel').scrollIntoView({behavior:'smooth',block:'center'})};
+  const go=()=>{showTab('cmp');$('#fmtCard').scrollIntoView({behavior:'smooth'})};
   try{const {task}=await api('/api/fmt',{paths:files.map(x=>x.full)});let lt=0;
-    let res;try{res=await waitTask(task,t=>{bgSet('fmt',{txt:`📺 Format prüfen · ${t.phase||''}`,pct:t.pct||0,stop:task,show:go});if(Date.now()-lt>3000){lt=Date.now();take(t.result);renderCmp()}})}
-    catch(e){if(!e.abort)throw e;res=e.partial}
-    take(res)
-  }catch(e){toast('Format-Prüfung: '+e.message)}
-  finally{FRUN=false;bgSet('fmt',null);renderCmp()}
+    let res;try{res=await waitTask(task,t=>{const p=t.pct||0;bgSet('fmt',{txt:`📺 Format prüfen · ${t.phase||''}`,pct:p,stop:task,show:go});$('#fmtScan').textContent=`⏳ prüfe … ${Math.floor(p)} %`;
+        if(Date.now()-lt>2500){lt=Date.now();take(t.result);fmtRender()}})}
+    catch(e){if(!e.abort)throw e;res=e.partial;toast('Prüfen abgebrochen – bis dahin Geprüftes bleibt gemerkt.')}
+    take(res);fmtRender();const g=fmtGroups();
+    bgSet('fmt',{txt:`✅ Format-Scan fertig: ${g.old.filter(r=>!r.have).length} noch umzuwandeln.`,pct:100,show:go})
+  }catch(e){bgSet('fmt',null);toast('Format-Scan: '+e.message)}
+  finally{FRUN=false;$('#fmtScan').disabled=false;$('#fmtScan').textContent='🔍 Format scannen (Ordner A + B)';fmtRender()}
 }
-$('#fmtSel').onchange=()=>{CLIM=200;if(!$('#fmtSel').value)return autoCmp();renderCmp();fmtScan()};
+function fmtConvert(l){if(!l.length)return;if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
+  cpSet($('#fmtMode').value);bgSet('fmt',null);FSEL.clear();fmtRender();procEntries(l,true)}
+$('#fmtScan').onclick=fmtScan;
+$('#fmtMode').value=KV.get('bvc-compat')||'h265';
+$('#fmtMode').onchange=()=>{FSEL.clear();FLIM=200;fmtRender()};
+$('#fmtQ').oninput=()=>{FLIM=200;fmtRender()};
+$('#fmtTabs').onclick=e=>{const p=e.target.closest('[data-ft]');if(p){FTAB=p.dataset.ft;FLIM=200;$('#fmtTbl').scrollTop=0;fmtRender()}};
+/* Alle markieren: je Zeile die alte Datei, bei „Nur neues Format“ die neue; nochmal klicken = wieder weg */
+$('#fmtAll').onclick=()=>{const l=FVIEW.map(r=>(r.a||r.b).x.full);if(!l.length)return;const all=l.every(u=>FSEL.has(u));l.forEach(u=>all?FSEL.delete(u):FSEL.add(u));fmtRender()};
+$('#fmtNone').onclick=()=>{FSEL.clear();fmtRender()};
+$('#fmtOld').onclick=()=>{const p=fmtGroups().old.filter(r=>r.have),l=p.filter(r=>!r.q.hdr&&!cpBig(r.q));FSEL.clear();l.forEach(r=>FSEL.add(r.x.full));FTAB='pair';fmtRender();
+  toast(l.length?`${l.length} alte Datei(en) markiert – bitte kurz prüfen, dann „Markierte löschen“.${p.length>l.length?` ${p.length-l.length} 4K-/HDR-Original(e) bleiben unmarkiert.`:''}`:p.length?'Nur 4K-/HDR-Originale vorhanden – die markiert die KI nicht.':'Noch kein alter Film mit neuer Fassung.')};
+$('#fmtGo').onclick=()=>{const g=fmtGroups();fmtConvert(fmtTodo(g,[...FSEL]))};
+$('#fmtDel').onclick=()=>askDelete(fmtFiles().filter(x=>FSEL.has(x.full)));
+$('#fmtTbl').onclick=e=>{const t=e.target;
+  if(t.dataset.fk){t.checked?FSEL.add(t.dataset.fk):FSEL.delete(t.dataset.fk);return fmtRender()}
+  if(t.id==='fmtMore'){FLIM+=200;return fmtRender()}
+  const b=t.closest('[data-fplay],[data-fdel],[data-fproc]');if(!b)return;const d=b.dataset,x=entry(d.fplay||d.fdel||d.fproc);if(!x)return;
+  d.fplay?playEntry(x):d.fdel?askDelete([x]):fmtConvert([x])};
+/* nach Löschen/Neu-Einlesen die Liste auffrischen */
+setInterval(()=>{if(FSHOWN&&!FRUN&&fmtSig()!==FSIG)fmtRender()},1500);
 
 /* Toast */
 let tsTimer=null;
@@ -2441,7 +2499,8 @@ function renderBil(){
     <div><small>Ordner A / Ordner B</small><b>${G(DIR.A.reduce((x,f)=>x+f.size,0))}</b><i>B: ${G(DIR.B.reduce((x,f)=>x+f.size,0))}</i></div>
     <div><small>Gerade markiert</small><b style="color:${mk?'var(--bad)':'var(--text)'}">${G(mk)}</b><i>${MK.size} Datei(en)</i></div>`;
 }
-const prot=side=>$('#prot'+side)&&$('#prot'+side).checked;
+/* Sind A und B derselbe Ordner, gilt der Schutz, sobald er auf einer der beiden Seiten angehakt ist */
+const prot=side=>{const on=s=>!!($('#prot'+s)&&$('#prot'+s).checked);return on(side)||(!!(ROOT.A&&ROOT.B&&pnorm(ROOT.A)===pnorm(ROOT.B))&&(on('A')||on('B')))};
 /* Umbenennen nach Filmdatenbank */
 $('#bRen').onclick=()=>{
   const list=[...DIR.A,...DIR.B].map(x=>{const t=dbTitle(x.name);if(!t)return null;const ext=x.name.match(/\.[^.]+$/)[0],nn=t.replace(/[\\/:*?"<>|]/g,'-')+ext;return nn!==x.name?{x,nn}:null}).filter(Boolean);
@@ -2900,7 +2959,7 @@ function cpUI(){$('.sizes').style.opacity=cpMode()?'.4':''}
 $('#sCompat').value=KV.get('bvc-compat')||'';if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
 const cpSet=v=>{$('#sCompat').value=v;KV.set('bvc-compat',v);cpUI();Q.forEach(q=>{if(q.cpSkip){q.cpSkip='';if(q.state==='skip')q.state='wait'}});update()};
 if(cpMode())setTimeout(update,0);
-$('#sCompat').onchange=()=>{cpSet($('#sCompat').value);if($('#fmtSel').value)renderCmp()};
+$('#sCompat').onchange=()=>cpSet($('#sCompat').value);
 async function realStart(opts){
   try{await realStart0(opts)}
   catch(e){console.error(e);log('bad','Start fehlgeschlagen: '+esc(e.message||String(e)));RUN.on=false;$('#bStart').disabled=!Q.length;$('#bPause').disabled=true;$('#bStop').disabled=true;try{pgEnd('stop')}catch(_){}toast('Umwandlung konnte nicht starten: '+(e.message||e))}

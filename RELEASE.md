@@ -1,3 +1,9 @@
+**Neu in 2.10.4**
+- **Eigener Format-Scan** im Ordner-Abgleich: links altes Format, rechts neue Fassung, mit vollständigen Namen, Ordner, Codec, Bit, Auflösung und Ton.
+- Reiter: Alle · Noch umzuwandeln · Alt + Neu vorhanden · Nur neues Format, dazu eine Suche.
+- **Direkt dort:** abspielen, einzeln oder markiert umwandeln, löschen, „Alte mit neuer Fassung markieren“ (4K und HDR bleiben unmarkiert).
+- Der normale Ordner-Abgleich ist wieder wie vorher (das Auswahlfeld „Format“ ist weg). Klare Meldung, wenn A und B derselbe Ordner sind.
+
 **Neu in 2.10.3**
 - **Echo Show richtig:** Der Ton wird **AAC Stereo (48 kHz)** – genau das Format, das auf dem Gerät läuft. 2.10.2 hat fälschlich AC3 erzeugt. 5.1-Ton wird auf Stereo gemischt.
 
