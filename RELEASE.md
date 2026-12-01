@@ -1,3 +1,7 @@
+**Neu in 2.11.9**
+- **Mini-PC-Liste wie im Studio:** gleiche Zeilen mit Format, Größe vorher/nachher, Ersparnis in %, Arbeiter (Grafikkarte/Prozessor), Fortschritt und geschätzter Zeit.
+- **🤖 Automatisch** (neuer Standard beim Mini-PC): Die KI wählt pro Film Grafikkarte oder Prozessor (wenig Bitrate → Prozessor, „nur Ton“ immer Prozessor). Die zwei Knöpfe bleiben zum Festlegen.
+
 **Neu in 2.11.8**
 - **Ausgabeordner leer lassen = neben dem Original:** Der umgewandelte Film landet im gleichen Ordner wie das Original, deine Ordnerstruktur auf dem NAS bleibt erhalten (auch beim Mini-PC). Das Original wird nie überschrieben.
 

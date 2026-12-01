@@ -2050,8 +2050,10 @@ setInterval(verMode,1000);
 const MN={ok:false,conf:{},info:{},err:'',st:{},done:[]};
 const mnUse=()=>!!(MN.conf&&MN.conf.on&&MN.ok);
 const mnGpuOk=()=>!!(MN.info&&MN.info.vaapi&&MN.info.render);
-const mnMode=()=>(MN.conf.setup&&MN.conf.setup.mode)||(mnGpuOk()?'gpu':'cpu');
-function mnWorker(){if(mnMode()!=='gpu'||!mnGpuOk())return null;return {slot:'mini',kind:'gpu',dev:MN.conf.dev||MN.info.render,enc:{h264:'h264_vaapi',h265:'hevc_vaapi'},hevc:true}}
+const mnMode=()=>(MN.conf.setup&&MN.conf.setup.mode)||(mnGpuOk()?'auto':'cpu');
+/* KI-Wahl je Film: wenig Bitrate (wenig zu sparen, Grafikkarte holt da weniger heraus) -> Prozessor, sonst Grafikkarte */
+const mnAutoCpu=q=>!!(q&&q.vkbps>0&&q.vkbps<2500);
+function mnWorker(q){const m=mnMode();if(m==='cpu'||!mnGpuOk()||(m==='auto'&&mnAutoCpu(q)))return null;return {slot:'mini',kind:'gpu',dev:MN.conf.dev||MN.info.render,enc:{h264:'h264_vaapi',h265:'hevc_vaapi'},hevc:true}}
 function mnApply(m){if(!m)return;MN.ok=!!m.ok;if(!MN.t0)MN.t0=Date.now();MN.conf=m.conf||MN.conf;MN.info=m.info||MN.info;MN.err=m.err||m.error||'';mnBtn()}
 function mnBtn(){const b=$('#miniBtn');if(!b)return;const has=!!(MN.conf&&MN.conf.host);b.hidden=false;b.title=has?'Mini-PC: Filme auf dem Linux-Rechner im Netzwerk umwandeln':'Mini-PC verbinden (Adresse und Benutzer eintragen)';b.classList.toggle('off',!MN.ok);$('#mnDot').title=MN.ok?'verbunden':'nicht verbunden'}
 async function mnProbe(){try{const r=await api('/api/mini',{action:'probe'});MN.ok=r.ok;MN.info=r.info||{};MN.err=r.error||''}catch(e){MN.ok=false;MN.err=e.message}mnBtn();return MN.ok}
@@ -2078,7 +2080,7 @@ function m2MiniSwitch(){if(!M2||MINI2){return}const b=document.body,on=!b.classL
   $('.brand b').innerHTML=on?'Mini-PC <span class="ai-mark">· Monitor 2</span>':'Ordner-Abgleich <span class="ai-mark">· Monitor 2</span>';$('#mnClose').hidden=true}
 /* Hauptfenster -> Mini-PC-Fenster: welche Filme gehören dem Mini-PC? */
 function mnPush(){if(M2)return;const w=wapi();if(!w||!w.send||!(MINIWIN||(document.body.classList.contains('dual')&&DOPEN)))return;
-  const items=Q.filter(q=>q.mini).map(q=>({id:q.id,name:q.name,state:q.state,prog:q.prog||0,path:q.path,size:q.size}));
+  const items=Q.filter(q=>q.mini).map(mnRow);
   const sig=JSON.stringify(items);if(sig===MN.psig)return;MN.psig=sig;w.send('m2',`mnSync(${JSON.stringify(sig)})`)}
 setInterval(()=>{try{mnPush()}catch(e){}},1500);
 function mnSync(j){try{MN.remote=JSON.parse(j)}catch(e){MN.remote=[]}if(mnOn())mnDraw()}
@@ -2089,17 +2091,27 @@ function mnPoll(){clearTimeout(MNT);if(!mnOn())return;
   (MN.ok?api('/api/mini',{action:'stats'}).then(r=>{MN.st=r.stats||{}}).catch(()=>{}):Promise.resolve()).then(()=>{mnDraw();MNT=setTimeout(mnPoll,3000)})}
 function mnGpuName(g){g=String(g||'');const m=g.match(/\[([^\]]*(Radeon|GeForce|Arc|RX)[^\]]*)\]/g);if(m)return m[m.length-1].replace(/[\[\]]/g,'').slice(0,34);return g.replace(/^[0-9a-f:.]+\s*/i,'').replace(/VGA compatible controller:?|Display controller:?/i,'').replace(/Advanced Micro Devices, Inc\.|\[AMD\/ATI\]/g,'AMD').trim().slice(0,34)||'Grafikkarte'}
 function mnQ(){return Q.filter(q=>q.mini)}
+/* Datenzeile für das Mini-PC-Fenster (wie in der Studio-Liste) */
+function mnRow(q){const o={id:q.id,name:q.name,state:q.state,prog:q.prog||0,path:q.path,size:q.size,w:q.mw||'',sc:'',col:'',line:'',sav:0,eta:0};
+  try{const cm=cpMode(),run=q.run&&['run','queued','skip','done'].includes(q.state),a=run?q.run:(q.a||analyze(q,settings())),cv=cm?cpView(q,cm):null,lb=label(a.score),mb=(q.size||0)/1048576;
+    let est=a.est;if(cm){const c=cpCheck(q,cm);if(c.need&&!c.skip)est=cpEst(q,c,cm)}
+    o.sc=cv?cv.t:`${a.score} · ${lb[0]}`;o.col=cv?cv.col:lb[1];
+    o.line=cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(mb)} → ~${fmtMB(est||0)}`;
+    o.sav=mb&&est!=null&&est<mb?Math.round((1-est/mb)*100):0;o.eta=a.encTime?Math.max(0,Math.round(a.encTime*(1-(q.prog||0)))):0}catch(e){}
+  return o}
+function mnRowHtml(r){const st={run:'läuft '+Math.floor((r.prog||0)*100)+' %',queued:'wartet',wait:'wartet',done:'✓ fertig',err:'<span class="bad">✕ Fehler</span>',stop:'abgebrochen',skip:'übersprungen'}[r.state]||'';
+  return `<div class="qi ${r.state}" style="cursor:default" title="${esc(r.path||r.name)}"><div class="nm">${esc(r.name)}</div><div class="sc"><span style="color:${r.col||'inherit'}">${r.sc||''}</span></div><div class="meta">${r.line||''}</div><div class="meta" style="text-align:right">${r.w?`<span class="samec">${r.w==='gpu'?'🎮 Grafikkarte':'🖥 Prozessor'}</span> `:''}${r.sav>0?`<span style="color:var(--ok);font-weight:700">−${r.sav} %</span> · `:''}${st}${r.eta&&r.state!=='done'?` · ⏱ ${r.state==='run'?'noch ':'ca. '}${r.eta>=3600?Math.floor(r.eta/3600)+' Std '+Math.round(r.eta%3600/60)+' Min':Math.max(1,Math.round(r.eta/60))+' Min'}`:''}</div><div class="bar"><i style="width:${(r.prog||0)*100}%"></i></div></div>`}
 function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mnFmtApply()}
   const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
   const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
-  $('#mnWho').innerHTML=`<button class="btn sm ${mode==='gpu'?'on':''}" data-mw="gpu" ${gpu?'':'disabled'} title="${gpu?'Grafikkarte des Mini-PCs (VAAPI)':'Keine nutzbare Grafikkarte gefunden'}">🎮 ${esc(mnGpuName(i.gpu))}</button><button class="btn sm ${mode==='cpu'?'on':''}" data-mw="cpu" ${i.x265?'':'disabled'}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}</button>`;
-  $('#mnWhoInfo').textContent=MN.ok?'Es gibt nur, was auf dem Mini-PC wirklich da ist. Eine Datei nach der anderen.':'';
+  $('#mnWho').innerHTML=`<button class="btn sm ${mode==='auto'?'on':''}" data-mw="auto" ${gpu?'':'disabled'} title="Die KI wählt für jeden Film selbst: Grafikkarte oder Prozessor">🤖 Automatisch</button><button class="btn sm ${mode==='gpu'?'on':''}" data-mw="gpu" ${gpu?'':'disabled'} title="${gpu?'Grafikkarte des Mini-PCs (VAAPI)':'Keine nutzbare Grafikkarte gefunden'}">🎮 ${esc(mnGpuName(i.gpu))}</button><button class="btn sm ${mode==='cpu'?'on':''}" data-mw="cpu" ${i.x265?'':'disabled'}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}</button>`;
+  $('#mnWhoInfo').textContent=MN.ok?(mode==='auto'?'🤖 Die KI wählt pro Film: normale Filme mit der Grafikkarte (schnell), Filme mit wenig Bitrate mit dem Prozessor (genauer), „nur Ton“ immer mit dem Prozessor. ':'')+'Es gibt nur, was auf dem Mini-PC wirklich da ist. Eine Datei nach der anderen.':'';
   $$('#mnWho [data-mw]').forEach(b=>b.onclick=async()=>{const c=MN.conf.setup||{};c.mode=b.dataset.mw;MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c});mnDraw()});
   const st=MN.st||{};$('#mnG').textContent=st.gbusy!=null?st.gbusy+' %':'–';$('#mnC').textContent=st.cpu!=null?Math.min(100,st.cpu)+' %':'–';$('#mnT').textContent=st.gtemp!=null?st.gtemp+' °C':'–';$('#mnN').textContent=st.net!=null?st.net+' MB/s':'–';
   $('#mnHw').textContent=MN.ok?`${i.os||''} · ${i.cores||'?'} Kerne · ${i.mem||'?'} GB RAM · Antwort ${i.ms||'?'} ms`:'';
-  const L=(M2?[...Q.filter(q=>q.mini),...(MN.remote||[])]:mnQ()),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
+  const L=(M2?[...Q.filter(q=>q.mini).map(mnRow),...(MN.remote||[])]:mnQ().map(mnRow)),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
   $('#mnCount').textContent=L.length?L.length+' Film(e)':'';
-  $('#mnList').innerHTML=L.length?L.map(q=>`<div class="mn-it"><span>${ico[q.state]||'▫️'}</span><span class="nm" title="${esc(q.path||q.name)}">${esc(q.name)}</span><small>${q.state==='run'?Math.floor((q.prog||0)*100)+' %':q.state==='done'?'fertig':q.state==='err'?'Fehler':'wartet'}</small>${q.state==='run'||q.state==='done'?`<div class="pr"><i style="width:${(q.prog||0)*100}%"></i></div>`:''}</div>`).join(''):'<small style="color:var(--muted)">Noch nichts auf dem Mini-PC. Im Ordner-Abgleich beim Format-Scan „dieser PC + Mini-PC“ wählen.</small>';
+  $('#mnList').innerHTML=L.length?L.map(mnRowHtml).join(''):'<small style="color:var(--muted)">Noch nichts auf dem Mini-PC. Im Ordner-Abgleich beim Format-Scan „dieser PC + Mini-PC“ wählen.</small>';
   const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').innerHTML=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
   /* Netzwerk + NAS */
   {const rx=st.net,tx=st.up;if(MN.ok&&MN.st&&MN.nlast!==MN.st){MN.nlast=MN.st;MN.nh=MN.nh||[];MN.nh.push([rx||0,tx||0]);if(MN.nh.length>60)MN.nh.shift();MN.totRx=(MN.totRx||0)+(rx||0)*3;MN.totTx=(MN.totTx||0)+(tx||0)*3;MN.pk=Math.max(MN.pk||0,rx||0,tx||0)}
@@ -2521,7 +2533,7 @@ function goConvert(n,only){if(RUN.on){START_AFTER=true;START_ONLY=only;toast(`${
 let WHO_NOW=null;
 /* KI-Verteilung: jeder Film geht an den PC, der ihn früher fertig hat (Last / Geschwindigkeit) */
 function aiSplit(qs){const mw=Math.max(1,(()=>{try{return parSlots().length}catch(e){return 1}})()),
-    mini=(MN.info&&MN.info.cores?(mnMode()==='gpu'?1.2:Math.min(2.5,MN.info.cores/6)):1),ld={main:0,mini:0},wt={main:mw,mini:mini};
+    mini=(MN.info&&MN.info.cores?(mnMode()!=='cpu'?1.2:Math.min(2.5,MN.info.cores/6)):1),ld={main:0,mini:0},wt={main:mw,mini:mini};
   [...qs].sort((a,b)=>(b.dur||0)-(a.dur||0)).forEach(q=>{const t=(q.dur||600);const pm=(ld.main+t)/wt.main,pi=(ld.mini+t)/wt.mini;
     if(pi<pm){q.mini=true;ld.mini+=t}else{q.mini=false;ld.main+=t}});
   log('ai',`KI verteilt: ${qs.filter(q=>q.mini).length} Film(e) → Mini-PC, ${qs.filter(q=>!q.mini).length} → dieser PC`)}
@@ -3168,7 +3180,7 @@ async function compatStart(todo){
   const useMini=mnUse();
   if(useMini&&!isMini2()){aiSplit(run.filter(x=>x.q.state!=='run').map(x=>x.q))}
   const plan=run.map(({q,c})=>{q.state='wait';let slot='cpu',w=null;
-    if(q.mini&&useMini){const mw=mnWorker(),a=cpJob(q,c,m,mw);return {q,slot:'mini',a}}
+    if(q.mini&&useMini){const mw=mnWorker(q),a=cpJob(q,c,m,mw);q.mw=mw?'gpu':'cpu';return {q,slot:'mini',a}}
     if(c.video){const fit=slots.filter(s=>s==='cpu'||cpFam(q,m)==='h264'||cpGpus(m).find(g=>g.slot===s).hevc);
       slot=(fit.length?fit:['cpu']).reduce((a,b)=>(load[b]||0)<(load[a]||0)?b:a);w=slot==='cpu'?null:cpGpus(m).find(g=>g.slot===slot)}
     const a=cpJob(q,c,m,w);load[slot]=(load[slot]||0)+a.encTime;return {q,slot,a}});
