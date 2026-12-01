@@ -697,7 +697,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <button type="button" class="btn ghost" id="swapBtn" hidden title="Monitore tauschen: Studio und Ordner-Abgleich wechseln den Bildschirm">⇄<span class="lbl">Monitore tauschen</span></button>
   <button type="button" class="btn ghost" id="bgBtn" hidden title="Programm als lebendiges Hintergrundbild hinter die Desktop-Symbole legen – alles läuft weiter. Zurück: Klick in der Taskleiste oder Strg+Alt+B">🖼<span class="lbl">Hintergrund</span></button>
   <button type="button" class="btn ghost" id="dualBtn" hidden title="Zwei-Monitor-Ansicht: Ordner-Abgleich + Player auf dem anderen Bildschirm">🖥🖥<span class="lbl" id="dualLbl">2 Monitore</span></button>
-  <button type="button" class="btn ghost" id="miniBtn" hidden title="Mini-PC: Filme auf dem Linux-Rechner im Netzwerk umwandeln">🖧<span class="lbl">Mini-PC</span><i class="dot" id="mnDot"></i></button>
+  <button type="button" class="btn ghost" id="miniBtn" title="Mini-PC: Filme auf dem Linux-Rechner im Netzwerk umwandeln">🖧<span class="lbl">Mini-PC</span><i class="dot" id="mnDot"></i></button>
   <button type="button" class="btn ghost" id="helpBtn" title="Kurzanleitung">❔</button>
   <button type="button" class="btn ghost" id="themeBtn"><span class="theme-dot" aria-hidden="true"></span><span class="lbl">Design</span></button>
   <button type="button" class="btn ghost quit" id="quitBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span class="lbl">Beenden</span></button>
@@ -2017,9 +2017,9 @@ const mnGpuOk=()=>!!(MN.info&&MN.info.vaapi&&MN.info.render);
 const mnMode=()=>(MN.conf.setup&&MN.conf.setup.mode)||(mnGpuOk()?'gpu':'cpu');
 function mnWorker(){if(mnMode()!=='gpu'||!mnGpuOk())return null;return {slot:'mini',kind:'gpu',dev:MN.conf.dev||MN.info.render,enc:{h264:'h264_vaapi',h265:'hevc_vaapi'},hevc:true}}
 function mnApply(m){if(!m)return;MN.ok=!!m.ok;MN.conf=m.conf||MN.conf;MN.info=m.info||MN.info;MN.err=m.err||m.error||'';mnBtn()}
-function mnBtn(){const b=$('#miniBtn');if(!b)return;const has=!!(MN.conf&&MN.conf.host);b.hidden=!has;b.classList.toggle('off',!MN.ok);$('#mnDot').title=MN.ok?'verbunden':'nicht verbunden'}
+function mnBtn(){const b=$('#miniBtn');if(!b)return;const has=!!(MN.conf&&MN.conf.host);b.hidden=false;b.title=has?'Mini-PC: Filme auf dem Linux-Rechner im Netzwerk umwandeln':'Mini-PC verbinden (Adresse und Benutzer eintragen)';b.classList.toggle('off',!MN.ok);$('#mnDot').title=MN.ok?'verbunden':'nicht verbunden'}
 async function mnProbe(){try{const r=await api('/api/mini',{action:'probe'});MN.ok=r.ok;MN.info=r.info||{};MN.err=r.error||''}catch(e){MN.ok=false;MN.err=e.message}mnBtn();return MN.ok}
-function mnOpen(){const d=$('#miniDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}try{dFlash();dStreak(dDir(),'in',d.querySelector('.dlg'))}catch(e){}}
+function mnOpen(){if(!(MN.conf&&MN.conf.host))return msOpen();const d=$('#miniDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}try{dFlash();dStreak(dDir(),'in',d.querySelector('.dlg'))}catch(e){}}
   mnDraw();if(!MN.ok&&MN.conf.host)mnProbe().then(mnDraw);mnPoll()}
 let MNT=null;
 function mnPoll(){clearTimeout(MNT);const d=$('#miniDlg');if(!d.open)return;
@@ -2047,13 +2047,16 @@ $('#mnStart').onclick=()=>{const ids=new Set(mnQ().filter(q=>['wait','stop','err
 $('#mnPause').onclick=async()=>{MN.paused=!MN.paused;await api('/api/pause',{on:MN.paused,slot:'mini'});$('#mnPause').textContent=MN.paused?'▶ Weiter':'⏸ Pause'};
 $('#mnStop').onclick=async()=>{const ids=mnQ().filter(q=>q.jid&&['run','queued'].includes(q.state)).map(q=>q.jid);if(ids.length)await api('/api/cancel',{ids});};
 /* Verbinden-Fenster mit KI-Prüfung */
-async function msOpen(){const c=MN.conf||{};$('#msHost').value=c.host||'';$('#msUser').value=c.user||'';$('#msMap').value=(c.map||[]).map(m=>m.join(' = ')).join('\n');
+async function msOpen(){const c=MN.conf||{};$('#msHost').value=c.host||'butchies-ki';$('#msUser').value=c.user||'butchies';$('#msMap').value=(c.map||[]).map(m=>m.join(' = ')).join('\n');
   $('#msCmd').hidden=$('#msCopy').hidden=true;const d=$('#miniSet');try{d.showModal()}catch(e){d.setAttribute('open','')}}
 const msSave=async(on)=>{const map=$('#msMap').value.split('\n').map(l=>l.split('=').map(x=>x.trim())).filter(a=>a.length===2&&a[0]&&a[1]);
   const r=await api('/api/mini',{action:'save',host:$('#msHost').value.trim(),user:$('#msUser').value.trim(),map,on});MN.conf=r.conf;mnBtn()};
 $('#msKey').onclick=async()=>{await msSave(MN.conf.on);const r=await api('/api/mini',{action:'key'});
   const cmd=`mkdir -p ~/.ssh && echo "${r.pub}" >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`;$('#msCmd').textContent=cmd;$('#msCmd').hidden=false;$('#msCopy').hidden=false;$('#msCopy').onclick=()=>{try{navigator.clipboard.writeText(cmd);toast('Befehl kopiert.')}catch(e){}}};
-$('#msProbe').onclick=async()=>{await msSave(true);const S=$('#msSteps');S.innerHTML='<small>🤖 Prüfe …</small>';const ok=await mnProbe(),i=MN.info||{},R=[];
+$('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 Suche den Mini-PC (Name, dann Adresse) …</small>';
+  const first=$('#msHost').value.trim()||'butchies-ki',list=[...new Set([first,'butchies-ki','192.168.178.86'])];let ok=false;
+  for(const h of list){$('#msHost').value=h;await msSave(true);ok=await mnProbe();if(ok)break;S.innerHTML=`<small>${esc(h)}: nicht erreichbar – nächster Versuch …</small>`}
+  const i=MN.info||{},R=[];
   if(!ok){S.innerHTML=`<div class="bad">✕ Keine Verbindung: ${esc(MN.err)}</div><small style="color:var(--muted)">Prüfe Adresse und Benutzer und führe den Schlüssel-Befehl oben auf dem Mini-PC aus.</small>`;return}
   const gpu=mnGpuOk();R.push(['ok',`Verbindung steht (${i.ms} ms)`],['ok',`${i.cores} Kerne · ${i.mem} GB RAM · ${esc(i.os)}`]);
   R.push(i.ffmpeg?['ok','FFmpeg ist installiert']:['bad','FFmpeg fehlt – auf dem Mini-PC eingeben: sudo apt install ffmpeg']);

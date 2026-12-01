@@ -1,3 +1,6 @@
+**Neu in 2.11.1**
+- Der Schalter **🖧 Mini-PC** ist immer sichtbar. Beim ersten Klick öffnet sich „Mini-PC verbinden“ (Adresse, Benutzer, Schlüssel, KI-Prüfung).
+
 **Neu in 2.11.0**
 - **🖧 Mini-PC:** Neuer Schalter neben „2 Monitore“ (erscheint, sobald ein Mini-PC eingetragen ist, grüner Punkt = verbunden). Der Linux-Mini-PC arbeitet per SSH mit und liest/schreibt direkt auf dem NAS – dein Haupt-PC im WLAN wird entlastet.
 - Eigenes **Mini-PC-Fenster**: eigene Warteschlange, Fortschritt, Pause/Stopp, „Wer arbeitet mit?“ (nur Grafikkarte/Prozessor, die es dort wirklich gibt), Auslastung, Grafik-Temperatur (nur Anzeige) und Netz.
