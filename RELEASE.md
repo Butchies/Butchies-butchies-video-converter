@@ -1,3 +1,6 @@
+**Neu in 2.11.12**
+- **KI-Zuordnung sofort:** Neue Filme verteilt die KI automatisch auf Haupt-PC und Mini-PC (je nach Länge und Geschwindigkeit der Rechner), nicht mehr alle auf den Mini-PC. Mit dem Knopf „Alle zurück zum Haupt-PC“ kannst du es jederzeit ändern.
+
 **Neu in 2.11.11**
 - **Nichts mehr automatisch auf den Mini-PC:** Eingelesene Filme werden nicht mehr von selbst dem Mini-PC zugeordnet. Sie gehen nur dorthin, wenn du es selbst auslöst („Wartende hierher holen“ oder die Wahl „dieser PC + Mini-PC“ beim Format-Scan).
 

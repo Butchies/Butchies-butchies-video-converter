@@ -2598,6 +2598,10 @@ function aiSplit(qs){const mw=Math.max(1,(()=>{try{return parSlots().length}catc
   [...qs].sort((a,b)=>(b.dur||0)-(a.dur||0)).forEach(q=>{const t=(q.dur||600);const pm=(ld.main+t)/wt.main,pi=(ld.mini+t)/wt.mini;
     if(pi<pm){q.mini=true;ld.mini+=t}else{q.mini=false;ld.main+=t}});
   log('ai',`KI verteilt: ${qs.filter(q=>q.mini).length} Film(e) → Mini-PC, ${qs.filter(q=>!q.mini).length} → dieser PC`)}
+/* Automatisch: neue Filme verteilt die KI sofort (kein „alles auf den Mini-PC“) */
+setInterval(()=>{try{if(M2||!mnUse()||!cpMode())return;
+  const nw=Q.filter(q=>q.state==='wait'&&!q.sp&&q.mini===undefined&&(q.dur||0)>0);if(!nw.length)return;
+  nw.forEach(q=>{q.sp=true});aiSplit(nw);renderQ();try{mnDraw()}catch(e){}}catch(e){}},2500);
 function procEntries(list,autoGo){
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
