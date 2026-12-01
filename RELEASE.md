@@ -1,3 +1,6 @@
+**Neu in 2.11.19**
+- **Umwandlung startet sofort:** Bei vielen Filmen wartet das Programm nicht mehr, bis alle geprüft sind (das dauerte bei 1534 Filmen auf dem NAS ewig). Sobald der erste Film geprüft ist, geht es los; die restlichen kommen nach und nach dazu.
+
 **Neu in 2.11.18**
 - Fehler behoben: „Nichts zu tun – keine ausgewählte Datei offen“ beim Klick auf „Alle … offenen umwandeln“ im Ordner-Abgleich auf Monitor 2. Ursache: Der Abgleich hat versucht, im eigenen Fenster zu starten. Jetzt gehen die Filme mit einem Klick ans Studio, werden dort geprüft, verteilt (Haupt-PC/Mini-PC) und gestartet.
 - Außerdem: Filme, die von einem abgebrochenen Lauf (z. B. Mini-PC) noch als „wartet auf Start/läuft“ hingen, werden beim Start wieder freigegeben. Falls wirklich nichts zu tun ist, steht jetzt der Grund dabei (schon fertig / defekt).
