@@ -1,3 +1,6 @@
+**Neu in 2.11.23**
+- **Update wie bei anderen Programmen:** Das Setup läuft jetzt völlig unsichtbar (kein Installationsfenster mehr), das Programm schließt sich kurz und startet von selbst wieder. Der Hinweis vorher dauert nur noch 10 Sekunden.
+
 **Neu in 2.11.22**
 - **Auch alte Scan-Ergebnisse werden übernommen:** Alles, was der Format-Scan schon kennt (auch von vor dem Update), wird beim Umwandeln direkt genommen – kein Film wird nochmal vom NAS gelesen.
 

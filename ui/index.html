@@ -2013,7 +2013,7 @@ function updAsk(r,auto){const n=(r.notes||'').replace(/\*\*/g,'').trim();
 let UPD_PEND=null,UPD_STOP=false;
 function updDirect(r){UPD_PEND=r;if(window.POWER_PEND&&Date.now()-window.POWER_PEND<10*60000)return; /* PC fährt gleich runter -> beim nächsten Start */
   if(RUN&&RUN.on){log('ai',`🔄 Update ${esc(r.latest)} liegt bereit – wird nach der Umwandlung eingespielt.`);return}
-  UPD_STOP=false;let left=20;const tick=()=>{if(UPD_STOP)return;if(RUN&&RUN.on){log('ai','🔄 Update wartet bis die Umwandlung fertig ist.');return}
+  UPD_STOP=false;let left=10;const tick=()=>{if(UPD_STOP)return;if(RUN&&RUN.on){log('ai','🔄 Update wartet bis die Umwandlung fertig ist.');return}
     if(left<=0){UPD_PEND=null;updRun(r);return}
     toast(`🔄 Update auf Version ${r.latest} wird in ${left} s direkt von GitHub eingespielt – das Programm startet danach neu.`,'Nicht jetzt',()=>{UPD_STOP=true;UPD_PEND=null;toast('Update verschoben – beim nächsten Start oder über Einstellungen → Updates.')});
     left-=5;setTimeout(tick,5000)};tick()}

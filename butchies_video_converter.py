@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.22'
+VERSION = '2.11.23'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1884,7 +1884,7 @@ def task_update(tid):
     tmp.replace(dest)
     T['phase'] = 'Starte Installation …'
     if os.name == 'nt':
-        subprocess.Popen([str(dest), '/SILENT', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'], close_fds=True, creationflags=0x00000008)
+        subprocess.Popen([str(dest), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'], close_fds=True, creationflags=0x00000008)
     T['result'] = {'path': str(dest)}
     T['pct'], T['state'] = 100, 'fertig'
     if CLOSE_APP[0]:
