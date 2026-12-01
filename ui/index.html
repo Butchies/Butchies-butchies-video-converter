@@ -658,7 +658,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .mn-steps{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:13px}.mn-steps .ok{color:var(--ok)}.mn-steps .bad{color:var(--bad)}.mn-steps .w{color:var(--warn)}
 #miniBtn .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-left:6px}#miniBtn.off .dot{background:var(--bad)}
 @media(max-width:900px){.mn-grid{grid-template-columns:1fr}}
-body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.mini2 #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}</style>
+body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.miniwin #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}</style>
 </head>
 <body data-theme="neon" data-skin="club">
 
@@ -1208,7 +1208,7 @@ async function api(p,b){if(p==='/api/cancel')USER_ABORT=true;const r=await fetch
 /* Einstellungen merken: im Programm in der Einstellungsdatei (der Port wechselt bei jedem Start, dann wäre localStorage leer) */
 const KV={t:0,get(k){const c=window.BVC_CONF;if(c&&c.ls&&k in c.ls)return c.ls[k];try{return localStorage.getItem(k)}catch(e){return null}},
   p:{},set(k,v){try{localStorage.setItem(k,v)}catch(e){}const c=window.BVC_CONF;if(REAL&&c){c.ls=c.ls||{};c.ls[k]=v;KV.p[k]=v;clearTimeout(KV.t);KV.t=setTimeout(()=>{const p=KV.p;KV.p={};api('/api/config',{lsset:p}).catch(()=>{})},250)}}};
-const M2=new URLSearchParams(location.search).has('m2'),MINI2=M2&&new URLSearchParams(location.search).has('mini');
+const M2=new URLSearchParams(location.search).has('m2'),MINI2=M2&&new URLSearchParams(location.search).has('mini'),isMini2=()=>M2&&document.body.classList.contains('mini2');
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const VID=/\.(mp4|m4v|mkv|mov|avi|ts|m2ts|mts|wmv|webm|flv|mpg|mpeg|vob|3gp|divx|ogv)$/i;
 const fmtMB=mb=>mb>=1024?(mb/1024).toFixed(2).replace('.',',')+' GB':Math.round(mb).toLocaleString('de-DE')+' MB';
@@ -2032,21 +2032,25 @@ async function miniWinToggle(){const w=wapi();
   else{const d=dDir();w.send('m2',`m2Bye('${opp(d)}',1,${aj()})`);await dwait(RED()?400:1200+250*AK());setTimeout(()=>w.dual_hide(),1600*AK());MINIWIN=false;DOPEN=false;dFlash();toast('🖧 Mini-PC-Fenster geschlossen.')}
   return true}
 function mnOpen(){if(!(MN.conf&&MN.conf.host))return msOpen();
-  if(M2){const w=wapi();if(w)w.send('main','miniBtnMain()');return}
+  if(M2){if(!MINI2){m2MiniSwitch();return}const w=wapi();if(w)w.send('main','miniBtnMain()');return}
+  if(document.body.classList.contains('dual')&&DOPEN){const w=wapi();if(w)w.send('m2','m2MiniSwitch()');return}
   if(MINIWIN||twoWin()&&DINFO.n>1)return miniWinToggle().then(ok=>{if(!ok)mnPage()});
   return mnPage()}
-function miniBtnMain(){if(MINIWIN||twoWin()&&DINFO.n>1)miniWinToggle();else mnPage()}
+function miniBtnMain(){if(document.body.classList.contains('dual')&&DOPEN)return;if(MINIWIN||twoWin()&&DINFO.n>1)miniWinToggle();else mnPage()}
 function mnPage(){if($('#v-mini').classList.contains('on'))return mnClose();try{dFlash();dStreak(dDir(),'in',$('#v-mini'))}catch(e){}showTab('mini');
   mnDraw();if(!MN.ok&&MN.conf.host)mnProbe().then(mnDraw);mnPoll()}
 let MNT=null;
 const mnOn=()=>$('#v-mini').classList.contains('on');
+function m2MiniSwitch(){if(!M2||MINI2){return}const b=document.body,on=!b.classList.contains('mini2');b.classList.toggle('mini2',on);
+  if(on){window.dropZone='conv';_showTab('mini');mnOpenNow();try{dFlash()}catch(e){}}else{_showTab('cmp');clearTimeout(MNT)}
+  $('.brand b').innerHTML=on?'Mini-PC <span class="ai-mark">· Monitor 2</span>':'Ordner-Abgleich <span class="ai-mark">· Monitor 2</span>';$('#mnClose').hidden=true}
 function mnOpenNow(){mnDraw();mnPoll()}
 function mnClose(){clearTimeout(MNT);showTab('conv')}
 function mnPoll(){clearTimeout(MNT);if(!mnOn())return;
   (MN.ok?api('/api/mini',{action:'stats'}).then(r=>{MN.st=r.stats||{}}).catch(()=>{}):Promise.resolve()).then(()=>{mnDraw();MNT=setTimeout(mnPoll,3000)})}
 function mnGpuName(g){g=String(g||'');const m=g.match(/\[([^\]]*(Radeon|GeForce|Arc|RX)[^\]]*)\]/g);if(m)return m[m.length-1].replace(/[\[\]]/g,'').slice(0,34);return g.replace(/^[0-9a-f:.]+\s*/i,'').replace(/VGA compatible controller:?|Display controller:?/i,'').replace(/Advanced Micro Devices, Inc\.|\[AMD\/ATI\]/g,'AMD').trim().slice(0,34)||'Grafikkarte'}
 function mnQ(){return Q.filter(q=>q.mini)}
-function mnDraw(){if(!mnOn())return;if(MINI2){Q.forEach(q=>{q.mini=true});mnFmtApply()}
+function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mnFmtApply()}
   const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
   const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
   $('#mnWho').innerHTML=`<button class="btn sm ${mode==='gpu'?'on':''}" data-mw="gpu" ${gpu?'':'disabled'} title="${gpu?'Grafikkarte des Mini-PCs (VAAPI)':'Keine nutzbare Grafikkarte gefunden'}">🎮 ${esc(mnGpuName(i.gpu))}</button><button class="btn sm ${mode==='cpu'?'on':''}" data-mw="cpu" ${i.x265?'':'disabled'}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}</button>`;
@@ -2106,7 +2110,7 @@ $('#msSave').onclick=async()=>{await msSave(true);if(!MN.ok)await mnProbe();$('#
 $('#msCancel').onclick=$('#msClose').onclick=()=>$('#miniSet').close();
 $('#mnSet').onclick=msOpen;
 $('#mnFmt').value=KV.get('bvc-minifmt')||'h265';$('#mnFmt').onchange=()=>{KV.set('bvc-minifmt',$('#mnFmt').value);mnFmtApply()};
-function mnFmtApply(){if(MINI2){const e=$('#sCompat');e.value=$('#mnFmt').value;cpUI()}}
+function mnFmtApply(){if(isMini2()){const e=$('#sCompat');e.value=$('#mnFmt').value;cpUI()}}
 $('#mnFiles').onclick=()=>{if(REAL)pickAdd('files')};$('#mnDir').onclick=()=>{if(REAL)pickAdd('folder')};
 
 function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${cls}">${msg}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
@@ -4004,7 +4008,7 @@ $('#dualDir').onchange=e=>{const w=wapi();DINFO.dir=e.target.value;setTimeout(()
 const _oip=openInPlayer,_showTab=showTab,_setMode=setMode,_applyTheme=applyTheme;
 openInPlayer=function(q){if(!M2&&document.body.classList.contains('dual')&&DOPEN&&q&&q.fid){P.item=q;const o={};['id','fid','name','path','size','w','h','dur','fps','hdr','vcodec','direct','bad','force'].forEach(k=>o[k]=q[k]);
   wapi().send('m2','m2Play('+JSON.stringify(JSON.stringify(o))+')');toast('▶ Läuft auf dem anderen Bildschirm.');return}return _oip(q)};
-showTab=function(v){if(M2){if(MINI2){if(v==='mini')_showTab('mini');return}if(v==='play')_setMode('play');else if(v==='cmp')_showTab('cmp');return}
+showTab=function(v){if(M2){if(isMini2()){if(v==='mini')_showTab('mini');return}if(v==='play')_setMode('play');else if(v==='cmp')_showTab('cmp');return}
   if(document.body.classList.contains('dual')){if(v==='play')return;if(v==='cmp'){toast('Der Ordner-Abgleich ist auf dem anderen Bildschirm.');return}}return _showTab(v)};
 setMode=function(m){if(M2)m='play';else if(document.body.classList.contains('dual'))m='ab';return _setMode(m)};
 applyTheme=function(id){_applyTheme(id);const w=wapi();if(!M2&&DOPEN&&w)w.send('m2',`applyTheme('${id}')`);if(!M2&&w&&typeof POPPED!=='undefined')for(const p in POPPED)w.send('pop:'+p,`applyTheme('${id}')`)};
@@ -4024,7 +4028,7 @@ async function m2Bye(d,quick,cfg){setAnim(cfg);try{pPause()}catch(e){}const g=$(
 async function m2Info(){const w=wapi();if(w)DINFO=await w.dual_info().catch(()=>DINFO);dualUi()}
 async function m2Restore(){const m=sessM2();let o={};try{o=JSON.parse(KV.get('bvc-session')||'{}')||{}}catch(e){}const s=m&&(m.t||0)>=(o.t||0)?m:Object.assign({},o,m||{});
   $('#protA').checked=!!s.protA;$('#protB').checked=s.protB!==false;RESTORING=false;for(const x of ['A','B'])if(s[x])await realScan(x,s[x]);saveSession()}
-if(MINI2){document.body.classList.add('m2','mini2');document.title='Butchies Video Converter AI – Mini-PC';
+if(MINI2){document.body.classList.add('m2','mini2','miniwin');document.title='Butchies Video Converter AI – Mini-PC';
   $('.brand b').innerHTML='Mini-PC <span class="ai-mark">· Monitor 2</span>';$('.brand small').textContent='Eigene Warteschlange · Grafik oder Prozessor · Auslastung';
   $('#mnClose').hidden=true;try{window.dropZone='conv'}catch(e){}_showTab('mini');dualUi();
   addEventListener('pywebviewready',()=>setTimeout(()=>{const w=wapi();if(w){w.send('main','m2Ready()');m2Info()}},300));setTimeout(()=>{const w=wapi();if(w)w.send('main','m2Ready()')},2500);
@@ -4036,7 +4040,7 @@ if(M2&&!MINI2){document.body.classList.add('m2');document.title='Butchies Video 
   /* Einstellungen der Abgleich-Regeln getrennt merken, damit Fenster 2 nichts vom Studio überschreibt */
   saveSet=function(){const v={};['#cTh','#cVid','#cImg','#cDb','#cSub','#pUp'].forEach(id=>{const e=$(id);if(e)v[id]=e.type==='checkbox'?e.checked:e.value});KV.set('bvc-m2set',JSON.stringify(v))};
   try{const v=JSON.parse(KV.get('bvc-m2set')||'null');if(v)Object.keys(v).forEach(id=>{const e=$(id);if(!e)return;if(e.type==='checkbox')e.checked=!!v[id];else e.value=v[id]})}catch(e){}
-  realAdd=async function(paths,open){const w=wapi();if(!w||!paths||!paths.length)return [];w.send('main',`realAdd(${JSON.stringify(paths)},${open?'true':'false'})`);
+  const _raOrig=realAdd;realAdd=async function(paths,open){if(isMini2())return _raOrig(paths,open);const w=wapi();if(!w||!paths||!paths.length)return [];w.send('main',`realAdd(${JSON.stringify(paths)},${open?'true':'false'})`);
     if(!open)toast(`${paths.length} Datei(en) an das Studio übergeben.`);return paths.map(p=>({path:p}))};
   addEventListener('pywebviewready',()=>setTimeout(()=>{const w=wapi();if(w){w.send('main','m2Ready()');m2Info()}},300));
   setTimeout(()=>{const w=wapi();if(w)w.send('main','m2Ready()')},2500)}

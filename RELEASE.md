@@ -2,6 +2,7 @@
 - **Mini-PC-Fenster auf Monitor 2:** Der Schalter „🖧 Mini-PC“ öffnet wie bei „2 Monitore“ ein eigenes Fenster auf dem anderen Bildschirm (mit Flug-Animation). Der Ordner-Abgleich bleibt auf Monitor 1.
 - Im Mini-PC-Fenster: eigene Warteschlange (Dateien/Ordner hineinziehen), Gerade, Zuletzt erledigt, Auslastung mit Verlauf, Heute, KI-Studio frei/belegt.
 - Alle Server-Einstellungen (Adresse, Benutzer, Schlüssel, KI-Prüfung, Format, Grafikkarte/Prozessor, Verteilung, Ordner-Zuordnung) stehen im eigenen Knopf **⚙ Einstellungen**.
+- Läuft schon der Ordner-Abgleich auf Monitor 2 („2 Monitore“), schaltet der Mini-PC-Schalter dort zwischen Ordner-Abgleich und Mini-PC um – kein neues Fenster.
 - Bei nur einem Bildschirm öffnet der Schalter die Mini-PC-Seite im Hauptfenster.
 
 **Neu in 2.11.2**
