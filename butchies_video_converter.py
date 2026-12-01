@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.9.10'
+VERSION = '2.10.0'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -428,7 +428,7 @@ def probe(path):
     direct = (vcodec in ('h264', 'vp9', 'av1') and (v.get('pix_fmt') or '') in ('yuv420p', 'yuvj420p') and ext in ('.mp4', '.m4v', '.mov', '.webm')
               and acodecs <= {'aac', 'mp3', 'opus', 'vorbis'})
     return {'w': w, 'h': h, 'dur': round(dur, 3), 'fps': fps, 'hdr': hdr, 'vcodec': vcodec, 'pix': v.get('pix_fmt') or '',
-            'bits': 10 if '10' in (v.get('pix_fmt') or '') else 8, 'direct': direct,
+            'bits': 10 if '10' in (v.get('pix_fmt') or '') else 8, 'direct': direct, 'trc': trc,
             'akbps': sum(a['kbps'] for a in audio),
             'tracks': {'audio': audio, 'subs': subs, 'chapters': len(d.get('chapters') or [])}}
 
@@ -906,7 +906,8 @@ def run_job(j):
     j['secs'] = round(max(1.0, time.time() - j['started'] - j.get('held', 0)), 1)
     j['load'] = 100 if plan_state()[0] >= 100 else load_pct()
     shutil.rmtree(work, ignore_errors=True)
-    stats_add(j)
+    if j.get('kind') != 'compat':        # keine Spar-Statistik: Geräte-Kopien dienen nicht dem Platzsparen
+        stats_add(j)
     own_add(final)
 
 
@@ -2385,6 +2386,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {'task': start_task(task_add, [p for p in d.get('paths', []) if p])})
             if path == '/api/add':
                 return self.send_json(200, {'files': add_files([p for p in d.get('paths', []) if p])})
+            if path == '/api/exists':
+                folder = Path(str(d.get('outdir') or '') or outdir())
+                return self.send_json(200, {'exists': [(folder / safe_name(Path(str(n)).name)).is_file() for n in (d.get('names') or [])]})
             if path == '/api/convert':
                 jobs = [new_job(it) for it in d.get('items', [])]
                 return self.send_json(200, {'jobs': [job_view(j) for j in jobs]})
@@ -3781,6 +3785,7 @@ def selftest():
              '-metadata:s:a:0', 'language=ger', '-metadata:s:a:1', 'language=eng', '-metadata:s:s:0', 'language=ger', str(src)], timeout=120)
     check('Testvideo erzeugt', r.returncode == 0, r.stderr.decode('utf-8', 'replace')[-200:])
     e = file_entry(src)
+    check('Prüf-Angaben für Echo Show', e.get('pix') == 'yuv420p' and e.get('trc') is not None and e['tracks']['audio'][0]['codec'] == 'AAC', e.get('pix'))
     check('Datei prüfen (ffprobe)', e.get('w') == 1280 and len(e['tracks']['audio']) == 2 and len(e['tracks']['subs']) == 1 and not e.get('bad'),
           {k: e.get(k) for k in ('w', 'h', 'dur', 'fps', 'bad')})
     vargs = ['-c:v', 'libx265', '-preset', 'fast', '-profile:v', 'main10', '-pix_fmt', 'yuv420p10le', '-b:v', '800k', '-maxrate', '1280k',

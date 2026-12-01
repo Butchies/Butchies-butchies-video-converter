@@ -1,3 +1,8 @@
+**Neu in 2.10.0**
+- KI-Autopilot: neue Option **„🌍 Format für alle Geräte“** – „Alle Geräte“ (H.264 · 8 Bit · AAC · MP4) oder „Neuere Geräte & Echo Show“ (H.265 · 8 Bit · AAC · MKV).
+- **„🔍 Suchen + Vorschau“**: Die KI prüft alle Filme (auch Ordner) und zeigt zuerst eine Tabelle: passt schon, nur Ton, Bild neu, schon umgewandelt, nicht möglich. Erst danach wird umgewandelt.
+- Originale bleiben erhalten. Neu berechnen ist nicht verlustfrei. HDR wird zu normalen Farben, 4K zu Full HD.
+
 **Neu in 2.9.10**
 - Ordner-Abgleich: Die %-Anzeige springt nicht mehr hin und her – ein Balken zählt nur noch vorwärts.
 - Werden schon Dateien für den Konverter geprüft, startet ein zweiter Klick auf „Markierte verarbeiten“ keine zweite Prüfung mehr (die beiden haben sich vorher im Balken abgewechselt).

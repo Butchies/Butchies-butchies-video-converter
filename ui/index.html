@@ -478,6 +478,11 @@ dialog[open]{animation:dlg .3s ease}
 .dlg.wide{width:100%}
 #themeDlg{width:min(calc(820px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px))}
 .dlg-head{display:flex;align-items:center;justify-content:space-between}
+.compat{border:1px solid color-mix(in srgb,var(--a) 55%,transparent);background:color-mix(in srgb,var(--a) 7%,transparent);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+#cpDlg{width:min(1100px,calc(96vw*var(--iz,1)));max-width:none}#cpDlg .dlg{width:auto}
+.cpsum{margin-bottom:8px;line-height:1.7}.cpwrap{max-height:calc(50vh*var(--iz,1));overflow:auto;border:1px solid var(--line);border-radius:12px}
+.cptbl{width:100%;border-collapse:collapse;font-size:13px}.cptbl th,.cptbl td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+.cptbl th{position:sticky;top:0;background:var(--panel);color:var(--muted)}.cptbl small{display:block;color:var(--muted)}.cptbl .cpn{word-break:break-word;max-width:260px}
 .dlg h2{font-size:20px}
 .dlg p{margin:0;color:var(--muted)}
 .dlg-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
@@ -706,6 +711,11 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
           <label class="chk" style="margin-top:8px"><input type="checkbox" id="sAutoSz"> <span>🎯 Auto: KI wählt die beste Größe pro Film <small style="color:var(--muted);font-weight:500">– Qualität zwischen 75 und 90, so klein wie möglich</small></span></label>
       </div>
         <div style="margin-bottom:12px"><label class="chk"><input type="checkbox" id="sYt"> <span>🚀 YouTube-Boost: auf 1440p hochrechnen <small style="color:var(--muted);font-weight:500">– YouTube gibt dann mehr Bitrate + besseren Codec, auch in 1080p schärfer (Datei wird größer, nur zum Hochladen)</small></span></label></div>
+      <div class="compat real-only">
+        <div class="f"><label for="sCompat">🌍 KI: Format für alle Geräte</label>
+          <div style="display:grid;gap:8px"><select id="sCompat"><option value="">Aus</option><option value="h264">Alle Geräte (H.264)</option><option value="h265">Neuere Geräte &amp; Echo Show (H.265)</option></select><button type="button" class="btn sm pri" id="bCompat">🔍 Suchen + Vorschau</button></div></div>
+        <div class="hint" id="cpHint" style="margin:6px 0 0"></div>
+      </div>
       <div class="arows">
       <div class="arow real-only" data-sec="par">
         <div class="ahead"><span class="aic">⚡</span><div class="atx"><b>Prozessor &amp; Grafikkarten</b><small id="sum-par">–</small></div>
@@ -1032,6 +1042,14 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 <dialog id="sndDlg" class="qdlg" aria-labelledby="snTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="snTitle">🎙️ Ton aufbereiten</h2><button type="button" class="x" id="snClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="snBody"></div>
+</div></dialog>
+<dialog id="cpDlg" class="qdlg" aria-labelledby="cpTitle"><div class="dlg">
+  <div class="dlg-head"><h2 id="cpTitle">🌍 Vorschau: Format für alle Geräte</h2><button type="button" class="x" id="cpClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><select id="cpMode" style="width:auto"><option value="h264">Alle Geräte (H.264 · MP4)</option><option value="h265">Neuere Geräte &amp; Echo Show (H.265 · MKV)</option></select><button type="button" class="btn sm" id="cpScan">📁 Ordner durchsuchen</button></div>
+  <div id="cpSum" class="cpsum"></div>
+  <div id="cpTblWrap" class="cpwrap"><table class="cptbl"><thead><tr><th>Film</th><th>Jetzt</th><th>KI-Urteil</th><th>Neue Datei</th></tr></thead><tbody id="cpList"></tbody></table></div>
+  <p class="hint" id="cpNote"></p>
+  <div class="row" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn sm" id="cpCancel">Abbrechen</button><button type="button" class="btn sm" id="cpGpu">⚡ Grafikkarte (schneller)</button><button type="button" class="btn sm pri" id="cpCpu">▶ Umwandeln</button></div>
 </div></dialog>
 <dialog id="grpDlg" class="qdlg" aria-labelledby="grTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="grTitle">🏷️ Gruppen-Namen ersetzen</h2><button type="button" class="x" id="grClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -2636,7 +2654,7 @@ function renderPar(){
 /* ================= ECHTES PROGRAMM: Anbindung an den Kern (ffmpeg) ================= */
 var INFO=null;
 function eToQ(e){return {id:++uid,fid:e.id,name:e.name,path:e.path,size:e.size,w:e.w||0,h:e.h||0,dur:e.dur||0,fps:e.fps||25,hdr:e.hdr,
-  tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,state:'wait',prog:0}}
+  tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,pix:e.pix||'',trc:e.trc||'',state:'wait',prog:0}}
 async function realAdd(paths,open){
   if(!paths||!paths.length)return;
   if(window.ADDING&&paths.length>3){toast('Es werden gerade schon Dateien geprüft – bitte kurz warten, bis der Balken fertig ist.');return []}
@@ -2678,7 +2696,110 @@ function anaFold(shut){
 let ANA_SHUT=KV.get('bvc-anafold')==='1';
 $('#anaHead').onclick=()=>{ANA_SHUT=!$('#anaCard').classList.contains('shut');KV.set('bvc-anafold',ANA_SHUT?'1':'0');anaFold(ANA_SHUT)};
 anaFold(ANA_SHUT);
+/* ---------- KI: Format für alle Geräte ----------
+   h264 = läuft praktisch überall. h265 = am Echo Show (Silk) gemessen: 8 Bit + AAC läuft (auch MKV, bis 1080p),
+   10 Bit und AC3/E-AC3/DTS nicht. Die KI prüft jede Datei, zeigt zuerst eine Vorschau und wandelt nur um, was nicht passt. */
+const CP={
+  h264:{n:'🌍 Alle Geräte',d:'H.264 · 8 Bit · AAC · MP4 · bis Full HD',codec:/^h264$/,box:/\.(mp4|m4v)$/i,ext:' (Alle Geräte).mp4'},
+  h265:{n:'📺 Neuere Geräte & Echo Show',d:'H.265 oder H.264 · 8 Bit · AAC · MKV/MP4 · bis Full HD',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
+const cpMode=()=>CP[$('#sCompat').value]?$('#sCompat').value:'';
+function cpCheck(q,m){
+  const f=CP[m],aud=(q.tracks&&q.tracks.audio)||[],vc=String(q.vcodec||'').toLowerCase(),why=[];
+  if(!f.codec.test(vc))why.push('Codec '+(vc||'unbekannt'));
+  if(!/^yuvj?420p$/.test(q.pix||''))why.push('nicht 8 Bit');
+  if(q.hdr)why.push('HDR');
+  if(q.w>2048||q.h>1088)why.push('größer als Full HD');
+  const video=why.length>0,audio=!!aud.length&&aud[0].codec!=='AAC';
+  if(audio)why.push('Ton '+aud[0].codec);
+  const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
+  /* Dolby Vision ohne HDR10-Grundbild ergäbe falsche Farben */
+  const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
+  return {need:video||audio||remux,video,audio,why,skip};
+}
+function cpVideo(q,c,m,w){
+  if(!c.video)return ['-c:v','copy'];
+  const vf=[];
+  if(q.hdr)vf.push('zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p');
+  if(q.w>2048||q.h>1088)vf.push('scale=1920:1080:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos');
+  const enc=w?w.enc[m]:m==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc];
+  if(k==='amf')V.push('-quality','quality','-rc','cqp','-qp_i','18','-qp_p','20');
+  else if(k==='nvenc')V.push('-preset','p6','-tune','hq','-rc','vbr','-cq','19','-b:v','0');
+  else if(k==='qsv')V.push('-preset','slow','-global_quality','19');
+  else V.push('-preset','medium','-crf','18');
+  V.push('-profile:v',m==='h264'?'high':'main','-pix_fmt',k==='sw'?'yuv420p':'nv12');
+  if(vf.length)V.push('-vf',vf.join(','));
+  if(q.hdr)V.push('-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709');
+  return V;
+}
+const cpName=(q,m)=>q.name.replace(/\.[^.]+$/,'').slice(0,160)+CP[m].ext;
+function cpJob(q,c,m,w){
+  const t=q.tracks||{audio:[],subs:[]},mp4=m==='h264',M=['-map','0:V:0'],A=[];
+  t.audio.forEach((a,i)=>{M.push('-map','0:a:'+i);
+    if(a.codec==='AAC')A.push('-c:a:'+i,'copy');
+    else{const multi=(parseFloat(a.ch)||2)>2.1;A.push('-c:a:'+i,'aac','-b:a:'+i,multi?'448k':'256k');if(multi)A.push('-filter:a:'+i,'aformat=channel_layouts=5.1')}});
+  let n=0;t.subs.forEach((s,i)=>{const text=TEXT_SUBS.has(s.codec);
+    if(!text&&(mp4||!/^(hdmv_pgs_subtitle|dvd_subtitle|dvb_subtitle)$/.test(s.codec)))return;  /* MP4 kann keine Bild-Untertitel */
+    M.push('-map','0:s:'+i);A.push('-c:s:'+(n++),mp4?'mov_text':s.codec==='mov_text'||s.codec==='text'?'srt':'copy')});
+  if(!mp4)M.push('-map','0:t?');
+  const V=cpVideo(q,c,m,w),outname=cpName(q,m),mb=(q.size||0)/1048576;
+  if(mp4&&!c.video&&String(q.vcodec).toLowerCase()==='hevc')V.push('-tag:v','hvc1');
+  const passes=[['-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI',...(mp4?['-movflags','+faststart']:[]),'{OUT}']];
+  const small=c.video&&(q.w>2048||q.h>1088),f=small?Math.min(1920/q.w,1080/q.h):1;
+  return {outW:Math.round(q.w*f/2)*2,outH:Math.round(q.h*f/2)*2,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:mb,score:c.video?95:100,
+    encTime:c.video?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname,vargs:c.video?V:[]},snd:true,compat:c.video?'video':'ton'};
+}
+let CPLAN=null;
+async function compatPreview(){
+  if(!REAL)return;
+  if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
+  const m=cpMode();if(!m)return toast('Zuerst bei „Format für Geräte“ ein Format wählen.');
+  const d=$('#cpDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}
+  $('#cpMode').value=m;
+  const rows=Q.filter(q=>!['run','queued'].includes(q.state)).map(q=>({q,c:q.bad&&!q.force?null:cpCheck(q,m)}));
+  const dir=settings().out.dir,need=rows.filter(r=>r.c&&r.c.need&&!r.c.skip);
+  if(need.length){const r=await api('/api/exists',{outdir:dir,names:need.map(x=>cpName(x.q,m))});need.forEach((x,i)=>x.done=r.exists[i])}
+  if(m!==cpMode())return;
+  rows.forEach(r=>{const c=r.c;
+    r.kind=!c?'bad':!c.need?'ok':c.skip?'no':r.done?'done':c.video?'video':'ton'});
+  CPLAN={m,dir,todo:rows.filter(r=>r.kind==='video'||r.kind==='ton')};
+  const L={video:['🎞️ Bild neu berechnen','var(--a)'],ton:['🔊 nur Ton/Format – Bild bleibt 1:1','var(--a)'],ok:['✅ passt schon','#22c55e'],done:['📁 schon umgewandelt','#22c55e'],no:['⚠️ nicht möglich','#f59e0b'],bad:['⚠️ defekt','#ef4444']};
+  const order=['video','ton','no','bad','done','ok'];rows.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind));
+  const count=k=>rows.filter(r=>r.kind===k).length;
+  $('#cpSum').innerHTML=rows.length?`<b>${rows.length}</b> Film(e) geprüft · `+order.filter(count).map(k=>`<span style="color:${L[k][1]}">${count(k)} × ${L[k][0]}</span>`).join(' · '):'Noch keine Filme. Tippe auf „📁 Ordner durchsuchen“.';
+  $('#cpList').innerHTML=rows.map(({q,c,kind})=>{const a=((q.tracks&&q.tracks.audio)||[])[0],pix=/10/.test(q.pix||'')?'10 Bit':/12/.test(q.pix||'')?'12 Bit':'8 Bit';
+    const lost=m==='h264'&&c&&c.need&&q.tracks&&q.tracks.subs.some(s=>!TEXT_SUBS.has(s.codec))?' · Bild-Untertitel fallen weg':'';
+    return `<tr><td class="cpn" title="${esc(q.path)}">${esc(q.name)}</td><td>${c?esc(`${String(q.vcodec).toUpperCase()} · ${pix}${q.hdr?' HDR':''} · ${q.w}×${q.h} · ${a?a.codec:'ohne Ton'}`):esc(q.bad)}</td>`+
+      `<td style="color:${L[kind][1]}">${L[kind][0]}${c&&c.need?`<small>${esc(kind==='no'?c.skip:c.why.join(', ')+lost)}</small>`:''}</td><td class="cpn">${kind==='video'||kind==='ton'||kind==='done'?esc(cpName(q,m)):'–'}</td></tr>`}).join('');
+  $('#cpTblWrap').hidden=!rows.length;
+  $('#cpNote').innerHTML=`Neue Dateien kommen nach <b>${esc(dir)}</b>, die Originale bleiben unverändert. Neu berechnen ist <b>nicht verlustfrei</b> (meist unsichtbar). HDR wird zu normalen Farben, 4K zu Full HD${m==='h264'?', die Dateien werden oft deutlich größer':', die Dateien können größer werden'}.`;
+  const n=CPLAN.todo.length,gpu=cpGpus(m).length&&count('video');
+  $('#cpCpu').disabled=!n;$('#cpCpu').textContent=!n?'Nichts zu tun':count('video')?`🎯 ${n} umwandeln · Prozessor (beste Qualität)`:`▶ ${n} umwandeln`;
+  $('#cpGpu').hidden=!gpu;
+}
+const cpGpus=m=>((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&(m==='h264'||w.hevc)&&encKind(w.enc[m])!=='sw');
+function compatRun(useGpu){
+  if(RUN.on||!CPLAN||!CPLAN.todo.length)return;
+  const {m,dir,todo}=CPLAN,gpus=cpGpus(m),slots=useGpu?gpus.map(w=>w.slot):['cpu'],load={};slots.forEach(s=>load[s]=0);
+  const plan=todo.map(({q,c})=>{let slot='cpu',w=null;
+    if(c.video&&useGpu){slot=slots.reduce((a,b)=>load[b]<load[a]?b:a);w=gpus.find(g=>g.slot===slot)}
+    const a=cpJob(q,c,m,w);if(slot in load)load[slot]+=a.encTime;return {q,slot,a}});
+  $('#cpDlg').close();CPLAN=null;
+  RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
+  realRun({plan,slots:[...new Set(plan.map(p=>p.slot))],single:0,par:0},settings(),`${CP[m].n}: ${plan.length} Datei(en) → ${esc(dir)}`);
+}
+function cpUI(){const m=cpMode();$('#cpHint').textContent=m?`${CP[m].d}. „▶ Umwandlung starten“ zeigt zuerst die Vorschau.`:'Aus: Die KI wandelt wie bisher um.';$('#bCompat').disabled=!m}
+$('#sCompat').value=KV.get('bvc-compat')||'';if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
+const cpSet=v=>{$('#sCompat').value=v;KV.set('bvc-compat',v);cpUI()};
+const cpShow=()=>compatPreview().catch(e=>toast('Fehler: '+e.message));
+$('#sCompat').onchange=()=>cpSet($('#sCompat').value);
+$('#cpMode').onchange=()=>{cpSet($('#cpMode').value);cpShow()};
+$('#bCompat').onclick=cpShow;
+$('#cpClose').onclick=$('#cpCancel').onclick=()=>$('#cpDlg').close();
+$('#cpCpu').onclick=()=>compatRun(false);$('#cpGpu').onclick=()=>compatRun(true);
+$('#cpScan').onclick=async()=>{try{const r=await api('/api/pick',{kind:'folder'});if(!r.paths.length)return;
+  $('#cpSum').textContent='🔍 Die KI durchsucht den Ordner …';$('#cpCpu').disabled=true;await realAdd(r.paths);await compatPreview()}catch(e){toast('Fehler: '+e.message)}};
 async function realStart(opts){
+  if(!(opts&&opts.snd)&&cpMode())return cpShow();
   try{await realStart0(opts)}
   catch(e){console.error(e);log('bad','Start fehlgeschlagen: '+esc(e.message||String(e)));RUN.on=false;$('#bStart').disabled=!Q.length;$('#bPause').disabled=true;$('#bStop').disabled=true;try{pgEnd('stop')}catch(_){}toast('Umwandlung konnte nicht starten: '+(e.message||e))}
 }
@@ -2745,7 +2866,7 @@ async function vmSearch(pl,s){
 async function realRun(pl,s,startMsg){
   USER_ABORT=false;
   const items=pl.plan.map(p=>{p.q.a=p.a;p.q.run=p.a;p.q.slot=p.slot;return {id:p.q.fid,passes:p.a.job.passes,outname:p.a.job.outname,outdir:settings().out.dir,slot:p.slot,
-    kind:p.a.snd?'snd':'video',after:!!(p.a.snd&&p.slot!=='cpu'),enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
+    kind:p.a.compat?'compat':p.a.snd?'snd':'video',after:!!(p.a.snd&&p.slot!=='cpu'),enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
   if(pl.slots.length>1){log('ai','KI verteilt: '+pl.plan.map(p=>`${esc(p.q.name)} → ${wIcon(p.slot)} ${esc(wName(p.slot))}${p.slot==='cpu'?' (x265)':''}`).join(' · '));
     if(pl.single>pl.par*1.1)log('ai',`Geschätzt fertig in ${fmtT(pl.par)} statt ${fmtT(pl.single)} nacheinander.`)}
   try{const r=await api('/api/convert',{items});r.jobs.forEach((j,i)=>{const q=pl.plan[i].q;q.jid=j.id;q.state='queued';q.prog=0})}
@@ -2760,7 +2881,7 @@ async function realRun(pl,s,startMsg){
     for(const q of Q){const j=q.jid&&byId[q.jid];if(!j)continue;
       const ns={läuft:'run',wartet:'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
       if(ns!==q.state){
-        if(ns==='run'){log('',(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
+        if(ns==='run'){log('',(q.run||q.a).compat?`▶ 🌍 ${esc(q.name)}`:(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
         if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;learnJob(q,j)}
         if(ns==='err'){q.err=j.error;log('bad',`✕ Fehler bei ${esc(q.name)}: ${esc((j.error||'').split('\n')[0])}`)}
         if(ns==='stop')log('bad',`Abgebrochen: ${esc(q.name)}`);
@@ -2802,7 +2923,7 @@ function learnJob(q,j){
 const SAME_MIN=20;
 function sndSlot(slots){slots=slots&&slots.length?slots:['cpu'];return slots.includes('cpu')?'cpu':slots[slots.length-1]}
 /* Was macht der Arbeiter gerade? (neben dem Namen anzeigen) */
-function doing(q){const a=q&&(q.run||null);if(!a)return '';if(a.snd)return ' · 🎙️ nur Ton aufbereiten (Bild wird kopiert)';
+function doing(q){const a=q&&(q.run||null);if(!a)return '';if(a.compat)return a.compat==='video'?' · 🌍 Bild + Ton neu':' · 🌍 nur Ton/Format (Bild wird kopiert)';if(a.snd)return ' · 🎙️ nur Ton aufbereiten (Bild wird kopiert)';
   const snd=a.job&&a.job.passes&&JSON.stringify(a.job.passes).includes('{SND:');return ' · 🎞️ wandelt um'+(snd&&q.slot!=='cpu'?' + 🎙️ Ton (macht der Prozessor)':snd?' + 🎙️ Ton':'')}
 function sameCodec(f,s){const c=(f.vcodec||'').toLowerCase();if(s.yt)return null;
   if(s.fam==='h265'&&/hevc|h265/.test(c))return 'H.265';if(s.fam==='h264'&&/h264|avc/.test(c))return 'H.264';return null}
