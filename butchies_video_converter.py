@@ -1210,6 +1210,98 @@ def mini_stats():
     return {k: v for k, v in st.items() if not k.startswith('_')}
 
 
+NAS = {'ok': False, 'err': '', 'at': 0.0, 'st': {}}
+NAS_SH = r"""
+a=$(grep '^cpu ' /proc/stat); sleep 1; b=$(grep '^cpu ' /proc/stat)
+echo "stat=$a|$b"
+echo "load=$(cut -d' ' -f1 /proc/loadavg)"
+echo "cores=$(grep -c '^processor' /proc/cpuinfo)"
+echo "memt=$(awk '/^MemTotal/{print $2}' /proc/meminfo)"
+echo "mema=$(awk '/^MemAvailable/{print $2}' /proc/meminfo)"
+echo "memf=$(awk '/^(MemFree|Buffers|Cached)/{s+=$2}END{print s}' /proc/meminfo)"
+for z in /sys/class/thermal/thermal_zone*/temp; do [ -r "$z" ] && echo "ctemp=$(cat $z)"; done
+for d in /dev/sda /dev/sdb /dev/sdc /dev/sdd; do
+  [ -b "$d" ] || continue
+  t=$(smartctl -A $d 2>/dev/null | awk '/Temperature_Celsius|Airflow_Temperature/{print $10; exit}')
+  [ -n "$t" ] && echo "dtemp=$(basename $d)|$t"
+done
+"""
+
+
+def nas_conf():
+    c = load_config().get('nas') or {}
+    host = str(c.get('host') or '').strip()
+    if not host:
+        for x in (MINI['stats'].get('nas') or []):
+            m = re.match(r'^//([^/]+)/', x.get('source') or '')
+            if m:
+                host = m.group(1)
+                break
+    return {'host': host or '192.168.178.25', 'user': str(c.get('user') or 'sshd').strip(), 'port': int(fnum(c.get('port'), 22)) or 22}
+
+
+def nas_stats():
+    """Auslastung und Wärme des NAS per SSH (Schlüssel, nie Passwort)."""
+    c = nas_conf()
+    try:
+        r = run(ssh_base(c) + [NAS_SH], timeout=15)
+        txt = (r.stdout or b'').decode('utf-8', 'replace')
+        err = (r.stderr or b'').decode('utf-8', 'replace').strip()
+        rc = r.returncode
+    except subprocess.TimeoutExpired:
+        rc, txt, err = 124, '', 'Zeitüberschreitung'
+    except OSError as e:
+        rc, txt, err = 255, '', str(e)
+    d = {}
+    for line in txt.splitlines():
+        k, _, v = line.strip().partition('=')
+        if k:
+            d.setdefault(k, []).append(v.strip())
+    if rc != 0 and not d.get('stat'):
+        NAS.update(ok=False, err=err[:200] or 'Keine Verbindung', at=time.time(), st={})
+        return {'ok': False, 'error': NAS['err'], 'host': c['host'], 'user': c['user']}
+    st = {'host': c['host']}
+    try:
+        a, b = (d.get('stat') or [''])[0].split('|')
+        fa, fb = [int(x) for x in a.split()[1:9]], [int(x) for x in b.split()[1:9]]
+        tot, idle = sum(fb) - sum(fa), (fb[3] + fb[4]) - (fa[3] + fa[4])
+        st['cpu'] = max(0, min(100, round(100 * (tot - idle) / tot))) if tot > 0 else None
+    except (ValueError, IndexError):
+        st['cpu'] = None
+
+    def one(k):
+        v = d.get(k)
+        return v[0] if v else ''
+    st['load'] = fnum(one('load')) if one('load') else None
+    st['cores'] = int(fnum(one('cores'))) or None
+    mt, ma, mf = int(fnum(one('memt'))), int(fnum(one('mema'))), int(fnum(one('memf')))
+    free = ma or mf
+    st['ram'] = round(100 * (mt - free) / mt) if mt > 0 else None
+    st['ramt'] = mt * 1024
+    ts = []
+    for x in d.get('ctemp', []):
+        v = fnum(x)
+        v = v / 1000 if v > 200 else v
+        if 0 < v < 120:
+            ts.append(round(v))
+    st['ctemp'] = max(ts) if ts else None
+    ds = []
+    for x in d.get('dtemp', []):
+        p = x.split('|')
+        if len(p) == 2 and 0 < fnum(p[1]) < 120:
+            ds.append({'dev': p[0], 'temp': int(fnum(p[1]))})
+    st['disks'] = ds
+    NAS.update(ok=True, err='', at=time.time(), st=st)
+    return {'ok': True, 'st': st}
+
+
+def nas_setup_cmd():
+    c = nas_conf()
+    pub = str(mini_key()) + '.pub'
+    return ('type "%s" | ssh %s@%s "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"'
+            % (pub, c['user'], c['host'])), c
+
+
 _IPC = {}
 
 
@@ -2718,6 +2810,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, {'ok': bool(ip), 'ip': ip})
                 if act == 'stats':
                     return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
+                if act == 'nas':
+                    return self.send_json(200, nas_stats())
+                if act == 'naskey':
+                    mini_keygen()
+                    cmd, c = nas_setup_cmd()
+                    return self.send_json(200, {'ok': True, 'cmd': cmd, 'host': c['host'], 'user': c['user']})
                 return self.send_json(400, {'ok': False, 'error': 'Unbekannte Aktion'})
             if path == '/api/cancel':
                 for jid in d.get('ids') or list(JOBS):

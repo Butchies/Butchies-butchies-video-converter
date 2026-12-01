@@ -3,6 +3,7 @@
 - **Umschalter oben** auf Monitor 2: „Ordner-Abgleich“ und „Mini-PC“ – jeder Knopf zeigt nur das, was drauf steht, der aktive ist hervorgehoben.
 - **„Wer arbeitet mit?“ wie im Studio:** Haken für Prozessor und Grafikkarte plus „Verteilung“ (KI / so schnell wie möglich / beste Qualität). Beide Haken + KI = die KI wählt pro Film.
 - NAS-Karte: Antwortzeit (jetzt, Durchschnitt, höchste) und Aussetzer.
+- **NAS selbst anzeigen (einmal einrichten):** Prozessor-Auslastung, RAM, Wärme von Prozessor und Platten. Anleitung mit fertigem Befehl steht in der NAS-Karte (SSH am NAS einschalten, Schlüssel eintragen – dein Passwort sieht das Programm nie).
 - **Mini-PC-Liste wie im Studio:** gleiche Zeilen mit Format, Größe vorher/nachher, Ersparnis in %, Arbeiter (Grafikkarte/Prozessor), Fortschritt und geschätzter Zeit.
 - **🤖 Automatisch** (neuer Standard beim Mini-PC): Die KI wählt pro Film Grafikkarte oder Prozessor (wenig Bitrate → Prozessor, „nur Ton“ immer Prozessor). Die zwei Knöpfe bleiben zum Festlegen.
 

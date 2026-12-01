@@ -983,7 +983,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
       <div class="card" id="mnQCard"><h2>🎬 Warteschlange Mini-PC <span class="sub" id="mnCount"></span></h2>
         <div style="margin-bottom:10px"><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div>
         <div class="dsave" id="mnSave" hidden style="margin-bottom:10px"></div>
-        <div class="mn-drop" id="mnDrop"><b>Filme oder Ordner hierher ziehen</b> <span style="color:var(--muted)">– sie laufen auf dem Mini-PC</span><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" id="mnFiles">📄 Dateien wählen</button><button class="btn sm" id="mnDir">📁 Ordner wählen</button></div></div><div id="mnList" class="mn-list"></div>
+        <div class="mn-drop" id="mnDrop" hidden style="display:none"><b>Filme oder Ordner hierher ziehen</b> <span style="color:var(--muted)">– sie laufen auf dem Mini-PC</span><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" id="mnFiles">📄 Dateien wählen</button><button class="btn sm" id="mnDir">📁 Ordner wählen</button></div></div><div id="mnList" class="mn-list"></div>
         <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Wartende Filme der Haupt-Schlange zum Mini-PC schieben">⇆ Wartende hierher holen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
     </div>
     <div class="col right">
@@ -993,7 +993,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
         <svg id="mnGraph" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
         <div class="hint" style="margin:6px 0 0"><span id="mnHw"></span> · Linie pink = Grafik, blau = Prozessor</div>
       </div>
-      <div class="card"><h2>🗄 NAS <span class="sub" id="mnNasState"></span></h2><div id="mnNas"></div></div>
+      <div class="card"><h2>🗄 NAS <span class="sub" id="mnNasState"></span></h2><div id="mnNas"></div><div id="mnNasSsh"></div></div>
       <div class="card"><h2>📶 Netzwerk <span class="sub" id="mnNetNow"></span></h2>
         <svg id="mnNet" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
         <div class="hint" style="margin:6px 0 8px">Linie blau = Lesen vom NAS, pink = Schreiben ins NAS</div>
@@ -2116,7 +2116,26 @@ function mnSync(j){try{MN.remote=JSON.parse(j)}catch(e){MN.remote=[]}if(mnOn())m
 function miniStartMain(){const L=mnQ().filter(q=>['wait','stop','err'].includes(q.state));if(!L.length)return;L.forEach(q=>{q.state='wait'});goConvert(L.length,new Set(L.map(q=>q.id)))}
 function mnOpenNow(){mnDraw();mnPoll()}
 function mnClose(){clearTimeout(MNT);showTab('conv')}
+/* NAS per SSH: Auslastung + Wärme (Schlüssel, nie Passwort) */
+function nasPoll(){const now=Date.now();if(MN.nasBusy||now-(MN.nasAt||0)<((MN.nas&&MN.nas.ok)?10000:30000))return;MN.nasBusy=true;MN.nasAt=now;
+  api('/api/mini',{action:'nas'}).then(r=>{MN.nas=r}).catch(()=>{MN.nas={ok:false,error:'Keine Antwort'}}).then(()=>{MN.nasBusy=false;nasDraw()})}
+function nasDraw(){const el=$('#mnNasSsh');if(!el)return;const r=MN.nas;if(!r){el.innerHTML='';return}
+  const sig=JSON.stringify(r);if(MN.nasSig===sig)return;MN.nasSig=sig;
+  if(r.ok){const s=r.st||{},tc=(v,w,b)=>v==null?'':v>=b?'var(--bad)':v>=w?'var(--warn)':'var(--ok)',
+      t=(l,v,u,c)=>`<div><small>${l}</small><b style="${c?'color:'+c:''}">${v==null?'–':v+u}</b></div>`,dk=(s.disks||[]);
+    el.innerHTML=`<div class="hint" style="margin:10px 0 4px">📊 Das NAS selbst (${esc(s.host||'')})</div><div class="mon"><div class="kv" style="display:contents">${t('Prozessor',s.cpu,' %',tc(s.cpu,70,90))}${t('RAM',s.ram,' %',tc(s.ram,80,92))}${t('Wärme CPU',s.ctemp,' °C',tc(s.ctemp,70,85))}${dk.length?dk.map((x,i)=>t('Wärme Platte '+(i+1),x.temp,' °C',tc(x.temp,45,52))).join(''):t('Wärme Platten',null,'')}</div></div>`}
+  else{el.innerHTML=`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">📊 Auslastung &amp; Wärme des NAS anzeigen – einmal einrichten</summary>
+    <ol class="hint" style="margin:8px 0 6px 18px;padding:0;line-height:1.55">
+    <li>Am NAS im Browser anmelden (Adresse des NAS) → <b>Einstellungen</b> → <b>Netzwerk</b> → <b>SSH</b> einschalten. Dort legst du ein Passwort fest.</li>
+    <li>Am Windows-PC Start drücken, <b>PowerShell</b> tippen, öffnen.</li>
+    <li>Den Befehl unten kopieren, in PowerShell einfügen, Enter. Beim ersten Mal „yes“ tippen und dein NAS-Passwort eingeben (das tippst nur du, das Programm sieht es nie).</li>
+    <li>Fertig – hier erscheinen nach spätestens 30 Sekunden Werte. Benutzername am NAS ist <b>sshd</b>.</li></ol>
+    <div class="row" style="gap:8px"><button class="btn sm" id="nasKey">Befehl anzeigen</button><button class="btn sm" id="nasCopy" hidden>📋 Kopieren</button></div><code id="nasCmd" class="mn-cmd" hidden></code>
+    <div class="hint" style="margin-top:6px">Stand: ${esc(r.error||'noch nicht verbunden')}</div></details>`;
+    $('#nasKey').onclick=()=>api('/api/mini',{action:'naskey'}).then(k=>{const c=$('#nasCmd');c.textContent=k.cmd;c.hidden=false;$('#nasCopy').hidden=false;$('#nasCopy').onclick=()=>{try{navigator.clipboard.writeText(k.cmd);toast('Kopiert')}catch(e){}}});
+    const d=el.querySelector('details');if(MN.nasOpen)d.open=true;d.ontoggle=()=>{MN.nasOpen=d.open}}}
 function mnPoll(){clearTimeout(MNT);if(!mnOn())return;
+  nasPoll();
   (MN.ok?api('/api/mini',{action:'stats'}).then(r=>{MN.st=r.stats||{}}).catch(()=>{}):Promise.resolve()).then(()=>{mnDraw();MNT=setTimeout(mnPoll,3000)})}
 function mnGpuName(g){g=String(g||'');const m=g.match(/\[([^\]]*(Radeon|GeForce|Arc|RX)[^\]]*)\]/g);if(m)return m[m.length-1].replace(/[\[\]]/g,'').slice(0,34);return g.replace(/^[0-9a-f:.]+\s*/i,'').replace(/VGA compatible controller:?|Display controller:?/i,'').replace(/Advanced Micro Devices, Inc\.|\[AMD\/ATI\]/g,'AMD').trim().slice(0,34)||'Grafikkarte'}
 function mnBar(t,parts,right){return `<div class="drv"><div class="t"><span>${t}</span><b>${right||''}</b></div><div class="dbar" style="height:12px">${parts.filter(p=>p[1]>0).map(p=>`<i title="${esc(p[0])}" style="width:${p[1]}%;background:${p[2]}"></i>`).join('')}</div><div class="leg">${parts.map(p=>`<span style="--c:${p[2]}">${esc(p[0])}${p[3]?': '+p[3]:''}</span>`).join('')}</div></div>`}
@@ -2144,7 +2163,7 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mn
   $('#mnHw').textContent=MN.ok?`${i.cores||'?'} Kerne · ${i.mem||'?'} GB RAM`:'';
   const L=(M2?[...Q.filter(q=>q.mini).map(mnRow),...(MN.remote||[])]:mnQ().map(mnRow)),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
   $('#mnCount').textContent=L.length?L.length+' Film(e)':'';
-  $('#mnList').innerHTML=L.length?L.map(mnRowHtml).join(''):'<small style="color:var(--muted)">Noch nichts auf dem Mini-PC. Im Ordner-Abgleich beim Format-Scan „dieser PC + Mini-PC“ wählen.</small>';
+  $('#mnList').innerHTML=L.map(mnRowHtml).join('');
   const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').innerHTML=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
   /* Netzwerk + NAS */
   {const rx=st.net,tx=st.up;if(MN.ok&&MN.st&&MN.nlast!==MN.st){MN.nlast=MN.st;MN.nh=MN.nh||[];MN.nh.push([rx||0,tx||0]);if(MN.nh.length>60)MN.nh.shift();MN.totRx=(MN.totRx||0)+(rx||0)*3;MN.totTx=(MN.totTx||0)+(tx||0)*3;MN.pk=Math.max(MN.pk||0,rx||0,tx||0)}
