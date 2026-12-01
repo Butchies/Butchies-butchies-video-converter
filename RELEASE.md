@@ -1,3 +1,6 @@
+**Neu in 2.11.14**
+- **Verteilung: jeder 2. Film geht auf den anderen PC** (1. Haupt-PC, 2. Mini-PC, 3. Haupt-PC …) – automatisch beim Einlesen und mit dem Knopf „🤖 Abwechselnd verteilen“.
+
 **Neu in 2.11.13**
 - Knopf **„🤖 KI verteilen“** (statt „Wartende hierher holen“): Die KI verteilt alle wartenden Filme auf Haupt-PC und Mini-PC, nicht mehr alle auf den Mini-PC.
 

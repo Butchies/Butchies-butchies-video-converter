@@ -984,7 +984,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
         <div style="margin-bottom:10px"><small style="color:var(--muted)">Gerade</small><div id="mnNow" class="mn-now"></div></div>
         <div class="dsave" id="mnSave" hidden style="margin-bottom:10px"></div>
         <div class="mn-drop" id="mnDrop" hidden style="display:none"><b>Filme oder Ordner hierher ziehen</b> <span style="color:var(--muted)">– sie laufen auf dem Mini-PC</span><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" id="mnFiles">📄 Dateien wählen</button><button class="btn sm" id="mnDir">📁 Ordner wählen</button></div></div><div id="mnList" class="mn-list"></div>
-        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Die KI verteilt alle wartenden Filme auf Haupt-PC und Mini-PC (nach Länge und Geschwindigkeit)">🤖 KI verteilen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Verteilt alle wartenden Filme abwechselnd: jeder 2. Film geht auf den anderen PC">🤖 Abwechselnd verteilen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button></div></div>
     </div>
     <div class="col right">
       <div class="card"><h2>🖧 Mini-PC <span class="sub fname" id="mnDev">–</span></h2>
@@ -2199,7 +2199,7 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
    sa.hidden=!wt.length;sa.innerHTML=wt.length?`💾 <span><b>${wt.length} Film${wt.length>1?'e warten':' wartet'}</b> auf dem Mini-PC${sv>0?' – umwandeln spart etwa <b>'+fmtMB(sv)+'</b>':''}.</span><button class="btn sm pri" id="mnStart2">▶ Jetzt starten</button>`:'';const b2=$('#mnStart2');if(b2)b2.onclick=()=>$('#mnStart').click()}
   const run=L.some(q=>['run','queued'].includes(q.state));$('#mnStart').disabled=!MN.ok||!L.some(q=>q.state==='wait'||q.state==='stop'||q.state==='err')||RUN.on&&false;$('#mnStop').disabled=!run;$('#mnPause').disabled=!run;$('#mnBack').disabled=!L.some(q=>q.state==='wait');$('#mnTake').disabled=!MN.ok}
 $('#cmpBtn').onclick=()=>{if(M2)m2MiniSwitch(false)};$('#mnMapBtn').onclick=()=>$('#mnSet').click();$('#miniBtn').onclick=mnOpen;$('#mnClose').onclick=mnClose;
-function mnTake0(){const w=Q.filter(q=>q.state==='wait'&&!q.off);if(!w.length){toast('Keine wartenden Filme.');return}w.forEach(q=>{q.sp=true});aiSplit(w);renderQ();mnDraw();const m=w.filter(q=>q.mini).length;toast(`KI verteilt: ${m} Film(e) → Mini-PC, ${w.length-m} → Haupt-PC.`)}
+function mnTake0(){const w=Q.filter(q=>q.state==='wait'&&!q.off);if(!w.length){toast('Keine wartenden Filme.');return}w.forEach(q=>{q.sp=true});aiSplit(w);renderQ();mnDraw();const m=w.filter(q=>q.mini).length;toast(`Verteilt: ${m} Film(e) → Mini-PC, ${w.length-m} → Haupt-PC.`)}
 $('#mnTake').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main','mnTake0()')}else mnTake0()};
 function mnBack0(){Q.forEach(q=>{if(q.state==='wait')q.mini=false});renderQ();mnDraw()}
 $('#mnBack').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main','mnBack0()')}else mnBack0()};
@@ -2593,15 +2593,9 @@ function goConvert(n,only){if(RUN.on){START_AFTER=true;START_ONLY=only;toast(`${
   showTab('conv');toast(`▶ Starte die Umwandlung von ${n} Datei(en) …`);setTimeout(()=>realStart({only}),300)}
 let WHO_NOW=null;
 /* KI-Verteilung: jeder Film geht an den PC, der ihn früher fertig hat (Last / Geschwindigkeit) */
-function aiSplit(qs){const mw=Math.max(1,(()=>{try{return parSlots().length}catch(e){return 1}})()),
-    mini=(MN.info&&MN.info.cores?(mnMode()!=='cpu'?1.2:Math.min(2.5,MN.info.cores/6)):1),ld={main:0,mini:0},wt={main:mw,mini:mini};
-  [...qs].sort((a,b)=>(b.dur||0)-(a.dur||0)).forEach(q=>{const t=(q.dur||600);const pm=(ld.main+t)/wt.main,pi=(ld.mini+t)/wt.mini;
-    if(pi<pm){q.mini=true;ld.mini+=t}else{q.mini=false;ld.main+=t}});
-  log('ai',`KI verteilt: ${qs.filter(q=>q.mini).length} Film(e) → Mini-PC, ${qs.filter(q=>!q.mini).length} → dieser PC`)}
-/* Automatisch: neue Filme verteilt die KI sofort (kein „alles auf den Mini-PC“) */
-setInterval(()=>{try{if(M2||!mnUse()||!cpMode())return;
-  const nw=Q.filter(q=>q.state==='wait'&&!q.sp&&q.mini===undefined&&(q.dur||0)>0);if(!nw.length)return;
-  nw.forEach(q=>{q.sp=true});aiSplit(nw);renderQ();try{mnDraw()}catch(e){}}catch(e){}},2500);
+let AICNT=0;
+function aiSplit(qs){[...qs].forEach(q=>{q.mini=(AICNT%2===1);AICNT++});
+  log('ai',`Verteilt (jeder 2. Film auf den anderen PC): ${qs.filter(q=>q.mini).length} Film(e) → Mini-PC, ${qs.filter(q=>!q.mini).length} → dieser PC`)}
 function procEntries(list,autoGo){
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
