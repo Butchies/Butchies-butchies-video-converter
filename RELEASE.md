@@ -1,3 +1,6 @@
+**Neu in 2.11.13**
+- Knopf **„🤖 KI verteilen“** (statt „Wartende hierher holen“): Die KI verteilt alle wartenden Filme auf Haupt-PC und Mini-PC, nicht mehr alle auf den Mini-PC.
+
 **Neu in 2.11.12**
 - **KI-Zuordnung sofort:** Neue Filme verteilt die KI automatisch auf Haupt-PC und Mini-PC (je nach Länge und Geschwindigkeit der Rechner), nicht mehr alle auf den Mini-PC. Mit dem Knopf „Alle zurück zum Haupt-PC“ kannst du es jederzeit ändern.
 
