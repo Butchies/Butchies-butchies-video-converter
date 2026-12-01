@@ -1084,9 +1084,9 @@ body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:blo
     <div class="card"><b>Einmal einrichten (⚙ Einstellungen)</b>
       <ol style="margin:6px 0 0 18px;padding:0">
         <li><b>Adresse und Benutzer</b> des Mini-PCs eintragen (Name oder Zahlen-Adresse wie 192.168.178.86).</li>
-        <li><b>Schlüssel erzeugen</b> und den angezeigten Befehl einmal auf dem Mini-PC eingeben. So braucht der Converter nie ein Passwort.</li>
+        <li><b>Schlüssel erzeugen</b> und den angezeigten Befehl einmal <b>auf dem Mini-PC</b> eingeben: PowerShell öffnen, <b>ssh butchies@butchies-ki</b> tippen, passt die Zeile (beginnt mit dem Namen des Mini-PCs, <b>nicht</b> mit „MyCloud“ = NAS), dann den Befehl einfügen. So braucht der Converter nie ein Passwort.</li>
         <li><b>Prüfen</b> klicken: Die KI testet Verbindung, FFmpeg, Grafikkarte und NAS und sagt dir, was noch fehlt – mit Befehlen zum Kopieren.</li>
-        <li>Falls das NAS auf dem Mini-PC noch nicht eingebunden ist, zeigt dir die Prüfung den passenden Befehl. Den gibst du einmal auf dem Mini-PC ein.</li>
+        <li>Falls das NAS auf dem Mini-PC noch nicht eingebunden ist, zeigt dir die Prüfung den passenden Befehl. Den gibst du einmal <b>auf dem Mini-PC</b> ein (nicht auf dem NAS!).</li>
         <li><b>Fertig, Mini-PC nutzen</b> klicken.</li>
       </ol></div>
     <div class="card"><b>Im Alltag</b>
@@ -2121,7 +2121,7 @@ async function msOpen(){const c=MN.conf||{};$('#msHost').value=c.host||'butchies
 const msSave=async(on)=>{const map=$('#msMap').value.split('\n').map(l=>l.split('=').map(x=>x.trim())).filter(a=>a.length===2&&a[0]&&a[1]);
   const r=await api('/api/mini',{action:'save',host:$('#msHost').value.trim(),user:$('#msUser').value.trim(),map,on});MN.conf=r.conf;mnBtn()};
 $('#msKey').onclick=async()=>{await msSave(MN.conf.on);const r=await api('/api/mini',{action:'key'});
-  const cmd=`mkdir -p ~/.ssh && echo "${r.pub}" >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`;$('#msCmd').textContent=cmd;$('#msCmd').hidden=false;$('#msCopy').hidden=false;$('#msCopy').onclick=()=>{try{navigator.clipboard.writeText(cmd);toast('Befehl kopiert.')}catch(e){}}};
+  const cmd=`mkdir -p ~/.ssh && echo "${r.pub}" >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`;$('#msCmd').textContent=cmd;$('#msCmd').hidden=false;$('#msCmd').insertAdjacentHTML('beforebegin','<small id="msCmdHint" style="display:block;color:var(--warn);margin-top:8px">Erst in der PowerShell mit dem Mini-PC verbinden (<b>ssh '+esc(($('#msUser').value||'butchies')+'@'+($('#msHost').value||'butchies-ki'))+'</b>), die Zeile muss mit dem Namen des Mini-PCs beginnen – nicht mit dem NAS. Dort den Befehl einfügen:</small>');$('#msCopy').hidden=false;$('#msCopy').onclick=()=>{try{navigator.clipboard.writeText(cmd);toast('Befehl kopiert.')}catch(e){}}};
 $('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 Suche den Mini-PC (Name, dann Adresse) …</small>';
   const first=$('#msHost').value.trim()||'butchies-ki',list=[...new Set([first,'butchies-ki','192.168.178.86'])];let ok=false;
   for(const h of list){$('#msHost').value=h;await msSave(true);ok=await mnProbe();if(ok)break;S.innerHTML=`<small>${esc(h)}: nicht erreichbar – nächster Versuch …</small>`}
@@ -2136,7 +2136,9 @@ $('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 S
     else{const sh=mnShares();
       if(sh.length){const cmd=sh.map(x=>`sudo mkdir -p ${x.lin} && sudo mount -t cifs //${x.host}/${x.share} ${x.lin} -o guest,uid=$(id -u),gid=$(id -g),iocharset=utf8,vers=3.0`).join(' && ');
         if(!$('#msMap').value.trim())$('#msMap').value=sh.map(x=>x.win+' = '+x.lin).join('\n');
-        R.push(['w','Das NAS ist auf dem Mini-PC noch nicht eingebunden. Die Zuordnung habe ich unten schon eingetragen. Gib einmal diesen Befehl auf dem Mini-PC ein (nur dort fragt er nach dem Passwort des Mini-PCs):']);
+        const me=($('#msUser').value.trim()||'butchies')+'@'+($('#msHost').value.trim()||'butchies-ki');
+        R.push(['w','Das NAS ist auf dem Mini-PC noch nicht eingebunden. Die Zuordnung habe ich unten schon eingetragen.']);
+        R.push(['w',`<b>Wichtig – so geht es:</b><br>1. Öffne die PowerShell und tippe: <b>ssh ${esc(me)}</b><br>2. Prüfe, dass die Zeile mit <b>${esc(me)}</b> beginnt – <b>nicht auf dem NAS</b> (dort steht „MyCloud …“)!<br>3. Füge dann diesen Befehl ein. Nach dem Passwort des Mini-PCs wird gefragt:`]);
         R.push(['cmd',cmd]);R.push(['w','Danach auf „Prüfen“ klicken.'])}
       else R.push(['w','Auf dem Mini-PC ist noch kein Film-Ordner zu sehen und im Programm ist noch kein NAS-Ordner geöffnet. Öffne zuerst im Ordner-Abgleich deinen Film-Ordner.'])}}
   R.push(['ok',`Empfehlung: ${gpu?'Grafikkarte':'Prozessor'} nutzen, jeder zweite Film vom Haupt-PC geht an den Mini-PC.`]);

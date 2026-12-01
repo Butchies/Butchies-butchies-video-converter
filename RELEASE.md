@@ -1,3 +1,6 @@
+**Neu in 2.11.5**
+- Klarere Anleitung: Die Befehle für den Mini-PC (Schlüssel, NAS einbinden) zeigen jetzt vorher, wie man sich in der PowerShell mit dem Mini-PC verbindet (`ssh benutzer@name`), und warnen davor, sie auf dem NAS einzugeben.
+
 **Neu in 2.11.4**
 - **❔ Anleitung** im Mini-PC-Fenster: erklärt in einfachen Worten, was der Mini-PC macht, wie man ihn einrichtet und was die Anzeigen bedeuten.
 - Die KI-Prüfung erkennt die NAS-Freigabe aus deinen geöffneten Ordnern (z. B. \\\\NAS\\Public), trägt die Zuordnung selbst ein und zeigt den Befehl zum Einbinden auf dem Mini-PC zum Kopieren.
