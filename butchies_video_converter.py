@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.23'
+VERSION = '2.11.24'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1852,11 +1852,74 @@ def update_check(force=False):
         d = json.loads(r.read().decode('utf-8'))
     tag = d.get('tag_name') or ''
     asset = next((a for a in d.get('assets') or [] if a.get('name', '').lower().endswith('.exe')), None)
+    zasset = next((a for a in d.get('assets') or [] if a.get('name', '').lower().endswith('-update.zip')), None)
     res = {'current': VERSION, 'latest': tag.lstrip('v'), 'newer': vtuple(tag) > vtuple(VERSION), 'notes': (d.get('body') or '')[:4000],
            'url': asset and asset.get('browser_download_url'), 'size': asset and asset.get('size'), 'name': asset and asset.get('name'),
+           'zip': zasset and zasset.get('browser_download_url'), 'zsize': zasset and zasset.get('size'),
            'page': d.get('html_url')}
     UPD_CACHE.update(t=time.time(), r=res)
     return res
+
+
+def update_light(T, info):
+    """Kleines Update: nur das Programm (ohne FFmpeg, ohne Installer) laden, nach dem Beenden einspielen und neu starten.
+    Gibt False zurück, wenn das nicht geht (dann kommt das normale Setup)."""
+    if os.name != 'nt' or not getattr(sys, 'frozen', False):
+        return False
+    app = Path(sys.executable).parent
+    try:
+        probe_f = app / ('.bvc-w-%d' % os.getpid())
+        probe_f.write_text('x')
+        probe_f.unlink()
+    except OSError:
+        return False                              # kein Schreibrecht im Programmordner -> Setup
+    try:
+        work = Path(tempfile.gettempdir()) / 'bvc-upd'
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir(parents=True)
+        zp = work / 'update.zip'
+        req = urllib.request.Request(info['zip'], headers={'User-Agent': 'Butchies-Video-Converter'})
+        with urllib.request.urlopen(req, timeout=30) as r, open(zp, 'wb') as f:
+            total = int(r.headers.get('Content-Length') or info.get('zsize') or 0)
+            got = 0
+            while True:
+                b = r.read(1 << 20)
+                if not b:
+                    break
+                f.write(b)
+                got += len(b)
+                T['pct'] = round(got * 100 / total * .9, 1) if total else 0
+                T['phase'] = 'Lade %.0f von %.0f MB' % (got / 1048576, total / 1048576)
+        if total and got < total:
+            raise ValueError('Download unvollständig')
+        T['phase'] = 'Entpacke …'
+        import zipfile
+        new = work / 'neu'
+        with zipfile.ZipFile(zp) as z:
+            z.extractall(new)
+        exe = 'Butchies_Video_Converter.exe'
+        if not (new / exe).is_file():
+            raise ValueError('Update-Paket unvollständig')
+        zp.unlink()
+        bat = work / 'update.bat'
+        bat.write_text('\r\n'.join([
+            '@echo off', 'set N=0', ':w',
+            'tasklist /FI "IMAGENAME eq %s" 2>nul | find /I "%s" >nul' % (exe, exe),
+            'if errorlevel 1 goto go', 'set /a N+=1', 'if %N% GEQ 40 taskkill /F /IM ' + exe + ' >nul 2>&1',
+            'ping -n 2 127.0.0.1 >nul', 'goto w', ':go',
+            'robocopy "%s" "%s" /E /R:5 /W:2 /NFL /NDL /NJH /NJS /NP >nul' % (new, app),
+            'start "" "%s"' % (app / exe),
+            'rmdir /S /Q "%s" >nul 2>&1' % new, '']), encoding='utf-8')
+        T['phase'] = 'Starte neu …'
+        subprocess.Popen(['cmd', '/c', str(bat)], close_fds=True, creationflags=0x08000000 | 0x00000008, cwd=str(work))
+    except Exception as ex:  # noqa: BLE001
+        T['phase'] = 'Kleines Update ging nicht (%s) – nehme das Setup' % str(ex)[:80]
+        return False
+    T['result'] = {'path': str(work), 'light': True}
+    T['pct'], T['state'] = 100, 'fertig'
+    if CLOSE_APP[0]:
+        threading.Timer(1.5, CLOSE_APP[0]).start()
+    return True
 
 
 def task_update(tid):
@@ -1865,6 +1928,8 @@ def task_update(tid):
     info = update_check(True)
     if not info.get('newer') or not info.get('url'):
         raise ValueError('Kein neueres Update gefunden')
+    if info.get('zip') and update_light(T, info):
+        return
     dest = Path(tempfile.gettempdir()) / (info.get('name') or 'Butchies_Video_Converter-Setup.exe')
     tmp = dest.with_suffix('.part')
     req = urllib.request.Request(info['url'], headers={'User-Agent': 'Butchies-Video-Converter'})
@@ -1884,7 +1949,7 @@ def task_update(tid):
     tmp.replace(dest)
     T['phase'] = 'Starte Installation …'
     if os.name == 'nt':
-        subprocess.Popen([str(dest), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'], close_fds=True, creationflags=0x00000008)
+        subprocess.Popen([str(dest), '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'], close_fds=True, creationflags=0x00000008)
     T['result'] = {'path': str(dest)}
     T['pct'], T['state'] = 100, 'fertig'
     if CLOSE_APP[0]:

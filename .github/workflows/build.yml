@@ -65,6 +65,12 @@ jobs:
           if (!(Select-String -Path native.txt -Pattern 'native ok' -Quiet)) { exit 1 }
           Remove-Item -Recurse -Force dist\Butchies_Video_Converter\ffmpeg
 
+      - name: Kleines Update-Paket (nur Programm, ohne FFmpeg)
+        run: |
+          $ver = (Select-String -Path butchies_video_converter.py -Pattern "^VERSION = '([^']+)'").Matches[0].Groups[1].Value
+          if ((Test-Path FULL.txt) -and ((Get-Content FULL.txt -Raw).Trim() -eq $ver)) { "Volles Setup nötig (FULL.txt) – kein Update-Paket" } else {
+            Compress-Archive -Path "dist\Butchies_Video_Converter\*" -DestinationPath dist\Butchies_Video_Converter-Update.zip -CompressionLevel Optimal }
+
       - name: Installer bauen (Inno Setup)
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -86,8 +92,8 @@ jobs:
           if (-not $neu) { $neu = "**Butchies Video Converter AI $env:VER**" }
           "$neu`n`n**Installieren:** ``Butchies_Video_Converter-Setup.exe`` herunterladen und starten (ohne Administratorrechte)." | Set-Content notes.md -Encoding utf8
           gh release view $tag 2>$null
-          if ($LASTEXITCODE -eq 0) { gh release upload $tag "dist\Butchies_Video_Converter-Setup.exe" --clobber; gh release edit $tag --notes-file notes.md }
-          else { gh release create $tag "dist\Butchies_Video_Converter-Setup.exe" --title "Butchies Video Converter $env:VER" --notes-file notes.md --latest --target $env:GITHUB_SHA }
+          if ($LASTEXITCODE -eq 0) { gh release upload $tag "dist\Butchies_Video_Converter-Setup.exe" --clobber; if (Test-Path dist\Butchies_Video_Converter-Update.zip) { gh release upload $tag dist\Butchies_Video_Converter-Update.zip --clobber }; gh release edit $tag --notes-file notes.md }
+          else { $assets = @("dist\Butchies_Video_Converter-Setup.exe"); if (Test-Path dist\Butchies_Video_Converter-Update.zip) { $assets += "dist\Butchies_Video_Converter-Update.zip" }; gh release create $tag $assets --title "Butchies Video Converter $env:VER" --notes-file notes.md --latest --target $env:GITHUB_SHA }
           if ((Test-Path FINAL.txt) -and ((Get-Content FINAL.txt -Raw).Trim() -eq $env:VER)) { gh release edit $tag --title "Butchies Video Converter AI $env:VER – Final" --notes-file notes.md --prerelease=false --latest }
 
       - uses: actions/upload-artifact@v4

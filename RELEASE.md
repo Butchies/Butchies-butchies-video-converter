@@ -1,3 +1,7 @@
+**Neu in 2.11.24**
+- **Kleines Update statt großem Setup:** Das Programm lädt nur noch sich selbst (ohne FFmpeg, ohne Installer), schließt sich, spielt das Update ein und startet von selbst neu. Das Setup wird nur noch bei der ersten Installation oder bei großen Umbauten gebraucht.
+- Hinweis: Das *erste* Update auf diese Version läuft noch über das normale Setup, ab dann ist es klein.
+
 **Neu in 2.11.23**
 - **Update wie bei anderen Programmen:** Das Setup läuft jetzt völlig unsichtbar (kein Installationsfenster mehr), das Programm schließt sich kurz und startet von selbst wieder. Der Hinweis vorher dauert nur noch 10 Sekunden.
 
