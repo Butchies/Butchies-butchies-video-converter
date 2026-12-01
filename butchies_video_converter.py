@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.10.4'
+VERSION = '2.11.0'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -711,7 +711,7 @@ def new_job(item):
         name += '.mkv'
     folder = Path(item.get('outdir') or outdir())
     jid = secrets.token_hex(6)
-    slot = item.get('slot') if item.get('slot') in ('cpu', 'gpu1', 'gpu2') else 'cpu'
+    slot = item.get('slot') if item.get('slot') in ('cpu', 'gpu1', 'gpu2', 'mini') else 'cpu'
     j = {'id': jid, 'slot': slot, 'fid': e['id'], 'src': e['path'], 'name': e['name'], 'folder': str(folder), 'outname': name, 'passes': passes,
          'dur': e.get('dur') or 0, 'state': 'wartet', 'pct': 0.0, 'fps': 0, 'speed': 0, 'kbps': 0, 'size': 0, 'eta': None,
          'error': '', 'out': '', 'proc': None, 'paused': False, 'cancel': False, 'started': 0, 'pass': 0,
@@ -922,15 +922,23 @@ def run_job(j):
         return
     n = len(j['passes'])
     log = []
-    gains = snd_prepare(j)
+    gains = None if j.get('slot') == 'mini' else snd_prepare(j)
     if j['cancel']:
         j['state'] = 'abgebrochen'
         return
     for i, args in enumerate(j['passes']):
         j['pass'] = i + 1
-        exe = FFMPEG_IGPU[0] if j.get('slot') == 'gpu2' and FFMPEG_IGPU[0] else FFMPEG
-        cmd = [exe, '-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats'] + fill_args(args, j['src'], str(tmp), gains)
-        p = popen(cmd, cwd=str(work))
+        if j.get('slot') == 'mini':
+            try:
+                cmd = mini_cmd(j, args, tmp)
+            except RuntimeError as e:
+                j['error'], j['state'] = str(e), 'fehler'
+                return
+            p = popen(cmd)
+        else:
+            exe = FFMPEG_IGPU[0] if j.get('slot') == 'gpu2' and FFMPEG_IGPU[0] else FFMPEG
+            cmd = [exe, '-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats'] + fill_args(args, j['src'], str(tmp), gains)
+            p = popen(cmd, cwd=str(work))
         j['proc'] = p
         apply_limit(p, slot=j.get('slot', 'cpu'))
         errbuf = []
@@ -963,7 +971,7 @@ def run_job(j):
         if p.returncode != 0:
             tmp.unlink(missing_ok=True)
             txt = '\n'.join(log[-12:])
-            hw = any(a in HW_ENCODERS for a in args)
+            hw = any(a in HW_ENCODERS for a in args) and j.get('slot') != 'mini'
             j['error'] = ('Die Grafikkarte konnte dieses Video nicht kodieren – bitte beim Encoder „Software“ wählen.\n' if hw else '') + txt
             j['state'] = 'fehler'
             return
@@ -1024,6 +1032,175 @@ def worker(slot='cpu'):
         except Exception as e:  # noqa: BLE001
             j['state'], j['error'] = 'fehler', str(e)
         j['proc'] = None
+        if j.get('rpid'):
+            mini_run('rm -f %s' % j['rpid'], 10)
+            j['rpid'] = ''
+
+
+# ---------- Mini-PC (Linux-Rechner im Kabelnetz; Arbeit per SSH, Filme liegen auf dem NAS) ----------
+MINI = {'ok': False, 'info': {}, 'err': '', 'at': 0.0, 'stats': {}}
+
+
+def mini_conf():
+    c = load_config().get('mini') or {}
+    return {'on': bool(c.get('on')), 'host': str(c.get('host') or '').strip(), 'user': str(c.get('user') or '').strip(),
+            'port': int(fnum(c.get('port'), 22)) or 22, 'map': [m for m in (c.get('map') or []) if isinstance(m, list) and len(m) == 2],
+            'every': c.get('every') if c.get('every') in ('speed', 'second', 'manual') else 'second',
+            'dev': str(c.get('dev') or '/dev/dri/renderD128'), 'setup': c.get('setup') or {}}
+
+
+def mini_key():
+    return HOME / 'mini_key'
+
+
+def ssh_exe():
+    e = os.environ.get('BVC_SSH')
+    if e:
+        return e
+    if os.name == 'nt':
+        w = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'OpenSSH' / 'ssh.exe'
+        if w.is_file():
+            return str(w)
+    return shutil.which('ssh') or 'ssh'
+
+
+def ssh_base(c=None):
+    c = c or mini_conf()
+    b = [ssh_exe(), '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=6',
+         '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=4', '-p', str(c['port'])]
+    if mini_key().is_file():
+        b += ['-i', str(mini_key())]
+    return b + ['%s@%s' % (c['user'], c['host'])]
+
+
+def mini_run(cmd, timeout=30):
+    """Befehl auf dem Mini-PC ausführen -> (Rückgabewert, Text)."""
+    c = mini_conf()
+    if not c['host'] or not c['user']:
+        return 255, 'Adresse oder Benutzer fehlt'
+    try:
+        r = run(ssh_base(c) + [cmd], timeout=timeout)
+        return r.returncode, (r.stdout or b'').decode('utf-8', 'replace') + (r.stderr or b'').decode('utf-8', 'replace')
+    except subprocess.TimeoutExpired:
+        return 124, 'Zeitüberschreitung'
+    except OSError as e:
+        return 255, str(e)
+
+
+def mini_keygen():
+    """SSH-Schlüssel für den Mini-PC erzeugen (ohne Passwort). Gibt den öffentlichen Teil zurück."""
+    k = mini_key()
+    HOME.mkdir(parents=True, exist_ok=True)
+    if not k.is_file():
+        kg = os.environ.get('BVC_SSHKEYGEN') or (str(Path(ssh_exe()).with_name('ssh-keygen' + ('.exe' if os.name == 'nt' else '')))
+                                                  if Path(ssh_exe()).is_absolute() else 'ssh-keygen')
+        r = run([kg, '-t', 'ed25519', '-N', '', '-C', 'butchies-converter', '-f', str(k)], timeout=30)
+        if r.returncode != 0:
+            raise RuntimeError('Schlüssel konnte nicht erzeugt werden: ' + (r.stderr or b'').decode('utf-8', 'replace')[:200])
+    return Path(str(k) + '.pub').read_text(encoding='utf-8').strip()
+
+
+PROBE_SH = r'''
+echo "cores=$(nproc 2>/dev/null)"
+echo "mem=$(free -g 2>/dev/null | awk '/Mem:/{print $2}')"
+echo "ffmpeg=$(command -v ffmpeg)"
+echo "vaapi=$(ffmpeg -hide_banner -encoders 2>/dev/null | grep -c _vaapi)"
+echo "x265=$(ffmpeg -hide_banner -encoders 2>/dev/null | grep -c libx265)"
+echo "render=$(ls /dev/dri/renderD* 2>/dev/null | head -1)"
+echo "gpu=$(lspci 2>/dev/null | grep -iE 'vga|display|3d' | head -1 | sed 's/^[^:]*: //')"
+echo "os=$(. /etc/os-release 2>/dev/null; echo $PRETTY_NAME)"
+mount 2>/dev/null | grep -E ' type (cifs|nfs)' | sed 's/^/mnt=/'
+'''
+
+STATS_SH = r'''
+for h in /sys/class/hwmon/hwmon*; do if [ "$(cat $h/name 2>/dev/null)" = amdgpu ]; then echo "gtemp=$(( $(cat $h/temp1_input 2>/dev/null || echo 0) / 1000 ))"; break; fi; done
+echo "gbusy=$(cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -1)"
+echo "cpu=$(awk -v n=$(nproc) '{print int($1*100/n)}' /proc/loadavg)"
+echo "rx=$(awk 'NR>2 && $1!~/lo:/{s+=$2} END{print s}' /proc/net/dev)"
+'''
+
+
+def parse_kv(txt):
+    d, mnt = {}, []
+    for line in txt.splitlines():
+        k, _, v = line.strip().partition('=')
+        if k == 'mnt':
+            mnt.append(v)
+        elif k:
+            d[k] = v.strip()
+    d['mounts'] = mnt
+    return d
+
+
+def mini_map_guess(mounts):
+    """Aus „//NAS/Freigabe on /mnt/x type cifs“ -> [Windows-Pfad, Linux-Pfad]."""
+    out = []
+    for m in mounts:
+        r = re.match(r'^//([^/\s]+)/(\S+) on (\S+) type (?:cifs|smb3)', m)
+        if r:
+            out.append(['\\\\%s\\%s' % (r.group(1), r.group(2).replace('/', '\\')), r.group(3)])
+    return out
+
+
+def mini_probe():
+    t0 = time.time()
+    rc, txt = mini_run(PROBE_SH, 40)
+    if rc != 0 and 'cores=' not in txt:
+        MINI.update(ok=False, info={}, err='Keine Verbindung: ' + txt.strip()[-200:], at=time.time())
+        return MINI
+    d = parse_kv(txt)
+    info = {'cores': int(fnum(d.get('cores'))), 'mem': int(fnum(d.get('mem'))), 'ffmpeg': bool(d.get('ffmpeg')),
+            'vaapi': int(fnum(d.get('vaapi'))) > 0, 'x265': int(fnum(d.get('x265'))) > 0, 'render': d.get('render') or '',
+            'gpu': d.get('gpu') or '', 'os': d.get('os') or '', 'mounts': d['mounts'], 'ms': int((time.time() - t0) * 1000),
+            'mapguess': mini_map_guess(d['mounts'])}
+    MINI.update(ok=True, info=info, err='', at=time.time())
+    return MINI
+
+
+def mini_stats():
+    if not MINI['ok']:
+        return {}
+    rc, txt = mini_run(STATS_SH, 12)
+    d = parse_kv(txt)
+
+    def iv(k):
+        return int(fnum(d.get(k))) if d.get(k) not in (None, '') else None
+    st = {'gtemp': iv('gtemp'), 'gbusy': iv('gbusy'), 'cpu': iv('cpu')}
+    rx, now = int(fnum(d.get('rx'))), time.time()
+    old = MINI['stats']
+    st['net'] = round((rx - old['_rx']) / (now - old['_t']) / 1e6, 1) if old.get('_rx') and rx >= old['_rx'] and now > old['_t'] else None
+    st['_rx'], st['_t'] = rx, now
+    MINI['stats'] = st
+    return {k: v for k, v in st.items() if not k.startswith('_')}
+
+
+def mini_path(p):
+    """Windows-/UNC-Pfad -> Pfad auf dem Mini-PC (laut Zuordnung)."""
+    p = str(p)
+    norm = p.replace('/', '\\')
+    low = norm.lower()
+    for win, lin in mini_conf()['map']:
+        w = str(win).replace('/', '\\').rstrip('\\').lower()
+        if low == w or low.startswith(w + '\\'):
+            return str(lin).rstrip('/') + '/' + norm[len(w):].lstrip('\\').replace('\\', '/')
+    raise RuntimeError('Der Pfad „%s“ ist auf dem Mini-PC nicht eingebunden (Einstellung „Mini-PC“ → Ordner-Zuordnung).' % p)
+
+
+def mini_cmd(j, args, tmp):
+    """ssh-Befehl: ffmpeg auf dem Mini-PC mit Fortschritt auf stdout. Prozessnummer in /tmp/bvc-<id>.pid (für Stopp/Pause)."""
+    import shlex
+    c = mini_conf()
+    rsrc, rtmp = mini_path(j['src']), mini_path(tmp)
+    a = [x.replace('{NULL}', '/dev/null') for x in fill_args(args, rsrc, rtmp, None)]
+    ff = ['ffmpeg', '-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats'] + a
+    j['rpid'] = '/tmp/bvc-%s.pid' % j['id']
+    return ssh_base(c) + ['echo $$ > %s; exec %s' % (j['rpid'], ' '.join(shlex.quote(x) for x in ff))]
+
+
+def mini_signal(j, sig):
+    if j.get('rpid'):
+        mini_run('kill -%s $(cat %s) 2>/dev/null' % (sig, j['rpid']), 10)
+
 
 
 def cancel_job(jid):
@@ -1037,6 +1214,8 @@ def cancel_job(jid):
     if p and p.poll() is None:
         if j.get('paused'):
             suspend(p, False)
+        if j.get('slot') == 'mini':
+            mini_signal(j, 'TERM')
         p.kill()
 
 
@@ -2405,7 +2584,7 @@ class Handler(BaseHTTPRequestHandler):
                 conf = load_config()
                 return self.send_json(200, {'version': VERSION, 'ffmpeg': bool(FFMPEG and FFPROBE), 'hw': HW, 'filters': FILTERS, 'gpus': GPU, 'workers': WORKERS, 'cores': os.cpu_count() or 4,
                                             'disks': disks(), 'outdir': outdir(), 'config': conf, 'native': NATIVE[0],
-                                            'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'setup': conf.get('setup')})
+                                            'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'setup': conf.get('setup')})
             if path == '/api/stats':
                 return self.send_json(200, {'stats': stats_load(), 'bench': load_config().get('bench'), 'plan': plan_conf()})
             if path == '/api/jobs':
@@ -2460,14 +2639,36 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/convert':
                 jobs = [new_job(it) for it in d.get('items', [])]
                 return self.send_json(200, {'jobs': [job_view(j) for j in jobs]})
+            if path == '/api/mini':
+                act = d.get('action')
+                if act == 'save':
+                    c = dict(load_config().get('mini') or {})
+                    for k in ('on', 'host', 'user', 'port', 'map', 'every', 'dev', 'setup'):
+                        if k in d:
+                            c[k] = d[k]
+                    update_config(mini=c)
+                    return self.send_json(200, {'ok': True, 'conf': mini_conf()})
+                if act == 'key':
+                    return self.send_json(200, {'ok': True, 'pub': mini_keygen()})
+                if act == 'probe':
+                    m = mini_probe()
+                    return self.send_json(200, {'ok': m['ok'], 'info': m['info'], 'error': m['err']})
+                if act == 'stats':
+                    return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
+                return self.send_json(400, {'ok': False, 'error': 'Unbekannte Aktion'})
             if path == '/api/cancel':
                 for jid in d.get('ids') or list(JOBS):
                     cancel_job(jid)
                 return self.send_json(200, {'ok': True})
             if path == '/api/pause':
                 for j in JOBS.values():
+                    if d.get('slot') and j.get('slot') != d.get('slot'):
+                        continue
                     if j['state'] in ('läuft',) and j.get('proc'):
-                        suspend(j['proc'], bool(d.get('on')))
+                        if j.get('slot') == 'mini':
+                            mini_signal(j, 'STOP' if d.get('on') else 'CONT')
+                        else:
+                            suspend(j['proc'], bool(d.get('on')))
                         j['paused'] = bool(d.get('on'))
                 return self.send_json(200, {'ok': True})
             if path == '/api/clear':
@@ -4044,7 +4245,7 @@ def main():
     HOME.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=hw_check, daemon=True).start()
     threading.Thread(target=auto_setup, daemon=True).start()
-    for slot in ('cpu', 'gpu1', 'gpu2'):
+    for slot in ('cpu', 'gpu1', 'gpu2', 'mini'):
         threading.Thread(target=worker, args=(slot,), daemon=True).start()
     threading.Thread(target=awake_loop, daemon=True).start()
     threading.Thread(target=throttle_loop, daemon=True).start()

@@ -1,3 +1,13 @@
+**Neu in 2.11.0**
+- **🖧 Mini-PC:** Neuer Schalter neben „2 Monitore“ (erscheint, sobald ein Mini-PC eingetragen ist, grüner Punkt = verbunden). Der Linux-Mini-PC arbeitet per SSH mit und liest/schreibt direkt auf dem NAS – dein Haupt-PC im WLAN wird entlastet.
+- Eigenes **Mini-PC-Fenster**: eigene Warteschlange, Fortschritt, Pause/Stopp, „Wer arbeitet mit?“ (nur Grafikkarte/Prozessor, die es dort wirklich gibt), Auslastung, Grafik-Temperatur (nur Anzeige) und Netz.
+- **KI-Prüfung** beim Verbinden: Verbindung, Hardware, FFmpeg, Grafikkarte (VAAPI), NAS-Ordner – mit kopierbaren Befehlen, falls etwas fehlt. Es werden nie Passwörter abgefragt (Zugang per Schlüssel).
+- **Verteilung** aus dem Ordner-Abgleich: jeder 2. Film geht an den Mini-PC (oder nur von Hand). Aktuell für die Format-Umwandlung (8 Bit, AAC Stereo).
+
+**Neu in 2.10.5**
+- Die Leiste unten für die laufende Umwandlung ist weg. Den Stand siehst du oben bei der **Warteschlange** (Prozent am Knopf; im Fenster Datei, Restzeit und „Fortschritt anzeigen“).
+- Für Prüf- und Scan-Läufe (nicht in der Warteschlange) erscheint die Leiste unten weiterhin.
+
 **Neu in 2.10.4**
 - **Eigener Format-Scan** im Ordner-Abgleich: links altes Format, rechts neue Fassung, mit vollständigen Namen, Ordner, Codec, Bit, Auflösung und Ton.
 - Reiter: Alle · Noch umzuwandeln · Alt + Neu vorhanden · Nur neues Format, dazu eine Suche.

@@ -647,6 +647,17 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .netg small{display:block;font-size:11px;color:var(--muted)}.netg b{font:800 15px var(--fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .netsvg{width:100%;height:70px;margin-top:8px;border-radius:10px;background:var(--inset);display:block}
 .netwarn{margin-top:8px;padding:9px 11px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-size:13px}
+.mn-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:4px 2px}.mn-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mn-state{margin-left:10px;font-weight:700;font-size:13px}.mn-state.ok{color:var(--ok)}.mn-state.bad{color:var(--bad)}
+.mn-who{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mn-who button{border-radius:999px}.mn-who button.on{background:linear-gradient(135deg,var(--a),var(--b));color:var(--on,#fff);border-color:transparent}.mn-who button:disabled{opacity:.45}
+.mn-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:46vh;overflow:auto}.mn-it{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 9px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:0}
+.mn-it .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.mn-it .pr{grid-column:2/4;height:6px;border-radius:6px;background:var(--panel2);overflow:hidden}.mn-it .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-it small{color:var(--muted)}
+.mn-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mn-k>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;min-width:0}.mn-k b{font-size:19px;display:block}
+.mn-form{display:flex;flex-direction:column;gap:12px;padding:4px 2px}.mn-form label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13px}.mn-form input,.mn-form textarea{font:inherit;font-weight:400;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.mn-cmd{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);font-family:var(--fm);font-size:12px;word-break:break-all;user-select:all}
+.mn-steps{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:13px}.mn-steps .ok{color:var(--ok)}.mn-steps .bad{color:var(--bad)}.mn-steps .w{color:var(--warn)}
+#miniBtn .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-left:6px}#miniBtn.off .dot{background:var(--bad)}
+@media(max-width:900px){.mn-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-theme="neon" data-skin="club">
@@ -686,6 +697,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <button type="button" class="btn ghost" id="swapBtn" hidden title="Monitore tauschen: Studio und Ordner-Abgleich wechseln den Bildschirm">⇄<span class="lbl">Monitore tauschen</span></button>
   <button type="button" class="btn ghost" id="bgBtn" hidden title="Programm als lebendiges Hintergrundbild hinter die Desktop-Symbole legen – alles läuft weiter. Zurück: Klick in der Taskleiste oder Strg+Alt+B">🖼<span class="lbl">Hintergrund</span></button>
   <button type="button" class="btn ghost" id="dualBtn" hidden title="Zwei-Monitor-Ansicht: Ordner-Abgleich + Player auf dem anderen Bildschirm">🖥🖥<span class="lbl" id="dualLbl">2 Monitore</span></button>
+  <button type="button" class="btn ghost" id="miniBtn" hidden title="Mini-PC: Filme auf dem Linux-Rechner im Netzwerk umwandeln">🖧<span class="lbl">Mini-PC</span><i class="dot" id="mnDot"></i></button>
   <button type="button" class="btn ghost" id="helpBtn" title="Kurzanleitung">❔</button>
   <button type="button" class="btn ghost" id="themeBtn"><span class="theme-dot" aria-hidden="true"></span><span class="lbl">Design</span></button>
   <button type="button" class="btn ghost quit" id="quitBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span class="lbl">Beenden</span></button>
@@ -1047,6 +1059,33 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="qdlist" id="qdList"></div>
   <div class="qdact"><div class="row" style="gap:8px"><button class="btn sm" id="qdSort" title="Wartende Filme nach Ersparnis sortieren – die größten Platzgewinne zuerst">⇅ Größte Ersparnis zuerst</button><button class="btn sm" id="qdAdd">➕ Dateien hinzufügen</button></div>
    <div class="row" style="gap:8px"><button class="btn sm" id="qdClear">Liste leeren</button><button class="btn sm" id="qdPause">⏸ Pause</button><button class="btn sm" id="qdStop">⏹ Stopp</button><button class="btn sm pri" id="qdStart">▶ Umwandlung starten</button></div></div>
+</div></dialog>
+<dialog id="miniDlg" class="qdlg" aria-labelledby="mnTitle"><div class="dlg">
+  <div class="dlg-head"><h2 id="mnTitle">🖧 Mini-PC</h2><span id="mnState" class="mn-state"></span><span style="flex:1"></span><button type="button" class="btn sm" id="mnSet" title="Adresse, Benutzer, Ordner-Zuordnung">⚙ Verbindung</button><button type="button" class="x" id="mnClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mn-grid">
+    <div class="mn-col">
+      <div class="card"><b>Wer arbeitet mit?</b><div id="mnWho" class="mn-who"></div><small id="mnWhoInfo" style="color:var(--muted)"></small></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><b>Warteschlange Mini-PC</b><span id="mnCount" style="color:var(--muted)"></span></div><div id="mnList" class="mn-list"></div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mnTake" title="Wartende Filme der Haupt-Schlange zum Mini-PC schieben">⇆ Wartende hierher holen</button><button class="btn sm" id="mnBack">↩ Alle zurück zum Haupt-PC</button><span style="flex:1"></span><button class="btn sm" id="mnPause">⏸ Pause</button><button class="btn sm" id="mnStop">⏹ Stopp</button><button class="btn sm pri" id="mnStart">▶ Mini-PC starten</button></div></div>
+    </div>
+    <div class="mn-col">
+      <div class="card"><div class="mn-k"><div><small>Grafik</small><b id="mnG">–</b></div><div><small>Prozessor</small><b id="mnC">–</b></div><div><small>Wärme (Grafik)</small><b id="mnT">–</b></div><div><small>Netz</small><b id="mnN">–</b></div></div><small id="mnHw" style="display:block;margin-top:8px;color:var(--muted)"></small></div>
+      <div class="card"><b>Verteilung aus dem Ordner-Abgleich</b><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-ev="second">jeder 2. Film → Mini-PC</button><button class="btn sm" data-ev="manual">nur von Hand</button></div><small style="color:var(--muted);display:block;margin-top:6px">Gilt für Filme, die du aus dem Ordner-Abgleich in die Warteschlange legst. Fällt der Mini-PC aus, gehen seine Filme zurück an den Haupt-PC.</small></div>
+      <div class="card"><b>Zuletzt erledigt</b><div id="mnDone" class="mn-list" style="margin-top:6px"></div></div>
+    </div>
+  </div>
+</div></dialog>
+<dialog id="miniSet" class="qdlg" aria-labelledby="msTitle"><div class="dlg">
+  <div class="dlg-head"><h2 id="msTitle">🖧 Mini-PC verbinden</h2><button type="button" class="x" id="msClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mn-form">
+    <label>Adresse<input id="msHost" placeholder="z. B. ki-studio.local oder 192.168.x.x"></label>
+    <label>Benutzer<input id="msUser" placeholder="Benutzername auf dem Mini-PC"></label>
+    <div class="card"><b>🔑 Zugang ohne Passwort</b><small style="display:block;color:var(--muted);margin:4px 0 8px">Der Converter erzeugt einen Schlüssel. Du kopierst einmal diesen Befehl in die Eingabe auf dem Mini-PC (zum Beispiel in PuTTY), danach braucht es nie wieder etwas.</small>
+      <div class="row" style="gap:8px"><button class="btn sm" id="msKey">Schlüssel erzeugen</button><button class="btn sm" id="msCopy" hidden>📋 Befehl kopieren</button></div><code id="msCmd" class="mn-cmd" hidden></code></div>
+    <div class="card"><b>🤖 KI-Prüfung</b><div id="msSteps" class="mn-steps"><small style="color:var(--muted)">Noch nicht geprüft.</small></div><div class="row" style="margin-top:8px"><button class="btn sm pri" id="msProbe">Prüfen</button></div></div>
+    <label>Ordner-Zuordnung (Windows-Ordner = Ordner auf dem Mini-PC, eine Zeile je Ordner)<textarea id="msMap" rows="3" placeholder="\\NAS\Public = /mnt/nas/Public"></textarea></label>
+    <div class="row" style="gap:8px"><span style="flex:1"></span><button class="btn sm" id="msCancel">Abbrechen</button><button class="btn sm pri" id="msSave">Fertig, Mini-PC nutzen</button></div>
+  </div>
 </div></dialog>
 <dialog id="statDlg" class="qdlg" aria-labelledby="stTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="stTitle">📊 Statistik &amp; KI</h2><button type="button" class="x" id="stClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1971,6 +2010,64 @@ var VBASE=VBASE||'';function verMode(){const b=document.body.classList,v=$('#ver
   const m=b.contains('span')?'🖥🖥 1 Fenster über 2 Monitore':(b.contains('dual')||b.contains('m2'))?'🖥🖥 2 Fenster':'🖥 1 Monitor';
   const t=VBASE+' · '+m;if(v.textContent!==t)v.textContent=t}
 setInterval(verMode,1000);
+/* ---------- Mini-PC (Linux-Rechner im LAN, Arbeit per SSH) ---------- */
+const MN={ok:false,conf:{},info:{},err:'',st:{},done:[]};
+const mnUse=()=>!!(MN.conf&&MN.conf.on&&MN.ok);
+const mnGpuOk=()=>!!(MN.info&&MN.info.vaapi&&MN.info.render);
+const mnMode=()=>(MN.conf.setup&&MN.conf.setup.mode)||(mnGpuOk()?'gpu':'cpu');
+function mnWorker(){if(mnMode()!=='gpu'||!mnGpuOk())return null;return {slot:'mini',kind:'gpu',dev:MN.conf.dev||MN.info.render,enc:{h264:'h264_vaapi',h265:'hevc_vaapi'},hevc:true}}
+function mnApply(m){if(!m)return;MN.ok=!!m.ok;MN.conf=m.conf||MN.conf;MN.info=m.info||MN.info;MN.err=m.err||m.error||'';mnBtn()}
+function mnBtn(){const b=$('#miniBtn');if(!b)return;const has=!!(MN.conf&&MN.conf.host);b.hidden=!has;b.classList.toggle('off',!MN.ok);$('#mnDot').title=MN.ok?'verbunden':'nicht verbunden'}
+async function mnProbe(){try{const r=await api('/api/mini',{action:'probe'});MN.ok=r.ok;MN.info=r.info||{};MN.err=r.error||''}catch(e){MN.ok=false;MN.err=e.message}mnBtn();return MN.ok}
+function mnOpen(){const d=$('#miniDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}try{dFlash();dStreak(dDir(),'in',d.querySelector('.dlg'))}catch(e){}}
+  mnDraw();if(!MN.ok&&MN.conf.host)mnProbe().then(mnDraw);mnPoll()}
+let MNT=null;
+function mnPoll(){clearTimeout(MNT);const d=$('#miniDlg');if(!d.open)return;
+  (MN.ok?api('/api/mini',{action:'stats'}).then(r=>{MN.st=r.stats||{}}).catch(()=>{}):Promise.resolve()).then(()=>{mnDraw();MNT=setTimeout(mnPoll,3000)})}
+function mnQ(){return Q.filter(q=>q.mini)}
+function mnDraw(){const d=$('#miniDlg');if(!d.open)return;
+  const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
+  const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
+  $('#mnWho').innerHTML=`<button class="btn sm ${mode==='gpu'?'on':''}" data-mw="gpu" ${gpu?'':'disabled'} title="${gpu?'Grafikkarte des Mini-PCs (VAAPI)':'Keine nutzbare Grafikkarte gefunden'}">🎮 ${esc(i.gpu?i.gpu.replace(/\(TM\)|\(R\)/g,'').slice(0,34):'Grafikkarte')}</button><button class="btn sm ${mode==='cpu'?'on':''}" data-mw="cpu" ${i.x265?'':'disabled'}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}</button>`;
+  $('#mnWhoInfo').textContent=MN.ok?'Es gibt nur, was auf dem Mini-PC wirklich da ist. Eine Datei nach der anderen.':'';
+  $$('#mnWho [data-mw]').forEach(b=>b.onclick=async()=>{const c=MN.conf.setup||{};c.mode=b.dataset.mw;MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c});mnDraw()});
+  const st=MN.st||{};$('#mnG').textContent=st.gbusy!=null?st.gbusy+' %':'–';$('#mnC').textContent=st.cpu!=null?Math.min(100,st.cpu)+' %':'–';$('#mnT').textContent=st.gtemp!=null?st.gtemp+' °C':'–';$('#mnN').textContent=st.net!=null?st.net+' MB/s':'–';
+  $('#mnHw').textContent=MN.ok?`${i.os||''} · ${i.cores||'?'} Kerne · ${i.mem||'?'} GB RAM · Antwort ${i.ms||'?'} ms`:'';
+  const L=mnQ(),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
+  $('#mnCount').textContent=L.length?L.length+' Film(e)':'';
+  $('#mnList').innerHTML=L.length?L.map(q=>`<div class="mn-it"><span>${ico[q.state]||'▫️'}</span><span class="nm" title="${esc(q.path||q.name)}">${esc(q.name)}</span><small>${q.state==='run'?Math.floor((q.prog||0)*100)+' %':q.state==='done'?'fertig':q.state==='err'?'Fehler':'wartet'}</small>${q.state==='run'||q.state==='done'?`<div class="pr"><i style="width:${(q.prog||0)*100}%"></i></div>`:''}</div>`).join(''):'<small style="color:var(--muted)">Noch nichts auf dem Mini-PC. Im Ordner-Abgleich Filme umwandeln – jeder zweite landet hier.</small>';
+  const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').innerHTML=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
+  $$('[data-ev]').forEach(b=>b.classList.toggle('on',(MN.conf.every||'second')===b.dataset.ev));
+  const run=L.some(q=>['run','queued'].includes(q.state));$('#mnStart').disabled=!MN.ok||!L.some(q=>q.state==='wait'||q.state==='stop'||q.state==='err')||RUN.on&&false;$('#mnStop').disabled=!run;$('#mnPause').disabled=!run;$('#mnBack').disabled=!L.some(q=>q.state==='wait');$('#mnTake').disabled=!MN.ok}
+$$('[data-ev]').forEach(b=>b.onclick=async()=>{MN.conf.every=b.dataset.ev;await api('/api/mini',{action:'save',every:b.dataset.ev});mnDraw()});
+$('#miniBtn').onclick=mnOpen;$('#mnClose').onclick=()=>$('#miniDlg').close();$('#miniDlg').addEventListener('close',()=>clearTimeout(MNT));
+$('#mnTake').onclick=()=>{let n=0;Q.forEach(q=>{if(q.state==='wait'&&!q.off&&!q.mini){q.mini=true;n++}});renderQ();mnDraw();toast(n?`${n} Film(e) zum Mini-PC geschoben.`:'Keine wartenden Filme.')};
+$('#mnBack').onclick=()=>{Q.forEach(q=>{if(q.state==='wait')q.mini=false});renderQ();mnDraw()};
+$('#mnStart').onclick=()=>{const ids=new Set(mnQ().filter(q=>['wait','stop','err'].includes(q.state)).map(q=>{if(q.state!=='wait')q.state='wait';return q.id}));if(ids.size)goConvert(ids.size,ids);setTimeout(mnDraw,600)};
+$('#mnPause').onclick=async()=>{MN.paused=!MN.paused;await api('/api/pause',{on:MN.paused,slot:'mini'});$('#mnPause').textContent=MN.paused?'▶ Weiter':'⏸ Pause'};
+$('#mnStop').onclick=async()=>{const ids=mnQ().filter(q=>q.jid&&['run','queued'].includes(q.state)).map(q=>q.jid);if(ids.length)await api('/api/cancel',{ids});};
+/* Verbinden-Fenster mit KI-Prüfung */
+async function msOpen(){const c=MN.conf||{};$('#msHost').value=c.host||'';$('#msUser').value=c.user||'';$('#msMap').value=(c.map||[]).map(m=>m.join(' = ')).join('\n');
+  $('#msCmd').hidden=$('#msCopy').hidden=true;const d=$('#miniSet');try{d.showModal()}catch(e){d.setAttribute('open','')}}
+const msSave=async(on)=>{const map=$('#msMap').value.split('\n').map(l=>l.split('=').map(x=>x.trim())).filter(a=>a.length===2&&a[0]&&a[1]);
+  const r=await api('/api/mini',{action:'save',host:$('#msHost').value.trim(),user:$('#msUser').value.trim(),map,on});MN.conf=r.conf;mnBtn()};
+$('#msKey').onclick=async()=>{await msSave(MN.conf.on);const r=await api('/api/mini',{action:'key'});
+  const cmd=`mkdir -p ~/.ssh && echo "${r.pub}" >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`;$('#msCmd').textContent=cmd;$('#msCmd').hidden=false;$('#msCopy').hidden=false;$('#msCopy').onclick=()=>{try{navigator.clipboard.writeText(cmd);toast('Befehl kopiert.')}catch(e){}}};
+$('#msProbe').onclick=async()=>{await msSave(true);const S=$('#msSteps');S.innerHTML='<small>🤖 Prüfe …</small>';const ok=await mnProbe(),i=MN.info||{},R=[];
+  if(!ok){S.innerHTML=`<div class="bad">✕ Keine Verbindung: ${esc(MN.err)}</div><small style="color:var(--muted)">Prüfe Adresse und Benutzer und führe den Schlüssel-Befehl oben auf dem Mini-PC aus.</small>`;return}
+  const gpu=mnGpuOk();R.push(['ok',`Verbindung steht (${i.ms} ms)`],['ok',`${i.cores} Kerne · ${i.mem} GB RAM · ${esc(i.os)}`]);
+  R.push(i.ffmpeg?['ok','FFmpeg ist installiert']:['bad','FFmpeg fehlt – auf dem Mini-PC eingeben: sudo apt install ffmpeg']);
+  R.push(gpu?['ok','Grafikkarte nutzbar (VAAPI): '+esc(i.gpu)]:['w','Grafikkarte nicht nutzbar – der Prozessor übernimmt'+(i.render?'':' (kein /dev/dri gefunden)')+'. Für AMD: sudo apt install mesa-va-drivers vainfo']);
+  R.push(i.x265?['ok','H.265-Prozessor-Umwandlung vorhanden']:['bad','x265 fehlt in FFmpeg']);
+  if(i.mapguess&&i.mapguess.length){R.push(['ok','NAS-Ordner gefunden: '+esc(i.mapguess.map(m=>m[1]).join(', '))]);if(!$('#msMap').value.trim())$('#msMap').value=i.mapguess.map(m=>m.join(' = ')).join('\n')}
+  else R.push(['w','Kein eingebundener NAS-Ordner erkannt – trage unten die Zuordnung von Hand ein.']);
+  R.push(['ok',`Empfehlung: ${gpu?'Grafikkarte':'Prozessor'} nutzen, jeder zweite Film vom Haupt-PC geht an den Mini-PC.`]);
+  S.innerHTML=R.map(r=>`<div class="${r[0]}">${r[0]==='ok'?'✓':r[0]==='bad'?'✕':'!'} ${r[1]}</div>`).join('');
+  const c=MN.conf.setup||{};c.mode=gpu?'gpu':'cpu';MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c,every:'second'});MN.conf.every='second'};
+$('#msSave').onclick=async()=>{await msSave(true);if(!MN.ok)await mnProbe();$('#miniSet').close();mnBtn();if(MN.ok)mnOpen()};
+$('#msCancel').onclick=$('#msClose').onclick=()=>$('#miniSet').close();
+$('#mnSet').onclick=msOpen;
+
 function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${cls}">${msg}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
 const cv=$('#chart'),cx=cv.getContext('2d');
 function cssv(n){return getComputedStyle(document.body).getPropertyValue(n).trim()}
@@ -2315,6 +2412,7 @@ function procEntries(list,autoGo){
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
       const ids=new Set(fs.map(e=>(Q.find(q=>q.fid===e.id)||{}).id).filter(Boolean));Q.forEach(q=>{if(ids.has(q.id))q.off=false});
+      if(mnUse()&&(MN.conf.every||'second')!=='manual'&&cpMode()){let k=0;Q.forEach(q=>{if(ids.has(q.id)){q.mini=(k++%2)===1}});renderQ();try{mnDraw()}catch(e){}}
       if(autoGo)return goConvert(fs.length,ids);
       toast(`${fs.length} Datei(en) in die Konverter-Warteschlange gelegt.`,'▶ Jetzt umwandeln',()=>goConvert(fs.length,ids))});return}
   let n=0;
@@ -2332,15 +2430,12 @@ const BG=new Map();let BGCUR=null;
 function bgSet(k,v){if(v)BG.set(k,v);else BG.delete(k);bgDraw()}
 function bgDraw(){
   let e=null,k=null;for(const [a,b] of BG){k=a;e=b}
-  if(typeof RUN!=='undefined'&&RUN.on&&!$('#progDlg').open){const all=parseFloat($('#pAllT').textContent)||0,q=Q.find(x=>x.state==='run');
-    const done=Q.filter(x=>x.state==='done').length,tot=Q.filter(x=>['done','run','queued'].includes(x.state)).length;
-    k='run';e={txt:`${RUN.pause?'⏸ Pause':'🎞️ Umwandlung'} · Datei ${Math.min(done+1,tot)}/${tot}${q?' · '+q.name:''} · Rest ${$('#mEta').textContent}`,pct:all,show:pgShow,keep:true}}
   BGCUR=e&&{k,...e};$('#bgBar').hidden=!e;document.body.classList.toggle('bgon',!!e);if(!e)return;
   $('#bgTxt').textContent=e.txt;$('#bgTxt').title=e.txt;$('#bgPct').textContent=e.pct==null?'':Math.floor(e.pct)+' %';
   $('#bgBar .bgt').hidden=e.pct==null;$('#bgFill').style.width=(e.pct||0)+'%';
   $('#bgShowBtn').hidden=!e.show;$('#bgX').hidden=!!e.keep;$('#bgX').title=e.stop?'Abbrechen':'Ausblenden'}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#bgShowBtn,#bgX');if(!b||!BGCUR)return;
-  const c=BGCUR;if(b.id==='bgShowBtn'){if(!c.stop&&c.k!=='run')bgSet(c.k,null);c.show&&c.show()}else{if(c.stop)api('/api/task-cancel',{id:c.stop}).catch(()=>{});bgSet(c.k,null)}});
+  const c=BGCUR;if(b.id==='bgShowBtn'){if(!c.stop)bgSet(c.k,null);c.show&&c.show()}else{if(c.stop)api('/api/task-cancel',{id:c.stop}).catch(()=>{});bgSet(c.k,null)}});
 setInterval(()=>{try{bgDraw()}catch(e){}},700);
 /* ---------- Format-Scan: eigener Vergleich alt/neu (eigene Markierung, getrennt vom Ordner-Abgleich) ---------- */
 const FMT=new Map(),FSEL=new Set();let FRUN=false,FTAB='all',FLIM=200,FSHOWN=false;
@@ -2736,8 +2831,8 @@ $$('#abPos button').forEach(b=>b.onclick=()=>{const q=Q.find(x=>x.id==$('#abFile
 /* ================= Prozessor + Grafikkarten: parallel umwandeln ================= */
 let PARSEL=null;
 const WK=()=>INFO&&INFO.workers?INFO.workers.filter(w=>w.ok):[];
-const wName=slot=>{const w=(INFO&&INFO.workers||[]).find(x=>x.slot===slot);if(!w)return slot;return w.kind==='cpu'?'Prozessor':w.name.replace(/\(TM\)|\(R\)|Graphics/gi,'').replace(/\s+/g,' ').trim()};
-const wIcon=slot=>slot==='cpu'?'🖥':'🎮';
+const wName=slot=>{if(slot==='mini')return 'Mini-PC';const w=(INFO&&INFO.workers||[]).find(x=>x.slot===slot);if(!w)return slot;return w.kind==='cpu'?'Prozessor':w.name.replace(/\(TM\)|\(R\)|Graphics/gi,'').replace(/\s+/g,' ').trim()};
+const wIcon=slot=>slot==='mini'?'🖧':slot==='cpu'?'🖥':'🎮';
 /* Auswahl „Wer arbeitet mit?“ merken (nur im Manuell-Modus wirksam) */
 function parLoad(ok){try{const v=JSON.parse(KV.get('bvc-par')||'null');if(Array.isArray(v)){const f=v.filter(x=>ok.includes(x));if(f.length)return new Set(f)}}catch(e){}return new Set(ok)}
 function parSlots(){
@@ -2872,12 +2967,14 @@ function cpVideo(q,c,m,w){
   const rate=['-b:v',v+'k','-maxrate',Math.round(v*1.6)+'k'],buf=['-bufsize',v*3+'k'];
   if(k==='amf')V.push('-quality','quality',...(v?['-rc','vbr_peak',...rate]:['-rc','cqp','-qp_i','18','-qp_p','20']));
   else if(k==='nvenc')V.push('-preset','p6','-tune','hq',...(v?['-rc','vbr',...rate,...buf]:['-rc','vbr','-cq','19','-b:v','0']));
+  else if(k==='vaapi')V.push(...(v?['-rc_mode','VBR',...rate]:['-qp','20']));
   else if(k==='qsv')V.push('-preset','slow',...(v?[...rate,...buf]:['-global_quality','19']));
   else V.push('-preset','medium',...(v?[...rate,...buf]:['-crf','18']));
-  V.push('-profile:v',fam==='h264'?'high':'main','-pix_fmt',k==='sw'?'yuv420p':'nv12');
+  V.push('-profile:v',fam==='h264'?'high':'main',...(k==='vaapi'?[]:['-pix_fmt',k==='sw'?'yuv420p':'nv12']));
   const vf=[];
   if(cpBig(q)){const [ow,oh]=cpDim(q);vf.push(`scale=${ow}:${oh}:flags=lanczos`)}
   if(q.hdr)vf.push('zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p');
+  if(k==='vaapi'){vf.push('format=nv12','hwupload')}
   if(vf.length)V.push('-vf',vf.join(','));
   if(q.hdr)V.push('-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709');
   return V;
@@ -2924,7 +3021,8 @@ function cpJob(q,c,m,w){
   if(!mp4)M.push('-map','0:t?');
   const V=cpVideo(q,c,m,w),outname=cpName(q,m),mb=cpEst(q,c,m);
   if(mp4&&!c.video&&String(q.vcodec).toLowerCase()==='hevc')V.push('-tag:v','hvc1');
-  const passes=[['-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI',...(mp4?['-movflags','+faststart']:[]),'{OUT}']];
+  const hw=w&&w.slot==='mini'&&c.video?['-vaapi_device',w.dev]:[];
+  const passes=[[...hw,'-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI',...(mp4?['-movflags','+faststart']:[]),'{OUT}']];
   const [outW,outH]=c.video?cpDim(q):[q.w,q.h];
   return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:mb,score:c.video?95:100,
     encTime:c.video?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname,vargs:c.video?V:[]},snd:true,compat:c.video?'video':'ton'};
@@ -2933,6 +3031,7 @@ const cpGpus=m=>((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&encKi
 /* Format-Umwandlung: kein eigenes Fenster – die Liste zeigt vorher, was passiert */
 async function compatStart(todo){
   const m=cpMode(),dir=settings().out.dir,items=[];
+  if(!mnUse())todo.forEach(q=>{q.mini=false});
   todo.forEach(q=>{q.cpSkip='';q.swap=false;const c=cpCheck(q,m);
     if(c.need&&!c.skip)return items.push({q,c});
     q.state='skip';q.run=null;q.cpSkip=c.skip||'passt schon – bleibt wie sie ist'});
@@ -2947,7 +3046,9 @@ async function compatStart(todo){
   if(!run.length){renderQ();update();return toast(`Nichts umzuwandeln – ${skipped} Film(e) passen schon oder sind schon umgewandelt.`)}
   let slots=parSlots().filter(s=>s==='cpu'||cpGpus(m).some(g=>g.slot===s));if(!slots.length)slots=['cpu'];
   const load={};slots.forEach(s=>load[s]=0);
+  const useMini=mnUse();
   const plan=run.map(({q,c})=>{q.state='wait';let slot='cpu',w=null;
+    if(q.mini&&useMini){const mw=mnWorker(),a=cpJob(q,c,m,mw);return {q,slot:'mini',a}}
     if(c.video){const fit=slots.filter(s=>s==='cpu'||cpFam(q,m)==='h264'||cpGpus(m).find(g=>g.slot===s).hevc);
       slot=(fit.length?fit:['cpu']).reduce((a,b)=>(load[b]||0)<(load[a]||0)?b:a);w=slot==='cpu'?null:cpGpus(m).find(g=>g.slot===slot)}
     const a=cpJob(q,c,m,w);load[slot]=(load[slot]||0)+a.encTime;return {q,slot,a}});
@@ -2986,6 +3087,7 @@ async function realStart0(opts){
     const sl=sndSlot(parSlots()),plan=todo.map(q=>({q,slot:sl,a:sndJob(q,c)}));
     return realRun({plan,slots:[sl],single:0,par:0},s,`🎙️ Nur Ton überarbeiten (${sndTxt(c)}) · ${todo.length} Datei(en)`);
   }
+  if(todo.some(q=>q.mini)){log('warn','Der Mini-PC arbeitet nur in der Format-Umwandlung – diese Filme bleiben beim Haupt-PC.');todo.forEach(q=>{q.mini=false})}
   await askSwap(todo);
   todo.forEach(q=>{q.sndOnly=false;q.skipped=false;if(q.state==='skip'&&q.lowQ!=null){q.lowQ=null;q.run=null;q.state='wait'}});
   todo=await askSame(todo,s);if(!todo.length){log('ok','Nichts zu tun – alle Dateien übersprungen.');return}
@@ -3266,15 +3368,21 @@ $('#detDlg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='Ar
 setInterval(()=>{try{detRefresh();if($('#queueDlg').open)qdRender()}catch(e){}},1500);
 
 /* ---------- Warteschlangen-Fenster (Knopf oben in der Kopfzeile) ---------- */
+/* Die laufende Umwandlung steht oben bei der Warteschlange (keine Leiste unten mehr) */
+function qRunInfo(){const done=Q.filter(x=>x.state==='done').length,tot=Q.filter(x=>['done','run','queued'].includes(x.state)).length;
+  return `${RUN.pause?'⏸ Pause':'🎞️ Umwandlung'} · Datei ${Math.min(done+1,tot)}/${tot} · ${Math.max(0,Math.floor(parseFloat($('#pAllT').textContent)||0))} % · Rest ${$('#mEta').textContent}`}
 function qBadge(){const b=$('#qBadge');if(!b)return;const run=Q.some(x=>x.state==='run');b.hidden=!Q.length;
-  b.textContent=run?Math.floor(parseFloat($('#pAllT').textContent)||0)+' %':Q.length;b.classList.toggle('run',run)}
+  b.textContent=run?Math.max(0,Math.floor(parseFloat($('#pAllT').textContent)||0))+' %':Q.length;b.classList.toggle('run',run);
+  const t=RUN.on?qRunInfo():'Warteschlange öffnen';if($('#queueBtn').title!==t)$('#queueBtn').title=t}
 setInterval(()=>{try{qBadge()}catch(e){}},1000);
 let QDSIG='';
 function qdRender(){const d=$('#queueDlg');if(!d||!d.open)return;
-  const sig=Q.map(q=>[q.id,q.state,Math.floor((q.prog||0)*100),q.a&&q.a.score,q.slot].join(':')).join('|')+RUN.on+RUN.pause;if(sig===QDSIG)return;QDSIG=sig;
+  const sig=Q.map(q=>[q.id,q.state,Math.floor((q.prog||0)*100),q.a&&q.a.score,q.slot].join(':')).join('|')+RUN.on+RUN.pause+(RUN.on?qRunInfo():'');if(sig===QDSIG)return;QDSIG=sig;
   const tot=Q.reduce((s,q)=>s+q.size,0)/1048576,est=Q.reduce((s,q)=>s+(q.a?q.a.est:0),0),done=Q.filter(q=>q.state==='done').length;
   const left=Q.filter(q=>['wait','queued','run'].includes(q.state)).reduce((s,q)=>s+((q.a&&q.a.encTime)||0)*(1-(q.prog||0)),0);
   $('#qdSum').innerHTML=Q.length?`<span><b>${Q.length}</b> Dateien · ${done} fertig</span><span>${fmtMB(tot)} → <b>~${fmtMB(est)}</b></span><span>spart ca. <b style="color:var(--ok)">${fmtMB(Math.max(0,tot-est))}</b></span><span>Dauer geschätzt <b>${fmtT(left)}</b></span>`:'<span>Noch keine Dateien in der Warteschlange.</span>';
+  if(RUN.on){$('#qdSum').insertAdjacentHTML('afterbegin',`<span style="flex-basis:100%"><b>${esc(qRunInfo())}</b> · <a href="#" id="qdProg">Fortschritt anzeigen</a></span>`);
+    $('#qdProg').onclick=ev=>{ev.preventDefault();$('#queueDlg').close();pgShow()}}
   const ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬'};
   $('#qdList').innerHTML=Q.map((q,i)=>{const a=q.a||{};const [lb,c]=label(a.score||0);const mv=q.state==='wait'&&!RUN.on;
     return `<div class="qdr ${q.state}"><span class="st">${ico[q.state]||'▫️'}</span><div class="nm" title="${esc(q.path||q.name)}">${esc(q.name)}</div><span class="sc" style="color:${c}">${a.score||'–'} · ${lb}</span>
@@ -3514,6 +3622,7 @@ $('#bClear').addEventListener('click',()=>{if(REAL&&INFO)setTimeout(saveSession,
 async function realInit(){
   document.body.classList.add('real');
   try{INFO=await api('/api/info')}catch(err){RESTORING=false;toast('Programm-Kern nicht erreichbar: '+err.message);return}
+  mnApply(INFO.mini);if(MN.conf.on&&MN.conf.host)setTimeout(()=>mnProbe().then(()=>{try{mnDraw()}catch(e){}}),3000);
   GRP_DB=new Set((INFO.groups||[]).map(x=>x.toLowerCase()));
   VBASE='Version '+INFO.version+(INFO.gpus&&INFO.gpus.length?' · '+INFO.gpus.map(g=>g.name.replace(/\(TM\)|\(R\)|Graphics/gi,'').replace(/\s+/g,' ').trim()).join(' + '):'');
   if(!INFO.ffmpeg)toast('FFmpeg fehlt – bitte das Programm neu installieren.');
