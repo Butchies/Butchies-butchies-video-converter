@@ -1114,6 +1114,7 @@ echo "x265=$(ffmpeg -hide_banner -encoders 2>/dev/null | grep -c libx265)"
 echo "render=$(ls /dev/dri/renderD* 2>/dev/null | head -1)"
 echo "gpu=$(lspci 2>/dev/null | grep -iE 'vga|display|3d' | head -1 | sed 's/^[^:]*: //')"
 echo "os=$(. /etc/os-release 2>/dev/null; echo $PRETTY_NAME)"
+echo "host=$(hostname)"
 mount 2>/dev/null | grep -E ' type (cifs|nfs)' | sed 's/^/mnt=/'
 findmnt -rno TARGET,FSTYPE,SOURCE 2>/dev/null | grep -vE '^/(proc|sys|dev|run|boot|snap)|^/ |tmpfs|overlay' | sed 's/^/fm=/'
 for d in /mnt/* /media/* /media/*/* /srv/* /data/* /mnt/*/*; do [ -d "$d" ] && echo "dir=$d"; done 2>/dev/null
@@ -1169,7 +1170,7 @@ def mini_probe():
     d = parse_kv(txt)
     info = {'cores': int(fnum(d.get('cores'))), 'mem': int(fnum(d.get('mem'))), 'ffmpeg': bool(d.get('ffmpeg')),
             'vaapi': int(fnum(d.get('vaapi'))) > 0, 'x265': int(fnum(d.get('x265'))) > 0, 'render': d.get('render') or '',
-            'gpu': d.get('gpu') or '', 'os': d.get('os') or '', 'mounts': d['mounts'], 'ms': int((time.time() - t0) * 1000),
+            'gpu': d.get('gpu') or '', 'os': d.get('os') or '', 'name': d.get('host') or '', 'mounts': d['mounts'], 'ms': int((time.time() - t0) * 1000),
             'mapguess': mini_map_guess(d['mounts']), 'fm': d['fm'][:30], 'dirs': d['dirs'][:80]}
     MINI.update(ok=True, info=info, err='', at=time.time())
     try:
