@@ -2150,11 +2150,12 @@ function mnRow(q){const o={id:q.id,name:q.name,state:q.state,prog:q.prog||0,path
   return o}
 function mnRowHtml(r){const st={run:'läuft '+Math.floor((r.prog||0)*100)+' %',queued:'wartet',wait:'wartet',done:'✓ fertig',err:'<span class="bad">✕ Fehler</span>',stop:'abgebrochen',skip:'übersprungen'}[r.state]||'';
   return `<div class="qi ${r.state}" style="cursor:default" title="${esc(r.path||r.name)}"><div class="nm">${esc(r.name)}</div><div class="sc"><span style="color:${r.col||'inherit'}">${r.sc||''}</span></div><div class="meta">${r.line||''}</div><div class="meta" style="text-align:right">${r.w?`<span class="samec">${r.w==='gpu'?'🎮 Grafikkarte':'🖥 Prozessor'}</span> `:''}${r.sav>0?`<span style="color:var(--ok);font-weight:700">−${r.sav} %</span> · `:''}${st}${r.eta&&r.state!=='done'?` · ⏱ ${r.state==='run'?'noch ':'ca. '}${r.eta>=3600?Math.floor(r.eta/3600)+' Std '+Math.round(r.eta%3600/60)+' Min':Math.max(1,Math.round(r.eta/60))+' Min'}`:''}</div><div class="bar"><i style="width:${(r.prog||0)*100}%"></i></div></div>`}
+if(!('html' in Element.prototype))Object.defineProperty(Element.prototype,'html',{configurable:true,set(v){if(this._h!==v){this._h=v;this.innerHTML=v}}});
 function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
   const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
   const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
   {const sel=mnSel();
-   $('#mnWho2').innerHTML=`<label><input type="checkbox" data-mu="cpu" ${sel.cpu?'checked':''}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}<small>x264 / x265 – beste Qualität</small></label><label class="${gpu?'':'off'}"><input type="checkbox" data-mu="gpu" ${gpu&&sel.gpu?'checked':''} ${gpu?'':'disabled'}>🎮 ${esc(mnGpuName(i.gpu))}<small>${gpu?'Grafikkarte · VAAPI':'nicht nutzbar'}</small></label>`;
+   $('#mnWho2').html=`<label><input type="checkbox" data-mu="cpu" ${sel.cpu?'checked':''}>🖥 Prozessor${i.cores?' ('+i.cores+' Kerne)':''}<small>x264 / x265 – beste Qualität</small></label><label class="${gpu?'':'off'}"><input type="checkbox" data-mu="gpu" ${gpu&&sel.gpu?'checked':''} ${gpu?'':'disabled'}>🎮 ${esc(mnGpuName(i.gpu))}<small>${gpu?'Grafikkarte · VAAPI':'nicht nutzbar'}</small></label>`;
    const ds=$('#mnDist');ds.value=sel.dist;ds.disabled=!(sel.cpu&&sel.gpu);
    $('#mnWhoInfo2').textContent=MN.ok?(sel.cpu&&sel.gpu?(mode==='auto'?'🤖 Die KI wählt pro Film: normale Filme mit der Grafikkarte (schnell), Filme mit wenig Bitrate mit dem Prozessor (genauer), „nur Ton“ immer mit dem Prozessor. ':''):'Nur das, was angehakt ist, arbeitet. ')+'Es gibt nur, was auf dem Mini-PC wirklich da ist. Eine Datei nach der anderen.':'';
    const sv=async f=>{const c=MN.conf.setup||{};c.use=c.use||{cpu:sel.cpu,gpu:sel.gpu};f(c);if(!c.use.cpu&&!c.use.gpu)c.use.cpu=true;c.mode=c.use.cpu&&c.use.gpu?(c.dist==='fast'?'gpu':c.dist==='quality'?'cpu':'auto'):c.use.gpu?'gpu':'cpu';MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c});mnDraw()};
@@ -2163,20 +2164,20 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
   $('#mnHw').textContent=MN.ok?`${i.cores||'?'} Kerne · ${i.mem||'?'} GB RAM`:'';
   const L=(M2?[...Q.filter(q=>q.mini).map(mnRow),...(MN.remote||[])]:mnQ().map(mnRow)),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
   $('#mnCount').textContent=L.length?L.length+' Film(e)':'';
-  $('#mnList').innerHTML=L.map(mnRowHtml).join('');
-  const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').innerHTML=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
+  $('#mnList').html=L.map(mnRowHtml).join('');
+  const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').html=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
   /* Netzwerk + NAS */
   {const rx=st.net,tx=st.up;if(MN.ok&&MN.st&&MN.nlast!==MN.st){MN.nlast=MN.st;MN.nh=MN.nh||[];MN.nh.push([rx||0,tx||0]);if(MN.nh.length>60)MN.nh.shift();MN.totRx=(MN.totRx||0)+(rx||0)*3;MN.totTx=(MN.totTx||0)+(tx||0)*3;MN.pk=Math.max(MN.pk||0,rx||0,tx||0)}
     const H=MN.nh||[],mx=Math.max(1,...H.map(v=>Math.max(v[0],v[1]))),pl=k=>H.map((v,x)=>`${(x/59)*300},${68-v[k]/mx*64}`).join(' ');
-    $('#mnNet').innerHTML=`<polyline points="${pl(0)}" stroke="#38bdf8"/><polyline points="${pl(1)}" stroke="#ec4899"/>`;
+    $('#mnNet').html=`<polyline points="${pl(0)}" stroke="#38bdf8"/><polyline points="${pl(1)}" stroke="#ec4899"/>`;
     $('#mnRx').textContent=rx!=null?rx+' MB/s':'–';$('#mnTx').textContent=tx!=null?tx+' MB/s':'–';$('#mnPk').textContent=MN.pk?(Math.round(MN.pk*10)/10)+' MB/s':'–';
     $('#mnTot').textContent=(MN.totRx||MN.totTx)?fmtMB(((MN.totRx||0)+(MN.totTx||0)))+' (↓'+fmtMB(MN.totRx||0)+' ↑'+fmtMB(MN.totTx||0)+')':'–';
     $('#mnNetNow').textContent=rx!=null?`↓ ${rx} · ↑ ${tx==null?0:tx} MB/s`:'';
     const N=(st.nas||[]),ns=$('#mnNasState');
-    if(!MN.ok){ns.textContent='';$('#mnNas').innerHTML='<small style="color:var(--muted)">Der Mini-PC ist nicht verbunden.</small>'}
-    else if(!N.length){ns.innerHTML='<span style="color:var(--warn)">● nicht eingebunden</span>';$('#mnNas').innerHTML='<small style="color:var(--muted)">Auf dem Mini-PC ist noch kein NAS eingebunden.</small>'}
+    if(!MN.ok){ns.textContent='';$('#mnNas').html='<small style="color:var(--muted)">Der Mini-PC ist nicht verbunden.</small>'}
+    else if(!N.length){ns.innerHTML='<span style="color:var(--warn)">● nicht eingebunden</span>';$('#mnNas').html='<small style="color:var(--muted)">Auf dem Mini-PC ist noch kein NAS eingebunden.</small>'}
     else{const gb=x=>fmtMB(x/1048576);ns.innerHTML='<span style="color:var(--ok)">● erreichbar</span>';
-      $('#mnNas').innerHTML=N.map(x=>{const pc=x.size?Math.round(x.used/x.size*100):0,fr=100-pc;
+      $('#mnNas').html=N.map(x=>{const pc=x.size?Math.round(x.used/x.size*100):0,fr=100-pc;
         if(MN.ok&&MN.st&&MN.plast!==MN.st){MN.plast=MN.st;MN.ph=MN.ph||[];MN.ph.push(x.ping==null?-1:x.ping);if(MN.ph.length>300)MN.ph.shift()}
         const pv=(MN.ph||[]).filter(v=>v>=0),pavg=pv.length?Math.round(pv.reduce((a,b)=>a+b,0)/pv.length*10)/10:null,pmax=pv.length?Math.max(...pv):null,ploss=(MN.ph||[]).filter(v=>v<0).length;
         return `<div class="mon"><div class="kv" style="display:contents"><div><small>Gesamt</small><b>${fmtSz(x.size)}</b></div><div><small>Belegt</small><b>${fmtSz(x.used)}</b></div><div><small>Frei</small><b>${fmtSz(x.avail)}</b></div><div><small>Antwort</small><b>${x.ping!=null?x.ping+' ms':'–'}</b></div></div></div>
@@ -2185,12 +2186,12 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
         <div class="hint" style="margin:4px 0 0">⏱ Antwortzeit: jetzt ${x.ping!=null?x.ping+' ms':'keine Antwort'}${pavg!=null?' · Ø '+pavg+' ms · höchstens '+pmax+' ms':''} · Aussetzer: <b style="color:${ploss?'var(--warn)':'var(--ok)'}">${ploss}</b></div>`}).join('')}}
   /* Verlauf, Gerade, Heute, KI-Studio */
   if(MN.ok){MN.hist=(MN.hist||[]);if(MN.hlast!==MN.st){MN.hist.push([st.gbusy||0,Math.min(100,st.cpu||0)]);if(MN.hist.length>60)MN.hist.shift();MN.hlast=MN.st}}
-  {const H=MN.hist||[],pl=k=>H.map((v,x)=>`${(x/Math.max(59,H.length-1))*300},${68-v[k]*.66}`).join(' ');$('#mnGraph').innerHTML=`<polyline points="${pl(0)}" stroke="#ec4899"/><polyline points="${pl(1)}" stroke="#38bdf8"/>`}
+  {const H=MN.hist||[],pl=k=>H.map((v,x)=>`${(x/Math.max(59,H.length-1))*300},${68-v[k]*.66}`).join(' ');$('#mnGraph').html=`<polyline points="${pl(0)}" stroke="#ec4899"/><polyline points="${pl(1)}" stroke="#38bdf8"/>`}
   const cur=L.find(q=>q.state==='run');
-  $('#mnNow').innerHTML=cur?`${esc(cur.name)}<span class="big">${Math.floor((cur.prog||0)*100)} %</span><div class="pr"><i style="width:${(cur.prog||0)*100}%"></i></div><small style="color:var(--muted)">${esc(wName('mini'))} · ${mnMode()==='gpu'?'Grafikkarte':'Prozessor'}</small>`:'<small style="color:var(--muted)">Gerade läuft nichts.</small>';
+  $('#mnNow').html=cur?`${esc(cur.name)}<span class="big">${Math.floor((cur.prog||0)*100)} %</span><div class="pr"><i style="width:${(cur.prog||0)*100}%"></i></div><small style="color:var(--muted)">${esc(wName('mini'))} · ${mnMode()==='gpu'?'Grafikkarte':'Prozessor'}</small>`:'<small style="color:var(--muted)">Gerade läuft nichts.</small>';
   const dn2=L.filter(q=>q.state==='done'),sv=dn2.reduce((a,q)=>a+Math.max(0,(q.size||0)-(q.outSize||q.size||0)),0);
   $('#mnTF').textContent=dn2.length;$('#mnTS').textContent=sv?fmtMB(sv/1048576):'–';$('#mnTT').textContent=MN.t0?fmtT((Date.now()-MN.t0)/1000):'–';
-  const busy=(st.gbusy||0)>=25&&!cur;$('#mnStudio').innerHTML=MN.ok?`KI-Studio dort: <b style="color:${busy?'var(--warn)':'var(--ok)'}">${busy?'belegt':'frei'}</b> <small style="color:var(--muted)">· Läuft dort eine KI-Aufgabe, steht hier „belegt“.</small>`:'';
+  const busy=(st.gbusy||0)>=25&&!cur;$('#mnStudio').html=MN.ok?`KI-Studio dort: <b style="color:${busy?'var(--warn)':'var(--ok)'}">${busy?'belegt':'frei'}</b> <small style="color:var(--muted)">· Läuft dort eine KI-Aufgabe, steht hier „belegt“.</small>`:'';
   {const nm=(MN.info&&MN.info.name)||MN.conf.host||'';$('#mnName').textContent=nm;$('#mnDev').textContent=MN.ok?nm+' · '+(i.os||''):'nicht verbunden';
    const cm0=cpMode();$('#mnFmt').textContent='von Monitor 1: '+(cm0==='h265'?'Echo Show (8 Bit + AAC Stereo)':cm0==='h264'?'Alle Geräte (H.264 · 8 Bit + AAC)':'wie gewohnt');
    const mp=MN.conf.map;$('#mnMapSum').textContent=((mp&&(Array.isArray(mp)?mp.length:Object.keys(mp).length))||0)+' Zuordnung(en) Windows → Mini-PC';

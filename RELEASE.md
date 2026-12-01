@@ -1,3 +1,6 @@
+**Neu in 2.11.17**
+- Mini-PC-Fenster zeichnet nur noch neu, was sich wirklich ändert – kein ständiges Flackern/Aktualisieren mehr.
+
 **Neu in 2.11.16**
 - **Alles automatisch, ein Klick:** Die Knöpfe „Wartende hierher holen“ und „Alle zurück zum Haupt-PC“ sind weg. Die KI-Aufsicht verteilt alle wartenden Filme von selbst (jeder 2. auf den anderen PC), holt sie zurück, wenn der Mini-PC ausfällt, und gleicht aus. Du musst nur noch die Umwandlung starten.
 
