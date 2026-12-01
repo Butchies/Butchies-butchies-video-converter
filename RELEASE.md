@@ -1,3 +1,6 @@
+**Neu in 2.11.11**
+- **Nichts mehr automatisch auf den Mini-PC:** Eingelesene Filme werden nicht mehr von selbst dem Mini-PC zugeordnet. Sie gehen nur dorthin, wenn du es selbst auslöst („Wartende hierher holen“ oder die Wahl „dieser PC + Mini-PC“ beim Format-Scan).
+
 **Neu in 2.11.10**
 - NAS: Beim Mauszeiger auf „Wärme CPU“ siehst du alle Messpunkte des NAS mit Namen (so erkennst du, welcher Fühler den höchsten Wert liefert).
 

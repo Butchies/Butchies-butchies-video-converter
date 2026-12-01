@@ -2150,7 +2150,7 @@ function mnRow(q){const o={id:q.id,name:q.name,state:q.state,prog:q.prog||0,path
   return o}
 function mnRowHtml(r){const st={run:'läuft '+Math.floor((r.prog||0)*100)+' %',queued:'wartet',wait:'wartet',done:'✓ fertig',err:'<span class="bad">✕ Fehler</span>',stop:'abgebrochen',skip:'übersprungen'}[r.state]||'';
   return `<div class="qi ${r.state}" style="cursor:default" title="${esc(r.path||r.name)}"><div class="nm">${esc(r.name)}</div><div class="sc"><span style="color:${r.col||'inherit'}">${r.sc||''}</span></div><div class="meta">${r.line||''}</div><div class="meta" style="text-align:right">${r.w?`<span class="samec">${r.w==='gpu'?'🎮 Grafikkarte':'🖥 Prozessor'}</span> `:''}${r.sav>0?`<span style="color:var(--ok);font-weight:700">−${r.sav} %</span> · `:''}${st}${r.eta&&r.state!=='done'?` · ⏱ ${r.state==='run'?'noch ':'ca. '}${r.eta>=3600?Math.floor(r.eta/3600)+' Std '+Math.round(r.eta%3600/60)+' Min':Math.max(1,Math.round(r.eta/60))+' Min'}`:''}</div><div class="bar"><i style="width:${(r.prog||0)*100}%"></i></div></div>`}
-function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mnFmtApply()}
+function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
   const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
   const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
   {const sel=mnSel();
