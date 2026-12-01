@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.19'
+VERSION = '2.11.20'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -448,7 +448,7 @@ def tail_check(path, dur):
     return None
 
 
-def file_entry(path):
+def file_entry(path, quick=False):
     path = Path(path)
     fid = hashlib.sha1(str(path).encode('utf-8', 'replace')).hexdigest()[:12]
     e = {'id': fid, 'path': str(path), 'name': path.name, 'size': 0}
@@ -457,7 +457,7 @@ def file_entry(path):
         if not e['size']:
             raise ValueError('Datei ist leer (0 Byte)')
         e.update(probe(path))
-        bad = tail_check(path, e['dur'])
+        bad = None if quick else tail_check(path, e['dur'])
         if bad:
             e['bad'] = bad
     except subprocess.TimeoutExpired:
@@ -503,13 +503,13 @@ def task_add(tid, paths):
     def one(f):
         if T.get('cancel'):
             return
-        e = file_entry(f)
+        e = file_entry(f, quick=True)
         with lock:
             res['files'].append(e)
             done[0] += 1
             T['pct'] = round(done[0] / max(1, len(files)) * 100)
             T['phase'] = '%d von %d · %s' % (done[0], len(files), Path(f).name)
-    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
         list(ex.map(one, files))
     if T.get('cancel'):
         raise Abort()

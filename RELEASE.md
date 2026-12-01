@@ -1,3 +1,6 @@
+**Neu in 2.11.20**
+- **Kein Prüflauf mehr bei vielen Filmen:** Der Defekt-Check (Probe-Dekodieren am Ende jeder Datei) entfällt, es wird nur noch kurz das Format gelesen – doppelt so viele gleichzeitig. Die Umwandlung startet praktisch sofort.
+
 **Neu in 2.11.19**
 - **Umwandlung startet sofort:** Bei vielen Filmen wartet das Programm nicht mehr, bis alle geprüft sind (das dauerte bei 1534 Filmen auf dem NAS ewig). Sobald der erste Film geprüft ist, geht es los; die restlichen kommen nach und nach dazu.
 
