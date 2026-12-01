@@ -1,3 +1,6 @@
+**Neu in 2.11.7**
+- Mini-PC-Fenster: **Netzwerk-Diagramm** (Lesen vom NAS blau, Schreiben ins NAS pink, Spitze, Gesamt heute) und **NAS-Karte** (erreichbar, Freigabe, Gesamt/Belegt/Frei mit Balken, Antwortzeit) – die Werte holt der Mini-PC selbst vom eingebundenen NAS.
+
 **Neu in 2.11.6**
 - **Alles automatisch:** Mini-PC (`butchies-ki`, Benutzer `butchies`) ist fest eingetragen und wird beim Start selbst verbunden. Die Ordner-Zuordnung liest die KI aus dem, was auf dem Mini-PC eingebunden ist. Name und IP des NAS werden gleich behandelt.
 - **KI verteilt immer:** Sobald der Mini-PC verbunden ist, teilt die KI jede Umwandlung selbst auf beide PCs auf – ohne Haken, egal von wo gestartet.

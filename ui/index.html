@@ -969,6 +969,8 @@ body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:blo
     </div>
     <div class="mn-col">
       <div class="card"><div class="mn-k"><div><small>Grafik</small><b id="mnG">–</b></div><div><small>Prozessor</small><b id="mnC">–</b></div><div><small>Wärme (Grafik)</small><b id="mnT">–</b></div><div><small>Netz</small><b id="mnN">–</b></div></div><svg id="mnGraph" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><small style="color:var(--muted)">Auslastung der letzten Minuten (Grafik pink, Prozessor blau)</small><small id="mnHw" style="display:block;margin-top:6px;color:var(--muted)"></small></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><b>🌐 Netzwerk Mini-PC ⇄ NAS</b><span id="mnNetNow" style="color:var(--muted)"></span></div><svg id="mnNet" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none" style="height:110px"></svg><div class="mn-k" style="grid-template-columns:repeat(4,1fr);margin-top:8px"><div><small>Lesen vom NAS</small><b id="mnRx">–</b></div><div><small>Schreiben ins NAS</small><b id="mnTx">–</b></div><div><small>Spitze</small><b id="mnPk">–</b></div><div><small>Gesamt heute</small><b id="mnTot">–</b></div></div><small style="color:var(--muted)">Blau = Lesen vom NAS · Pink = Schreiben ins NAS · letzte Minuten</small></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><b>🗄 NAS</b><span id="mnNasState" style="font-weight:700"></span></div><div id="mnNas" style="margin-top:8px"></div></div>
       <div class="card"><b>Heute</b><div class="mn-k" style="grid-template-columns:repeat(3,1fr);margin-top:8px"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div><div id="mnStudio" style="margin-top:10px"></div></div>
 
     </div>
@@ -2099,6 +2101,20 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){Q.forEach(q=>{q.mini=true});mn
   $('#mnCount').textContent=L.length?L.length+' Film(e)':'';
   $('#mnList').innerHTML=L.length?L.map(q=>`<div class="mn-it"><span>${ico[q.state]||'▫️'}</span><span class="nm" title="${esc(q.path||q.name)}">${esc(q.name)}</span><small>${q.state==='run'?Math.floor((q.prog||0)*100)+' %':q.state==='done'?'fertig':q.state==='err'?'Fehler':'wartet'}</small>${q.state==='run'||q.state==='done'?`<div class="pr"><i style="width:${(q.prog||0)*100}%"></i></div>`:''}</div>`).join(''):'<small style="color:var(--muted)">Noch nichts auf dem Mini-PC. Im Ordner-Abgleich beim Format-Scan „dieser PC + Mini-PC“ wählen.</small>';
   const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').innerHTML=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
+  /* Netzwerk + NAS */
+  {const rx=st.net,tx=st.up;if(MN.ok&&MN.st&&MN.nlast!==MN.st){MN.nlast=MN.st;MN.nh=MN.nh||[];MN.nh.push([rx||0,tx||0]);if(MN.nh.length>60)MN.nh.shift();MN.totRx=(MN.totRx||0)+(rx||0)*3;MN.totTx=(MN.totTx||0)+(tx||0)*3;MN.pk=Math.max(MN.pk||0,rx||0,tx||0)}
+    const H=MN.nh||[],mx=Math.max(1,...H.map(v=>Math.max(v[0],v[1]))),pl=k=>H.map((v,x)=>`${(x/59)*300},${68-v[k]/mx*64}`).join(' ');
+    $('#mnNet').innerHTML=`<polyline points="${pl(0)}" stroke="#38bdf8"/><polyline points="${pl(1)}" stroke="#ec4899"/>`;
+    $('#mnRx').textContent=rx!=null?rx+' MB/s':'–';$('#mnTx').textContent=tx!=null?tx+' MB/s':'–';$('#mnPk').textContent=MN.pk?(Math.round(MN.pk*10)/10)+' MB/s':'–';
+    $('#mnTot').textContent=(MN.totRx||MN.totTx)?fmtMB(((MN.totRx||0)+(MN.totTx||0)))+' (↓'+fmtMB(MN.totRx||0)+' ↑'+fmtMB(MN.totTx||0)+')':'–';
+    $('#mnNetNow').textContent=rx!=null?`↓ ${rx} · ↑ ${tx==null?0:tx} MB/s`:'';
+    const N=(st.nas||[]),ns=$('#mnNasState');
+    if(!MN.ok){ns.textContent='';$('#mnNas').innerHTML='<small style="color:var(--muted)">Der Mini-PC ist nicht verbunden.</small>'}
+    else if(!N.length){ns.innerHTML='<span style="color:var(--warn)">● nicht eingebunden</span>';$('#mnNas').innerHTML='<small style="color:var(--muted)">Auf dem Mini-PC ist noch kein NAS eingebunden.</small>'}
+    else{const gb=x=>fmtMB(x/1048576);ns.innerHTML='<span style="color:var(--ok)">● erreichbar</span>';
+      $('#mnNas').innerHTML=N.map(x=>{const pc=x.size?Math.round(x.used/x.size*100):0;return `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>${esc(x.source.replace(/^\/\//,'\\\\').replace(/\//g,'\\'))}</b><small style="color:var(--muted)">auf dem Mini-PC: ${esc(x.target)}</small></div>
+        <div class="mn-it" style="grid-template-columns:1fr;margin-top:6px"><div class="pr" style="grid-column:1"><i style="width:${pc}%;${pc>90?'background:var(--bad)':''}"></i></div></div>
+        <div class="mn-k" style="grid-template-columns:repeat(4,1fr);margin-top:6px"><div><small>Gesamt</small><b>${gb(x.size)}</b></div><div><small>Belegt</small><b>${gb(x.used)} · ${pc} %</b></div><div><small>Frei</small><b>${gb(x.avail)}</b></div><div><small>Antwortzeit</small><b>${x.ping!=null?x.ping+' ms':'–'}</b></div></div></div>`}).join('')}}
   /* Verlauf, Gerade, Heute, KI-Studio */
   if(MN.ok){MN.hist=(MN.hist||[]);if(MN.hlast!==MN.st){MN.hist.push([st.gbusy||0,Math.min(100,st.cpu||0)]);if(MN.hist.length>60)MN.hist.shift();MN.hlast=MN.st}}
   {const H=MN.hist||[],pl=k=>H.map((v,x)=>`${(x/Math.max(59,H.length-1))*300},${68-v[k]*.66}`).join(' ');$('#mnGraph').innerHTML=`<polyline points="${pl(0)}" stroke="#ec4899"/><polyline points="${pl(1)}" stroke="#38bdf8"/>`}

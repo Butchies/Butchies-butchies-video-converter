@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.6'
+VERSION = '2.11.7'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1119,23 +1119,29 @@ for h in /sys/class/hwmon/hwmon*; do if [ "$(cat $h/name 2>/dev/null)" = amdgpu 
 echo "gbusy=$(cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -1)"
 echo "cpu=$(awk -v n=$(nproc) '{print int($1*100/n)}' /proc/loadavg)"
 echo "rx=$(awk 'NR>2 && $1!~/lo:/{s+=$2} END{print s}' /proc/net/dev)"
+echo "tx=$(awk 'NR>2 && $1!~/lo:/{s+=$10} END{print s}' /proc/net/dev)"
+findmnt -rno TARGET,SOURCE -t cifs,nfs,nfs4 2>/dev/null | while read t s; do
+  echo "nas=$t|$s|$(df -B1 --output=size,used,avail "$t" 2>/dev/null | tail -1 | sed 's/^ *//' | tr -s ' ' '|')|$(h=$(echo "$s" | sed -E 's#^//([^/]+)/.*#\1#; s#^([^:]+):.*#\1#'); ping -c1 -W1 "$h" 2>/dev/null | sed -n 's/.*time=\([0-9.]*\).*/\1/p')"
+done
 '''
 
 
 def parse_kv(txt):
-    d, mnt, fm, dirs = {}, [], [], []
+    d, mnt, fm, dirs, nas = {}, [], [], [], []
     for line in txt.splitlines():
         k, _, v = line.strip().partition('=')
         if k == 'mnt':
             mnt.append(v)
         elif k == 'fm':
             fm.append(v)
+        elif k == 'nas':
+            nas.append(v)
         elif k == 'dir':
             dirs.append(v)
         elif k:
             d[k] = v.strip()
     d['mounts'] = mnt
-    d['fm'], d['dirs'] = fm, dirs
+    d['fm'], d['dirs'], d['nas'] = fm, dirs, nas
     return d
 
 
@@ -1180,10 +1186,20 @@ def mini_stats():
     def iv(k):
         return int(fnum(d.get(k))) if d.get(k) not in (None, '') else None
     st = {'gtemp': iv('gtemp'), 'gbusy': iv('gbusy'), 'cpu': iv('cpu')}
-    rx, now = int(fnum(d.get('rx'))), time.time()
+    rx, tx, now = int(fnum(d.get('rx'))), int(fnum(d.get('tx'))), time.time()
     old = MINI['stats']
-    st['net'] = round((rx - old['_rx']) / (now - old['_t']) / 1e6, 1) if old.get('_rx') and rx >= old['_rx'] and now > old['_t'] else None
-    st['_rx'], st['_t'] = rx, now
+    ok = old.get('_rx') and rx >= old['_rx'] and now > old['_t']
+    st['net'] = round((rx - old['_rx']) / (now - old['_t']) / 1e6, 1) if ok else None
+    st['up'] = round((tx - old['_tx']) / (now - old['_t']) / 1e6, 1) if ok and old.get('_tx') is not None and tx >= old['_tx'] else None
+    st['_rx'], st['_tx'], st['_t'] = rx, tx, now
+    nas = []
+    for line in d.get('nas', []):
+        p = line.split('|')
+        if len(p) >= 4:
+            def n(i):
+                return int(fnum(p[i])) if len(p) > i and p[i] != '' else 0
+            nas.append({'target': p[0], 'source': p[1], 'size': n(2), 'used': n(3), 'avail': n(4), 'ping': float(fnum(p[5])) if len(p) > 5 and p[5] != '' else None})
+    st['nas'] = nas
     MINI['stats'] = st
     return {k: v for k, v in st.items() if not k.startswith('_')}
 
