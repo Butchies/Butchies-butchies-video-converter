@@ -973,6 +973,11 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
         </div>
         <div class="hint" style="margin:10px 0 0">Das Format kommt von Monitor 1 – hier musst du nichts doppelt einstellen. Die Verteilung der Filme macht die KI.</div>
       </div>
+      <div class="card"><h2>📅 Heute</h2>
+        <div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div>
+        <div id="mnStudio" style="margin-top:8px;font-size:13px"></div>
+        <div style="margin-top:10px"><b style="font-size:13px">✅ Zuletzt erledigt</b></div><div id="mnDone" class="mn-list" style="margin-top:6px"></div>
+      </div>
     </div>
     <div class="col center">
       <div class="card" id="mnQCard"><h2>🎬 Warteschlange Mini-PC <span class="sub" id="mnCount"></span></h2>
@@ -993,11 +998,6 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
         <svg id="mnNet" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
         <div class="hint" style="margin:6px 0 8px">Linie blau = Lesen vom NAS, pink = Schreiben ins NAS</div>
         <div class="netg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>Lesen vom NAS</small><b id="mnRx">–</b></div><div><small>Schreiben ins NAS</small><b id="mnTx">–</b></div><div><small>Spitze</small><b id="mnPk">–</b></div><div><small>Gesamt heute</small><b id="mnTot">–</b></div></div>
-      </div>
-      <div class="card"><h2>📅 Heute</h2>
-        <div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div>
-        <div id="mnStudio" style="margin-top:8px;font-size:13px"></div>
-        <div style="margin-top:10px"><b style="font-size:13px">✅ Zuletzt erledigt</b></div><div id="mnDone" class="mn-list" style="margin-top:6px"></div>
       </div>
     </div>
   </div>
