@@ -2936,10 +2936,12 @@ function fmtRender(){
   const sel=[...FSEL].map(u=>files.get(u)),conv=fmtTodo(g,sel);
   $('#fmtMk').textContent=sel.length?`${sel.length} markiert · ${fmtMB(sel.reduce((n,x)=>n+x.size,0)/1048576)}`:'';
   $('#fmtDel').disabled=!sel.length;$('#fmtGo').disabled=!conv.length;$('#fmtMini').disabled=!conv.length;$('#fmtMini').hidden=!(MN&&MN.conf&&MN.conf.host);
-  $('#fmtGo').textContent=sel.length?`${conv.length} markierte → Intern`:`Alle ${conv.length} offenen → Intern`;$('#fmtMini').textContent=sel.length?`${conv.length} markierte → Extern`:`Alle ${conv.length} offenen → Extern`;
+  $('#fmtGo').textContent=sel.length?`${conv.length} markierte → Intern`:`Nächste ${conv.length} → Intern`;$('#fmtMini').textContent=sel.length?`${conv.length} markierte → Extern`:`Nächste ${conv.length} → Extern`;
 }
 /* Was wird umgewandelt? Markierte im alten Format, sonst alle ohne neue Fassung */
-function fmtTodo(g,sel){return (sel.length?g.old.filter(r=>FSEL.has(r.x.full)).map(r=>r.x):g.old.filter(r=>!r.have).map(r=>r.x)).filter(x=>!x.queued)}
+const fmtN=()=>Math.max(1,+($('#fmtMkNn')&&$('#fmtMkNn').value)||20);
+/* 2.17.5: nie schon fertige (neue Fassung vorhanden) einreihen; ohne Markierung nur die Anzahl aus „Nächste [N]“ */
+function fmtTodo(g,sel){const l=g.old.filter(r=>!r.have&&!r.x.queued&&(!sel.length||FSEL.has(r.x.full))).map(r=>r.x);return sel.length?l:l.slice(0,fmtN())}
 async function fmtScan(){
   if(!REAL||FRUN)return;const files=fmtFiles();if(!files.length)return toast('Zuerst Ordner B laden.');
   FRUN=true;FSHOWN=true;$('#fmtScan').disabled=true;fmtRender();
@@ -2964,7 +2966,8 @@ $('#fmtMode').onchange=()=>{FSEL.clear();FLIM=200;fmtRender()};
 $('#fmtQ').oninput=()=>{FLIM=200;fmtRender()};
 $('#fmtTabs').onclick=e=>{const p=e.target.closest('[data-ft]');if(p){FTAB=p.dataset.ft;FLIM=200;$('#fmtTbl').scrollTop=0;fmtRender()}};
 /* Alle markieren: je Zeile die alte Datei, bei „Nur neues Format“ die neue; nochmal klicken = wieder weg */
-$('#fmtMkN').onclick=e=>{if(e.target.id==='fmtMkNn')return;const k=Math.max(1,+$('#fmtMkNn').value||20),l=FVIEW.map(r=>(r.a||r.b).x).filter(x=>x&&!x.queued&&!FSEL.has(x.full)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>FSEL.add(x.full));fmtRender();toast(l.length+' Filme markiert.')};
+$('#fmtMkNn').oninput=()=>fmtRender();
+$('#fmtMkN').onclick=e=>{if(e.target.id==='fmtMkNn')return;const k=fmtN(),ok=new Set(fmtGroups().old.filter(r=>!r.have).map(r=>r.x.full)),l=FVIEW.map(r=>(r.a||r.b).x).filter(x=>x&&ok.has(x.full)&&!x.queued&&!FSEL.has(x.full)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>FSEL.add(x.full));fmtRender();toast(l.length+' Filme markiert.')};
 $('#fmtAll').onclick=()=>{const l=FVIEW.map(r=>(r.a||r.b).x.full);if(!l.length)return;const all=l.every(u=>FSEL.has(u));l.forEach(u=>all?FSEL.delete(u):FSEL.add(u));fmtRender()};
 $('#fmtNone').onclick=()=>{FSEL.clear();fmtRender()};
 $('#fmtOld').onclick=()=>{const p=fmtGroups().old.filter(r=>r.have),l=p.filter(r=>!r.q.hdr&&!cpBig(r.q));FSEL.clear();l.forEach(r=>FSEL.add(r.x.full));FTAB='pair';fmtRender();

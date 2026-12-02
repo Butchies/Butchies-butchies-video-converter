@@ -117,3 +117,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.17.2 (Nutzerwunsch): Blau jeweils an Stelle 1 (ocean, lightblue), dann gleiche Reihenfolge; applyTheme-Rückfall = lightblue.
 - 2.17.3 (Nutzerwunsch): helle Designs = Weiß + EINE Farbfamilie (a dunkel, b hell derselben Farbe, bg fast weiß); Untertitel „X-Weiß“.
 - 2.17.4 (Nutzerwunsch): Extern-Format eigenständig: KV `bvc-compat-ext` (Standard h265), Auswahl `#mnFmtSel` in der Format-Zeile, `EXTFMT`/`mnFmtApply` setzen #sCompat im M2-Mini, `cpSet` schreibt im M2-Mini in bvc-compat-ext statt bvc-compat.
+- 2.17.5: `fmtTodo` filtert immer `r.have` + queued, ohne Markierung nur `fmtN()` (= #fmtMkNn) Stück; #fmtMkN markiert nur offene (old && !have); Knöpfe „Nächste N → …“, Eingabe aktualisiert Zähler.

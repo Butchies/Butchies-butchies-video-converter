@@ -1,3 +1,7 @@
+**Neu in 2.17.5**
+- Format-Scan: Ohne Markierung kommen nur noch so viele Filme in die Warteschlange, wie bei „Nächste [N]“ steht (Knopf heißt „Nächste N → Intern/Extern“) – nicht mehr alle.
+- Format-Scan: Filme, die schon in neuer Fassung da sind, werden nie mehr eingereiht (auch nicht beim Markieren).
+
 **Neu in 2.17.4**
 - Extern hat jetzt ein eigenes Format (Auswahl direkt im Extern-Fenster) – unabhängig von Monitor 1.
 
