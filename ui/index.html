@@ -31,7 +31,6 @@
 [data-theme=mono]{--a:#e5e5e5;--b:#9ca3af;--bg:#0a0a0a;--bg2:#171717;--glow:rgba(255,255,255,.22);--muted:#a3a3a3;--on:#0a0a0a}
 :is([data-theme^=light]){--a:#7c3aed;--b:#a78bfa;--bg:#faf9fe;--bg2:#efeaf9;--panel:rgba(30,10,60,.05);--panel2:rgba(30,10,60,.08);--line:rgba(30,10,60,.12);--text:#1d1430;--muted:#5f5374;--glow:rgba(124,58,237,.22);--on:#fff;color-scheme:light;
   --ok:#0f8a55;--ok2:#4d7c0f;--warn:#a86400;--deep:#fbf9fe;--inset:#fff;--orange:#c2410c;--bad:#c62839;--info:#1d6fc2;--violet:#7c3aed}
-[data-theme=light]{--a:#7c3aed;--b:#a78bfa;--bg:#fcfbff;--bg2:#f1ecfb;--panel:rgba(40,20,80,.04);--panel2:rgba(40,20,80,.07);--line:rgba(40,20,80,.11);--text:#17121f;--muted:#5a5370;--glow:rgba(124,58,237,.16);--deep:#fdfcff;--inset:#fff;--violet:#7c3aed}
 [data-theme=lightblue]{--a:#1d4ed8;--b:#0ea5e9;--bg:#f2f6fc;--bg2:#e2ecfa;--panel:rgba(10,30,70,.05);--panel2:rgba(10,30,70,.08);--line:rgba(10,30,70,.12);--text:#0f1b33;--muted:#4c5d78;--glow:rgba(29,78,216,.25);--deep:#f8fbff;--violet:#1d4ed8}
 [data-theme=lightsunset]{--a:#ea580c;--b:#fb923c;--bg:#fffbf8;--bg2:#fbeee5;--panel:rgba(70,20,10,.05);--panel2:rgba(70,20,10,.08);--line:rgba(70,20,10,.12);--text:#2a0f08;--muted:#7a5148;--glow:rgba(234,88,12,.25);--deep:#fffaf7;--violet:#ea580c}
 [data-theme=lightgreen]{--a:#059669;--b:#34d399;--bg:#f8fcfa;--bg2:#e6f4ec;--panel:rgba(5,50,30,.05);--panel2:rgba(5,50,30,.08);--line:rgba(5,50,30,.12);--text:#0b2a1b;--muted:#4b6a5a;--glow:rgba(5,150,105,.25);--deep:#f8fdf9;--violet:#059669}
@@ -2540,7 +2539,7 @@ function mnFmtApply(){if(isMini2()){const e=$('#sCompat'),v=EXTFMT();if(e.value!
 $('#mnFmtSel').onchange=e=>{KV.set('bvc-compat-ext',e.target.value);mnFmtApply();try{update()}catch(x){}};
 $('#mnFiles').onclick=()=>{if(REAL)pickAdd('files')};$('#mnDir').onclick=()=>{if(REAL)pickAdd('folder')};
 
-function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${esc(cls)}">${esc(msg)}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
+function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${cls}">${msg}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
 const cv=$('#chart'),cx=cv.getContext('2d');
 function cssv(n){return getComputedStyle(document.body).getPropertyValue(n).trim()}
 let lastPts=null,lastTarget=1,lastMax=0;

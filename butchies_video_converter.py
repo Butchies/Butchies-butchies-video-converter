@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.0'
+VERSION = '2.17.17'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -2172,12 +2172,6 @@ def update_check(force=False):
     tag = d.get('tag_name') or ''
     asset = next((a for a in d.get('assets') or [] if a.get('name', '').lower().endswith('.exe')), None)
     zasset = next((a for a in d.get('assets') or [] if a.get('name', '').lower().endswith('-update.zip')), None)
-    def _ok(u):                                  # Final: nur Dateien aus dem eigenen GitHub-Release laden
-        return bool(u) and str(u).startswith('https://github.com/%s/releases/download/' % UPD_REPO)
-    if asset and not _ok(asset.get('browser_download_url')):
-        asset = None
-    if zasset and not _ok(zasset.get('browser_download_url')):
-        zasset = None
     res = {'current': VERSION, 'latest': tag.lstrip('v'), 'newer': vtuple(tag) > vtuple(VERSION), 'notes': (d.get('body') or '')[:4000],
            'url': asset and asset.get('browser_download_url'), 'size': asset and asset.get('size'), 'name': asset and asset.get('name'),
            'zip': zasset and zasset.get('browser_download_url'), 'zsize': zasset and zasset.get('size'),
@@ -2253,7 +2247,7 @@ def task_update(tid):
     info = update_check(True)
     if not info.get('newer') or not info.get('url'):
         raise ValueError('Kein neueres Update gefunden')
-    dest = Path(tempfile.gettempdir()) / (Path(str(info.get('name') or '')).name or 'Butchies_Video_Converter-Setup.exe')
+    dest = Path(tempfile.gettempdir()) / (info.get('name') or 'Butchies_Video_Converter-Setup.exe')
     tmp = dest.with_suffix('.part')
     req = urllib.request.Request(info['url'], headers={'User-Agent': 'Butchies-Video-Converter'})
     with urllib.request.urlopen(req, timeout=30) as r, open(tmp, 'wb') as f:
