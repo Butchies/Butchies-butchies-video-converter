@@ -1,3 +1,6 @@
+**Neu in 2.17.15**
+- Start-Animation zeigt sofort dein Design – vorher blitzte ca. 1 Sekunde das alte Standard-Design (Neon Lila) auf.
+
 **Neu in 2.17.14**
 - Extern Auto: Übersprungene Filme („schon umgewandelt“) und fertige Filme verschwinden von selbst aus der Liste und werden gemerkt – sie kommen beim Nachschub nicht wieder rein und stauen die Liste nicht mehr.
 

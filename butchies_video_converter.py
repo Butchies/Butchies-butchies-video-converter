@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.17.14'
+VERSION = '2.17.15'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -3169,6 +3169,13 @@ class Handler(BaseHTTPRequestHandler):
                 # gespeicherte Einstellungen (Design, Auto/Manuell, Vorlagen) gleich mitgeben – vor dem ersten Zeichnen
                 html = (UI / 'index.html').read_text(encoding='utf-8')
                 conf = json.dumps({'ls': load_config().get('ls') or {}}, ensure_ascii=False).replace('</', '<\\/')
+                # 2.17.15: Design schon im <body> setzen – sonst blitzt beim Start ~1 s das Standard-Design auf
+                th = str((load_config().get('ls') or {}).get('bvc-theme') or 'lightblue')
+                SKIN = {'neon': 'club', 'ocean': 'wellen', 'sunset': 'magazin', 'emerald': 'studio', 'gold': 'lounge', 'mono': 'index'}
+                if not re.fullmatch(r'[a-z]{2,20}', th):
+                    th = 'lightblue'
+                sk = 'tag' if th.startswith('light') else SKIN.get(th, 'club')
+                html = html.replace('<body data-theme="neon" data-skin="club">', '<body data-theme="%s" data-skin="%s">' % (th, sk), 1)
                 body = html.replace('<script>\n(()=>{', '<script>window.BVC_CONF=%s;</script>\n<script>\n(()=>{' % conf, 1).encode('utf-8')
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/html; charset=utf-8')
