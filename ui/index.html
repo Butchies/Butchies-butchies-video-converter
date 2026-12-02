@@ -3698,7 +3698,7 @@ async function realScan(side,path,quiet,fresh){
       if(nn.length){toast(`📂 Ordner ${side}: ${nn.length} neue Datei${nn.length>1?'en':''} gefunden – ${nn.slice(0,2).map(f=>f.name).join(', ')}${nn.length>2?' …':''}`);log('ai',`Ordner ${side}: ${nn.length} neue Datei(en) erkannt und abgeglichen.`)}}
     META[side]={dirs:r.dirs||0,space:r.space||null,pending:r.pending||[]};if(!quiet)addRecent(path);
     if(!quiet){prog('scan'+side,'scanTxt'+side,'scanPct'+side,100,`Fertig: ${r.files.length.toLocaleString('de-DE')} Dateien`);setTimeout(()=>prog('scan'+side,null,null,null),2500)}
-    ROOT[side]=r.root;SRC[side]=path;if(!RESTORING)setTimeout(saveSession,0);
+    ROOT[side]=r.root;SRC[side]=path;if(r.files&&r.files.length)KV.set('bvc-last'+side,path);if(!RESTORING)setTimeout(saveSession,0);
     RAW[side]=r.files.map(f=>({u:++EUID,side,name:f.name,path:f.path,full:f.full,size:f.size,mt:f.mt,n:norm(f.name)}));
     autoCmp();
   }catch(err){if(!quiet){prog('scan'+side,null,null,null);toast(err.abort?'Einlesen abgebrochen – die alte Liste bleibt.':'Fehler: '+err.message)}cntDir(side)}
@@ -3978,7 +3978,7 @@ var RESTORING=true;   // bis die alte Sitzung geladen ist, nichts überschreiben
 function saveSession(){
   const ss={q:Q.filter(q=>q.fid&&q.path).map(q=>({p:q.path,done:q.state==='done',out:q.out||'',swap:!!q.swap})),sel:(selQ()||{}).path||'',
     A:SRC.A,B:SRC.B,protA:$('#protA').checked,protB:$('#protB').checked,tab:$('#v-cmp').classList.contains('on')?'cmp':'conv',t:Date.now()};
-  if(M2){KV.set('bvc-m2s',JSON.stringify({A:SRC.A,B:SRC.B,protA:ss.protA,protB:ss.protB,t:ss.t}));return}
+  if(M2){KV.set('bvc-m2s',JSON.stringify({A:SRC.A||KV.get('bvc-lastA')||'',B:SRC.B||KV.get('bvc-lastB')||'',protA:ss.protA,protB:ss.protB,t:ss.t}));return}
   if(false){let o={};try{o=JSON.parse(KV.get('bvc-session')||'{}')||{}}catch(e){}const m=sessM2()||{};
     ss.A=m.A||o.A;ss.B=m.B||o.B;ss.protA=m.protA!=null?m.protA:o.protA;ss.protB=m.protB!=null?m.protB:o.protB;ss.tab='conv';ss.t=o.t||0}
   KV.set('bvc-session',JSON.stringify(ss));
@@ -3998,7 +3998,7 @@ async function restoreSession(){
     }
     if(ss.tab==='cmp')showTab('cmp');
   }finally{RESTORING=false}
-  for(const x of ['A','B'])if(ss[x])await realScan(x,ss[x]);
+  for(const x of ['A','B']){ss[x]=KV.get('bvc-last'+x)||ss[x];if(ss[x])await realScan(x,ss[x])}
   saveSession();
 }
 ['#protA','#protB'].forEach(id=>$(id).addEventListener('change',()=>{if(REAL&&INFO)saveSession();renderCmp()}));
@@ -4365,7 +4365,7 @@ async function m2Bye(d,quick,cfg){setAnim(cfg);try{pPause()}catch(e){}const g=$(
   await dwait(quick?(RED()?100:900):(RED()?300:2100));g.querySelector('.g-center').querySelectorAll('p,h1,.g-actions').forEach(e=>{e.style.transition='opacity .35s';e.style.opacity='0'});await dwait(300);
   await flyOut(g.querySelector('.g-logo'),d)}
 async function m2Info(){const w=wapi();if(w)DINFO=await w.dual_info().catch(()=>DINFO);dualUi()}
-async function m2Restore(){const m=sessM2();let o={};try{o=JSON.parse(KV.get('bvc-session')||'{}')||{}}catch(e){}const s=m&&(m.t||0)>=(o.t||0)?m:Object.assign({},o,m||{});
+async function m2Restore(){const m=sessM2();let o={};try{o=JSON.parse(KV.get('bvc-session')||'{}')||{}}catch(e){}const s=Object.assign({},m&&(m.t||0)>=(o.t||0)?m:Object.assign({},o,m||{}));for(const x of ['A','B'])s[x]=KV.get('bvc-last'+x)||s[x];
   $('#protA').checked=!!s.protA;$('#protB').checked=s.protB!==false;RESTORING=false;for(const x of ['A','B'])if(s[x])await realScan(x,s[x]);saveSession()}
 if(MINI2){document.body.classList.add('m2','mini2','miniwin');document.title='Butchies Video Converter AI – Extern';
   $('.brand b').innerHTML='Extern <span class="ai-mark">· Monitor 2</span>';$('.brand small').textContent='Eigene Warteschlange · Grafik oder Prozessor · Auslastung';

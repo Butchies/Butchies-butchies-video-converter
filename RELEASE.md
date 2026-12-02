@@ -1,3 +1,6 @@
+**Neu in 2.14.2**
+- Fehler behoben: Ordner A und B werden wieder zuverlässig gemerkt und beim nächsten Start geladen. Jede Seite merkt sich ihren zuletzt erfolgreich eingelesenen Ordner einzeln.
+
 **Neu in 2.14.1**
 - **Extern nutzt die Vega-Grafik auch bei „wie gewohnt“:** Was du im Kasten „Extern-Hardware“ ankreuzt, wird benutzt. Nur Grafik → alle Filme über die Vega (VAAPI, deutlich schneller), nur Prozessor → x265, beides → die KI wählt pro Film. Die Bitrate kommt aus deinem Autopilot (Zielgröße).
 
