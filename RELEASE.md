@@ -1,3 +1,9 @@
+**Neu in 2.16.0**
+- Kopfleiste in einer Zeile (Fenster-Knöpfe mit drin). Im Design-Fenster wählbar: A (Standard), B nur Symbole, C mit Menü, D mit Fortschrittsbalken, oder wie früher.
+- Fenster „Extern holt Filme auf seine SSD“ / „Extern kopiert fertige Filme aufs NAS“ mit Balken, GB und MB/s.
+- Beim ersten Stapel wartet Intern, bis der Extern seine Filme geholt hat (NAS ganz frei).
+- Extern-Fenster: Netzwerk-Karte zeigt jetzt das Kabel (LAN) vom Extern + Grafik/Prozessor/Temperatur statt dem WLAN dieses PCs.
+
 **Neu in 2.15.1**
 - Extern arbeitet im Stapel: holt bis zu 10 Filme auf seine SSD, wandelt alle um (Ergebnis bleibt erst auf der SSD), kopiert dann alle fertigen Filme zurück aufs NAS, löscht seine Kopien und holt den nächsten Stapel. Während er umwandelt, wird das NAS gar nicht belastet.
 

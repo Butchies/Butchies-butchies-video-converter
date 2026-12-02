@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.15.1'
+VERSION = '2.16.0'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1107,7 +1107,8 @@ def worker(slot='cpu'):
                 any(j2.get('state') == 'läuft' and not j2.get('after') for j2 in JOBS.values())
             jid = next((x for x in QUEUE if JOBS.get(x, {}).get('state') == 'wartet' and JOBS[x].get('slot', 'cpu') == slot
                         and not (JOBS[x].get('after') and busy_main)
-                        and (slot != 'mini' or mini_may_start(JOBS[x]))), None)
+                        and (slot != 'mini' or mini_may_start(JOBS[x]))
+                        and not (slot != 'mini' and intern_hold())), None)
             if jid:
                 JOBS[jid]['state'] = 'läuft'
         if not jid:
@@ -1563,7 +1564,39 @@ def mini_cache_path(j):
     return '$HOME/bvc-cache/%s%s' % (hashlib.sha1(str(j['src']).encode('utf-8')).hexdigest()[:16], Path(str(j['src'])).suffix.lower() or '.mkv')
 
 
-BATCH = {'phase': ''}   # '' | 'holen' | 'zurück'
+BATCH = {'phase': ''}   # '' | 'holen' | 'zurück'  (+ i, n, name, done, total, mbs für das Fortschrittsfenster)
+
+
+def mini_copy_watch(cmd, remote_part, total, timeout=3600):
+    """Kopier-Befehl auf dem Extern ausführen und dabei alle 2 s die Größe der Zieldatei messen (für den Balken)."""
+    res = {}
+    th = threading.Thread(target=lambda: res.update(r=mini_run(cmd, timeout)), daemon=True)
+    th.start()
+    last, lt = 0, time.time()
+    while th.is_alive():
+        th.join(2)
+        rc, txt = mini_run('stat -c %%s %s 2>/dev/null || echo 0' % remote_part, 10)
+        try:
+            cur = int((txt or '0').strip().splitlines()[-1])
+        except ValueError:
+            continue
+        now = time.time()
+        if cur >= last and now > lt:
+            BATCH['mbs'] = round((cur - last) / 1048576 / (now - lt), 1)
+        last, lt = cur, now
+        BATCH['done'] = min(cur, total or cur)
+    return res.get('r', (255, ''))
+
+
+MINI_FIRST = {'done': False}
+
+
+def intern_hold():
+    """Beim ersten Start wartet Intern, bis der Extern seinen ersten Stapel aufs SSD geholt hat (NAS ganz für ihn)."""
+    if MINI_FIRST['done'] or not MINI.get('ok'):
+        return False
+    return any(x.get('slot') == 'mini' and x.get('state') == 'wartet' and not x.get('cancel') and x.get('cachefail', 0) < 2
+               for x in list(JOBS.values()))
 
 
 def mini_may_start(j):
@@ -1579,7 +1612,13 @@ def mini_push(j):
     import shlex
     tmp, final = Path(j['tmp']), Path(j['final'])
     rtmp = mini_path(tmp)
-    rc, txt = mini_run('cp %s %s && rm -f %s && echo PUSHOK' % (j['lout'].replace('$HOME', '"$HOME"'), shlex.quote(rtmp), j['lout'].replace('$HOME', '"$HOME"')), 3600)
+    lo = j['lout'].replace('$HOME', '"$HOME"')
+    r0, t0 = mini_run('stat -c %%s %s 2>/dev/null || echo 0' % lo, 10)
+    try:
+        BATCH['total'] = int((t0 or '0').strip().splitlines()[-1])
+    except ValueError:
+        BATCH['total'] = 0
+    rc, txt = mini_copy_watch('cp %s %s && rm -f %s && echo PUSHOK' % (lo, shlex.quote(rtmp), lo), shlex.quote(rtmp), BATCH['total'])
     if 'PUSHOK' not in (txt or ''):
         j['pushfail'] = j.get('pushfail', 0) + 1
         if j['pushfail'] >= 3:
@@ -1616,15 +1655,19 @@ def mini_prefetch_loop():
             running = any(j.get('state') == 'läuft' for j in jobs)
             ready = [j for j in jobs if j.get('state') == 'wartet' and (j.get('cached') or j.get('cachefail', 0) >= 2)]
             local = [j for j in jobs if j.get('state') == 'fertig-lokal']
+            if not any(j.get('state') in ('wartet', 'läuft', 'fertig-lokal') for j in jobs):
+                MINI_FIRST['done'] = False
             if running or ready:
                 continue
             if local:                                   # Stapel fertig -> zurück aufs NAS
                 BATCH['phase'] = 'zurück'
                 try:
-                    for j in local:
+                    for k_, j in enumerate(local):
                         j['phase'] = 'wird aufs NAS kopiert …'
+                        BATCH.update(i=k_ + 1, n=len(local), name=j.get('name', ''), done=0, total=0, mbs=0)
                         mini_push(j)
                 finally:
+                    BATCH.clear()
                     BATCH['phase'] = ''
                 continue
             waiting = [j for j in jobs if j.get('state') == 'wartet' and not j.get('cached') and j.get('cachefail', 0) < 2][:MINI_CACHE_N]
@@ -1650,7 +1693,8 @@ def mini_prefetch_loop():
                           'cp %s "$f.part" && mv "$f.part" "$f" && echo CACHED || { rm -f "$f.part"; echo FAIL; }'
                           % (cp, need, shlex.quote(rsrc)))
                     j['phase'] = 'wird auf die Extern-SSD geholt …'
-                    rc, txt = mini_run(sh, 3600)
+                    BATCH.update(i=waiting.index(j) + 1, n=len(waiting), name=j.get('name', ''), done=0, total=j.get('ssize') or 0, mbs=0)
+                    rc, txt = mini_copy_watch(sh, '"%s.part"' % cp, j.get('ssize') or 0)
                     j['phase'] = ''
                     if 'CACHED' in (txt or ''):
                         if j.get('state') == 'wartet' and not j.get('cancel'):
@@ -1664,7 +1708,9 @@ def mini_prefetch_loop():
                     else:
                         j['cachefail'] = j.get('cachefail', 0) + 1
             finally:
+                BATCH.clear()
                 BATCH['phase'] = ''
+                MINI_FIRST['done'] = True
                 QEVENT.set()
         except Exception as e:  # noqa: BLE001
             BATCH['phase'] = ''
@@ -3125,7 +3171,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/stats':
                 return self.send_json(200, {'stats': stats_load(), 'bench': load_config().get('bench'), 'plan': plan_conf()})
             if path == '/api/jobs':
-                return self.send_json(200, {'jobs': [job_view(JOBS[j]) for j in QUEUE if j in JOBS], 'net': NET})
+                return self.send_json(200, {'jobs': [job_view(JOBS[j]) for j in QUEUE if j in JOBS], 'net': NET, 'batch': {k: v for k, v in BATCH.items()}})
             m = re.fullmatch(r'/api/task/([0-9a-f]+)', path)
             if m:
                 t = TASKS.get(m.group(1))

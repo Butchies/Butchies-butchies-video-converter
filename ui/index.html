@@ -625,6 +625,40 @@ body.m2 .cmpgrid .card{padding:14px 16px}
 .upsc select{width:auto;min-height:36px}
 .upbadge{position:absolute;top:10px;right:10px;font:700 11.5px var(--fb);padding:4px 9px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;pointer-events:none;z-index:2}
 .upbadge i{font-style:normal;color:var(--a)}
+
+.batchwin{position:fixed;right:18px;bottom:18px;z-index:150;width:360px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.batchwin .bw-h{font-weight:800;margin-bottom:4px}.batchwin .bw-n{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batchwin .bw-bar{height:8px;border-radius:5px;margin:10px 0 6px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}.batchwin .bw-bar i{display:block;height:100%;background:var(--acc,#3b82f6);transition:width .6s}
+.batchwin .bw-s{font-size:12px;color:var(--muted);margin-top:2px}
+/* 2.16.0 Kopfleiste kompakt: Entwürfe A–D (KV bvc-hdr, Standard A) */
+body[class*="hdr-"] .top{flex-wrap:nowrap;gap:8px;padding:6px 12px;min-height:50px}
+body[class*="hdr-"] .top-actions{flex-wrap:nowrap;gap:4px;min-width:0;align-items:center}
+body[class*="hdr-"] .top-actions .btn{padding:6px 9px;min-height:34px}
+body[class*="hdr-"] .brand{gap:8px;min-width:0}
+body[class*="hdr-"] .brand b{font-size:15px;white-space:nowrap}
+body[class*="hdr-"] #verBadge{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle;margin-left:6px}
+body[class*="hdr-"] .brand>div{display:flex;align-items:center}
+body[class*="hdr-"] .tabs{flex-wrap:nowrap}
+body[class*="hdr-"] .tab{padding:6px 11px;white-space:nowrap}
+body[class*="hdr-"] .winctl{height:34px;margin-left:4px}
+body[class*="hdr-"] .iebar .btn{padding:4px 8px}
+.iep{display:none}
+body.hdr-a :is(#statBtn,#helpBtn,#bgBtn,#swapBtn,#miniBtn,#themeBtn,#quitBtn,#dualBtn) .lbl{display:none}
+body.hdr-b .top-actions .lbl,body.hdr-b .tab .lbl,body.hdr-b .brand b{display:none}
+body.hdr-b #verBadge{max-width:110px}
+body.hdr-b .iebar .iet{font-size:11px}
+body.hdr-c :is(#statBtn,#helpBtn,#bgBtn,#swapBtn,#miniBtn,#themeBtn,#dualBtn,#mnMode,#cmpBtn){display:none!important}
+body.hdr-c #quitBtn .lbl{display:none}
+#hdrMenuBtn{display:none}body.hdr-c #hdrMenuBtn{display:inline-flex}
+.hdrmenu{position:fixed;z-index:200;min-width:220px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);backdrop-filter:blur(20px);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.hdrmenu button{display:flex;width:100%;gap:8px;align-items:center;justify-content:flex-start;border:0;background:transparent;padding:8px 10px;border-radius:8px;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.hdrmenu button:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
+body.hdr-d .top-actions .lbl,body.hdr-d .tab .lbl{display:none}
+body.hdr-d .iebar .btn{display:inline-flex;flex-direction:column;align-items:stretch;gap:3px;min-width:120px;background:transparent;border-color:transparent}
+body.hdr-d .iebar .iet{font-size:11px;color:var(--muted)}
+body.hdr-d .iep{display:block;height:4px;border-radius:3px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}
+body.hdr-d .iep>i{display:block;height:100%;background:var(--acc,#3b82f6);border-radius:3px}
+body.hdr-d [data-ie=e] .iep>i{background:#16a34a}
 @media (max-width:760px){.top{padding:10px 12px;position:static}.tabs{margin-left:0;width:100%}.tab{flex:1 1 auto;justify-content:center}.brand small{display:none}.top-actions .lbl{display:none}}
 /* ---------- Jahreszeiten (freigegeben, Quelle: ui/seasons-src) ---------- */
 /* Zusatzebene: Originaldesign und Originalhintergrund bleiben unangetastet. */
@@ -1201,6 +1235,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
     <label>Lichtstreifen<select id="anStreak"><option value="off">Aus</option><option value="thin">Dünn</option><option value="thick">Dick</option></select></label>
     <label>Farbe<select id="anColor"><option value="theme">Design-Farben</option><option value="white">Weiß</option><option value="rainbow">Regenbogen</option></select></label>
    </div>
+   <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13px;font-weight:700;color:var(--muted)">Kopfleiste:<select id="hdrSel" style="width:auto"><option value="a">A · Eine Zeile, Werkzeuge als Symbol</option><option value="b">B · Nur Symbole</option><option value="c">C · Wichtiges + Menü</option><option value="d">D · Fortschritt als Balken</option><option value="old">Wie früher (zwei Zeilen)</option></select></label>
    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13px;font-weight:700;color:var(--muted)">🔠 Größe der Oberfläche:<select id="uiSize" style="width:auto"><option value="1">Groß (wie bisher)</option><option value="0.9">Mittel</option><option value="0.8">Klein</option></select></label>
    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13px;font-weight:700;color:var(--muted)">🎮 Zeichnen bei 2 Monitoren an verschiedenen Grafikkarten:<select id="dualGpu" style="width:auto"><option value="igpu">Prozessor-Grafik (760M) – flüssig · Standard</option><option value="soft">Ohne Grafikkarte – ganz sicher, Animation weniger flüssig</option></select></label>
    <div class="dprev" id="anPrev"><div class="pm" id="pmA"><i class="pl"></i><small>Monitor 1</small></div><div class="pm" id="pmB"><i class="pl"></i><small>Hauptmonitor</small></div></div>
@@ -2131,7 +2166,7 @@ function miniBtnMain(){if(document.body.classList.contains('dual')&&DOPEN)return
 function mnPage(){if($('#v-mini').classList.contains('on'))return mnClose();try{dFlash();dStreak(dDir(),'in',$('#v-mini'))}catch(e){}showTab('mini');
   mnDraw();if(!MN.ok&&MN.conf.host)mnProbe().then(mnDraw);mnPoll()}
 let MNT=null;
-const mnOn=()=>$('#v-mini').classList.contains('on');
+const mnOn=()=>$('#v-mini').classList.contains('on')||document.body.classList.contains('ministudio');
 function extHwUi(on){let b=$('#extHw');const f=$('#mnWho2')&&$('#mnWho2').closest('.f'),ar=$('#v-conv .arows');if(!f||!ar)return;
   if(!b){b=document.createElement('div');b.id='extHw';b.className='card';b.style.padding='12px';b.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>Extern-Hardware</b><button class="btn sm" id="extHwT">Hardware testen</button></div><div id="extHwSlot"></div><div class="hint" id="extHwI" style="margin-top:6px"></div>';ar.before(b);
     $('#extHwT').onclick=async()=>{const t=$('#extHwT');t.disabled=true;t.textContent='teste …';await mnProbe();try{await api('/api/mini',{action:'stats'})}catch(e){}t.disabled=false;t.textContent='Hardware testen';extHwInfo();try{mnDraw()}catch(e){}toast(MN.ok?'Extern-Hardware geprüft.':'Extern nicht erreichbar: '+(MN.err||''))}}
@@ -2172,15 +2207,59 @@ setTimeout(guide212,7000);
 /* 5: Kopfzeile Intern/Extern */
 function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBtn');if(!q)return;b=document.createElement('span');b.id='ieBar';b.className='iebar';q.parentNode.insertBefore(b,q.nextSibling)}
   api('/api/jobs').then(r=>{const f=s=>{const L=r.jobs.filter(j=>s?j.slot==='mini':j.slot!=='mini'),d=L.filter(j=>j.state==='fertig').length,run=L.filter(j=>j.state==='läuft'),open=L.filter(j=>['läuft','wartet','fertig'].includes(j.state)).length;
-      const p=run.length?Math.floor(run.reduce((a,j)=>a+(j.pct||0),0)/run.length):0;return open?`${d}/${open}${run.length?' · '+p+' %':''}`:'–'};
-    const t=`<span class="btn sm" data-ie="i" title="Intern (dieser PC)">Intern ${f(false)}</span><span class="btn sm" data-ie="e" title="Extern (KI-Maschine)">Extern ${f(true)}</span>`;
+      const p=run.length?Math.floor(run.reduce((a,j)=>a+(j.pct||0),0)/run.length):0;f.p=p;return open?`${d}/${open}${run.length?' · '+p+' %':''}`:'–'};
+    const ti=f(false),pi=f.p,te=f(true),pe=f.p;const t=`<span class="btn sm" data-ie="i" title="Intern (dieser PC): ${ti}"><span class="iet">Intern ${ti}</span><i class="iep"><i style="width:${pi}%"></i></i></span><span class="btn sm" data-ie="e" title="Extern (KI-Maschine): ${te}"><span class="iet">Extern ${te}</span><i class="iep"><i style="width:${pe}%"></i></i></span>`;
     if(b._h!==t){b._h=t;b.innerHTML=t;b.querySelector('[data-ie=i]').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main',"showTab('conv')")}else showTab('conv')};b.querySelector('[data-ie=e]').onclick=()=>{if(M2)m2MiniSwitch(true);else{const w=wapi();if(w&&w.send)w.send('m2','m2MiniSwitch(true)')}}}
+    try{batchWin(r.batch||{})}catch(e){}
     /* 7: getrennte Fertig-Meldungen */
     ['i','e'].forEach(k=>{const L=r.jobs.filter(j=>k==='e'?j.slot==='mini':j.slot!=='mini'),act=L.some(j=>['läuft','wartet'].includes(j.state));IEW[k]=IEW[k]||{};
       if(IEW[k].act&&!act&&!M2){const d=L.filter(j=>j.state==='fertig').length,n=k==='e'?'Extern':'Intern';toast(`${n} fertig · ${d} Film(e)`);log('ok',`${n} fertig: ${d} Film(e).`);
         if($('#oPush')&&$('#oPush').checked)api('/api/notify',{topic:$('#oTopic').value,msg:`${n} fertig: ${d} Film(e) umgewandelt.`}).catch(()=>{})}
       IEW[k].act=act})}).catch(()=>{})}catch(e){}}
 const IEW={};setInterval(ieBar,2500);setTimeout(ieBar,1500);
+
+/* 2.16.0 Fenster: Extern holt / kopiert zurück */
+function batchWin(b){let w=$('#batchWin');
+  if(!b.phase){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='batchWin';w.className='batchwin';document.body.appendChild(w)}
+  const hol=b.phase==='holen',pct=b.total?Math.min(100,Math.round((b.done||0)/b.total*100)):0,gb=x=>(x/1073741824).toFixed(1).replace('.',',');
+  const t=`<div class="bw-h">${hol?'Extern holt Filme auf seine SSD':'Extern kopiert fertige Filme aufs NAS'}</div>
+   <div class="bw-n">Film ${b.i||1} von ${b.n||1}${b.name?' · '+esc(b.name):''}</div>
+   <div class="bw-bar"><i style="width:${pct}%"></i></div>
+   <div class="bw-s">${pct} %${b.total?` · ${gb(b.done||0)} von ${gb(b.total)} GB`:''}${b.mbs?` · ${String(b.mbs).replace('.',',')} MB/s`:''}</div>
+   ${hol&&!M2?'<div class="bw-s">Intern wartet beim ersten Stapel, damit das NAS ganz für den Extern frei ist.</div>':''}`;
+  if(w._h!==t){w._h=t;w.innerHTML=t}}
+
+/* 2.16.0 Extern-Fenster: Netzwerk-Karte = Kabel (LAN) + Auslastung vom Extern statt WLAN dieses PCs */
+function extNetCard(){try{const on=document.body.classList.contains('ministudio');
+  $$('.netp:not(.extnet)').forEach(p=>{if(p.closest('#progDlg'))return;let c=p.parentNode.querySelector('.extnet');
+    if(!on){p.hidden=false;if(c)c.remove();return}
+    p.hidden=true;if(!c){c=document.createElement('div');c.className='netp extnet';p.parentNode.insertBefore(c,p.nextSibling)}
+    const st=(typeof MN!=='undefined'&&MN.st)||{},f=v=>v==null||v===''?'–':String(Math.round(v*10)/10).replace('.',','),ns=(st.nas||[])[0]||{};
+    const H=(MN.nh||[]).slice(-40),mx=Math.max(1,...H.map(x=>Math.max(x[0],x[1]))),X=i=>i*400/Math.max(1,H.length-1),Y=v=>70-v/mx*64;
+    const pl=k=>H.map((x,i)=>X(i).toFixed(1)+','+Y(x[k]).toFixed(1)).join(' ');
+    const t=`<div class="nett">Extern · Kabel (LAN) <small class="netsrc">${MN.ok?esc((MN.conf&&MN.conf.host)||'Extern')+(ns.ping!=null?' · NAS-Antwort '+f(ns.ping)+' ms':''):'nicht verbunden'}</small></div>
+     <div class="netg"><div><small>Lesen vom NAS (Kabel)</small><b>${f(st.net)} MB/s</b></div><div><small>Schreiben aufs NAS (Kabel)</small><b>${f(st.up)} MB/s</b></div>
+     <div><small>Grafik (Vega)</small><b>${st.gbusy!=null?st.gbusy+' %':'–'}${st.gtemp!=null?' · '+st.gtemp+' °C':''}</b></div><div><small>Prozessor</small><b>${st.cpu!=null?Math.min(100,st.cpu)+' %':'–'}</b></div></div>
+     <svg class="netsvg" viewBox="0 0 400 70" preserveAspectRatio="none">${H.length>1?`<polyline points="${pl(0)}" fill="none" stroke="var(--acc,#3b82f6)" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${pl(1)}" fill="none" stroke="#16a34a" stroke-width="2" vector-effect="non-scaling-stroke"/>`:''}</svg>
+     <div class="bw-s" style="font-size:11px;color:var(--muted)">Blau = Lesen · Grün = Schreiben · Werte vom Extern selbst, nicht von deinem WLAN</div>`;
+    if(c._h!==t){c._h=t;c.innerHTML=t}})}catch(e){}}
+window.batchWin=batchWin;window.extNetCard=extNetCard;window.bvcMN=()=>MN;setInterval(()=>{extNetCard();if(document.body.classList.contains('ministudio')&&typeof MNT!=='undefined'&&!MNT)try{mnPoll()}catch(e){}},3000);
+/* 2.16.0 Kopfleiste A–D */
+function hdrSet(v){v=v||'a';document.body.classList.remove('hdr-a','hdr-b','hdr-c','hdr-d');if(v!=='old')document.body.classList.add('hdr-'+v);try{KV.set('bvc-hdr',v)}catch(e){}if($('#hdrSel'))$('#hdrSel').value=v}
+function hdrInit(){try{
+  document.querySelectorAll('.tabs .tab').forEach(t=>{if(t.querySelector('.lbl'))return;[...t.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement('span');s.className='lbl';s.textContent=n.textContent.trim();t.replaceChild(s,n)}});if(!t.title)t.title=(t.querySelector('.lbl')||{}).textContent||''});
+  const bb=$('.brand b');if(bb&&!bb.querySelector('.bn')&&bb.firstChild&&bb.firstChild.nodeType===3){const s=document.createElement('span');s.className='bn';s.textContent=bb.firstChild.textContent;bb.replaceChild(s,bb.firstChild)}
+  document.querySelectorAll('.top-actions .btn').forEach(b=>{if(!b.title){const l=b.querySelector('.lbl');if(l)b.title=l.textContent}});
+  const vb=$('#verBadge');if(vb){const o=new MutationObserver(()=>{if(vb.title!==vb.textContent)vb.title=vb.textContent});o.observe(vb,{childList:true,characterData:true,subtree:true});vb.title=vb.textContent}
+  if(!$('#hdrMenuBtn')){const q=$('#quitBtn'),m=document.createElement('button');m.type='button';m.className='btn ghost';m.id='hdrMenuBtn';m.title='Menü';m.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lbl">Menü</span>';q.parentNode.insertBefore(m,q);
+    m.onclick=e=>{e.stopPropagation();let p=$('#hdrMenu');if(p){p.remove();return}p=document.createElement('div');p.id='hdrMenu';p.className='hdrmenu';
+      [['statBtn','Statistik'],['miniBtn','Extern'],['dualBtn','2 Monitore'],['bgBtn','Hintergrund'],['swapBtn','Monitore tauschen'],['helpBtn','Kurzanleitung'],['themeBtn','Design']].forEach(([id,t])=>{const o=$('#'+id);if(!o||o.hidden)return;const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{p.remove();o.click()};p.appendChild(b)});
+      document.body.appendChild(p);const r=zr(m);p.style.top=(r.bottom+6)+'px';p.style.left=Math.max(8,r.right-240)+'px';setTimeout(()=>document.addEventListener('click',function c(){p.remove();document.removeEventListener('click',c)}),0)}}
+  if($('#hdrSel'))$('#hdrSel').onchange=e=>hdrSet(e.target.value);
+  hdrSet(KV.get('bvc-hdr')||'a')}catch(e){console.error(e)}}
+setTimeout(hdrInit,300);
+
 /* 6: Auto-Nachschub groß oben */
 function extBig(){const h=$('.mn-head'),c=$('#extAuto');if(!h||!c||$('#extBig'))return;const l=c.closest('label');const big=document.createElement('label');big.id='extBig';big.className='extbig';big.title=l?l.textContent.trim():'';
   big.innerHTML='<span>Auto-Nachschub</span>';big.prepend(c);const n=$('#extAutoN');if(n){n.style.width='48px';big.append(n,document.createTextNode(' Filme'))}
@@ -2288,7 +2367,7 @@ function nasDraw(){const el=$('#mnNasSsh');if(!el)return;const r=MN.nas;if(!r){e
     <div class="hint" style="margin-top:6px">Stand: ${esc(r.error||'noch nicht verbunden')}</div></details>`;
     $('#nasKey').onclick=()=>api('/api/mini',{action:'naskey'}).then(k=>{const c=$('#nasCmd');c.textContent=k.cmd;c.hidden=false;$('#nasCopy').hidden=false;$('#nasCopy').onclick=()=>{try{navigator.clipboard.writeText(k.cmd);toast('Kopiert')}catch(e){}}});
     const d=el.querySelector('details');if(MN.nasOpen)d.open=true;d.ontoggle=()=>{MN.nasOpen=d.open}}}
-function mnPoll(){clearTimeout(MNT);if(!mnOn())return;
+function mnPoll(){clearTimeout(MNT);if(!mnOn()){MNT=null;return}
   nasPoll();
   (MN.ok?api('/api/mini',{action:'stats'}).then(r=>{MN.st=r.stats||{}}).catch(()=>{}):Promise.resolve()).then(()=>{mnDraw();MNT=setTimeout(mnPoll,3000)})}
 function mnGpuName(g){g=String(g||'');const m=g.match(/\[([^\]]*(Radeon|GeForce|Arc|RX)[^\]]*)\]/g);if(m)return m[m.length-1].replace(/[\[\]]/g,'').slice(0,34);return g.replace(/^[0-9a-f:.]+\s*/i,'').replace(/VGA compatible controller:?|Display controller:?/i,'').replace(/Advanced Micro Devices, Inc\.|\[AMD\/ATI\]/g,'AMD').trim().slice(0,34)||'Grafikkarte'}
