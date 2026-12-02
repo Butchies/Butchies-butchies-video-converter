@@ -130,3 +130,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.17.15: Server setzt beim Ausliefern von index.html `<body data-theme/data-skin>` aus config ls bvc-theme (Standard lightblue, Skin-Zuordnung), dazu Inline-Skript direkt nach <body> (localStorage-Rückfall) – kein Neon-Aufblitzen im Splash.
 - 2.17.16: ieBar-Abgleich (2.17.12) setzt bei reinem Fortschritt nur `.qi[data-id] .bar i` – kein renderQ/mnDraw mehr alle 2,5 s (Blinken).
 - 2.17.17 (Nutzerwunsch): #sCompat-Option '' heißt „Normal“; Intern (nicht M2-Mini) startet immer mit '' (bvc-compat wird beim Start nicht mehr gelesen).
+- 3.0.0 Final (FINAL.txt): Abschluss-Prüfung (pyflakes/bandit/Selftest/Playwright-Sweep /tmp/h/mini/sweep.py). Update-Download nur von https://github.com/UPD_REPO/releases/download/, Asset-Name per Path().name; `log()` maskiert mit esc(). PDF-Anleitung `docs/Anleitung.pdf` (Quelle `docs/anleitung.html`, Bilder `docs/img/`).

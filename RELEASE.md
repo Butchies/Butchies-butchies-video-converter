@@ -1,3 +1,8 @@
+**Neu in 3.0.0 – Final**
+- Große Abschluss-Prüfung (zwei Durchgänge): Code, Sicherheit, alle Knöpfe, alle 12 Designs, beide Fenster – keine offenen Fehler.
+- Sicherer: Updates werden nur noch von der eigenen GitHub-Seite geladen; Dateinamen mit Sonderzeichen können im Protokoll nichts mehr anrichten.
+- Neu: ausführliche PDF-Anleitung (Kurz- und Komplett-Anleitung mit Inhaltsverzeichnis).
+
 **Neu in 2.17.17**
 - Format heißt jetzt „Normal“ und steht beim Start auf dem Haupt-PC immer auf „Normal“.
 
