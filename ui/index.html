@@ -2194,7 +2194,7 @@ const MINIST=()=>isMini2()&&document.body.classList.contains('ministudio');
 /* Auto-Nachschub für Extern (läuft im Fenster auf Monitor 2) */
 function extAutoUi(){const c=$('#extAuto'),n=$('#extAutoN');if(!c||c.dataset.init)return;c.dataset.init=1;c.checked=KV.get('bvc-extauto')==='1';n.value=KV.get('bvc-extauton')||'5';
   c.onchange=()=>{KV.set('bvc-extauto',c.checked?'1':'0');extAutoTick()};n.onchange=()=>KV.set('bvc-extauton',String(Math.max(1,+n.value||5)))}
-function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(!isMini2()||MINIST()){if(st&&MINIST())st.textContent='⏸ aus im Manuell-Modus';return}if(KV.get('bvc-extauto')!=='1'){if(st)st.textContent='';return}
+function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(window.EXT_HOLD){if(st)st.textContent='⏸ gestoppt – startet erst wieder, wenn du auf Start drückst';return}if(!isMini2()||MINIST()){if(st&&MINIST())st.textContent='⏸ aus im Manuell-Modus';return}if(KV.get('bvc-extauto')!=='1'){if(st)st.textContent='';return}
   if(!mnUse()){if(st)st.textContent='⏸ wartet – Extern ist nicht verbunden.';return}
   if(!cpMode()){if(st)st.textContent='⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).';return}
   const mine=Q.filter(q=>q.mini),busy=mine.some(q=>['run','queued'].includes(q.state)),wait=mine.filter(q=>q.state==='wait'&&!(q.bad&&!q.force));
@@ -3984,6 +3984,21 @@ $('#queueBtn').onclick=()=>{QDSIG='';const d=$('#queueDlg');if(!d.open){try{d.sh
 $('#qdClose').onclick=()=>$('#queueDlg').close();
 $('#qdStart').onclick=()=>{$('#queueDlg').close();$('#bStart').click()};
 $('#qdPause').onclick=()=>{$('#bPause').click();QDSIG='';qdRender()};
+
+/* Stopp: 1 Klick = laufender Film wird fertig, danach nichts mehr · Doppelklick = sofort stoppen (Nutzerwunsch) */
+async function softStop(mini){const nm=mini?'Extern':'Intern';
+  if(WAIT){clearInterval(WAIT);WAIT=null}START_AFTER=false;if(mini)window.EXT_HOLD=1;else window.INT_HOLD=1;
+  try{const r=await api('/api/jobs');const mine=r.jobs.filter(j=>mini?j.slot==='mini':j.slot!=='mini');
+    const ids=mine.filter(j=>['wartet','wartet-neu'].includes(j.state)).map(j=>j.id);if(ids.length)await api('/api/cancel',{ids});
+    const run=mine.some(j=>j.state==='läuft');
+    Q.forEach(q=>{if(!!q.mini===mini&&q.state==='queued')q.state='wait'});try{renderQ()}catch(e){}try{mnDraw()}catch(e){}
+    toast(run?`⏹ ${nm}: Der laufende Film wird noch fertig gemacht, danach stoppt ${nm}. Doppelklick auf Stopp = sofort stoppen.`:`⏹ ${nm} gestoppt.`);
+    log('ai',`${nm}: Stopp nach dem laufenden Film (${ids.length} wartende abgebrochen).`)}catch(e){toast('Stopp fehlgeschlagen: '+e.message)}}
+function stopBtn(id,mini){const b=$(id);if(!b||b.dataset.st)return;const hard=b.onclick;b.dataset.st='1';let t=null;
+  b.onclick=e=>{if(t){clearTimeout(t);t=null;hard&&hard.call(b,e);return}t=setTimeout(()=>{t=null;softStop(typeof mini==='function'?mini():mini)},330)};
+  b.title='1 Klick: laufender Film wird fertig, danach Stopp · Doppelklick: sofort stoppen'}
+['#bStart','#mnStart','#qdStart'].forEach(s=>{const b=$(s);if(b)b.addEventListener('click',()=>{window.EXT_HOLD=0;window.INT_HOLD=0},true)});
+stopBtn('#bStop',()=>MINIST());stopBtn('#mnStop',true);
 $('#qdStop').onclick=()=>{$('#bStop').click();QDSIG='';qdRender()};
 $('#qdClear').onclick=()=>{$('#bClear').click();QDSIG='';qdRender()};
 $('#qdAdd').onclick=()=>{if(REAL)pickAdd('files');else $('#iFiles').click()};
