@@ -2197,6 +2197,12 @@ function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(!isMini2()||M
   if(!cpMode()){if(st)st.textContent='⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).';return}
   const mine=Q.filter(q=>q.mini),busy=mine.some(q=>['run','queued'].includes(q.state)),wait=mine.filter(q=>q.state==='wait'&&!(q.bad&&!q.force));
   /* 2.17.13: Auto-Nachschub hält die Liste klein – nie mehr als N wartende, der Rest bleibt im Format-Scan und kommt später nach */
+  /* 2.17.14: im Auto-Modus Übersprungene (schon da) und Fertige von selbst aus der Liste nehmen – und merken, damit sie nicht wiederkommen */
+  {let S;try{S=new Set(JSON.parse(KV.get('bvc-extskip')||'[]'))}catch(e){S=new Set()}let C;try{C=JSON.parse(KV.get('bvc-extcnt')||'{}')}catch(e){C={}}const ck=new Set(C.k||[]);let n=0;
+   for(let i=Q.length-1;i>=0;i--){const q=Q[i];if(!q.mini)continue;const k=String(q.path||q.name);
+     if(q.state==='skip'||q.cpSkip||(q.state==='done'&&ck.has(k))){S.add(k.toLowerCase());Q.splice(i,1);n++}}
+   if(n){KV.set('bvc-extskip',JSON.stringify([...S].slice(-5000)));try{renderQ()}catch(e){}try{mnDraw()}catch(e){}try{extSave()}catch(e){}}}
+  const mine2=Q.filter(q=>q.mini);wait.length=0;mine2.filter(q=>q.state==='wait'&&!(q.bad&&!q.force)).forEach(q=>wait.push(q));
   const kN=Math.max(1,+(KV.get('bvc-extauton')||5));
   if(wait.length>kN){const drop=new Set(wait.slice(kN).map(q=>q.id));for(let i=Q.length-1;i>=0;i--)if(drop.has(Q[i].id))Q.splice(i,1);try{renderQ()}catch(e){}try{mnDraw()}catch(e){}try{extSave()}catch(e){}log('ai',`Auto-Nachschub: Liste auf ${kN} wartende Filme gekürzt – der Rest kommt nach und nach.`);wait.length=kN}
   if(busy){if(st)st.textContent=`▶ arbeitet · ${wait.length} warten noch`;return}
@@ -2983,7 +2989,7 @@ function fmtRender(){
 /* Was wird umgewandelt? Markierte im alten Format, sonst alle ohne neue Fassung */
 const fmtN=()=>Math.max(1,+($('#fmtMkNn')&&$('#fmtMkNn').value)||20);
 /* 2.17.5: nie schon fertige (neue Fassung vorhanden) einreihen; ohne Markierung nur die Anzahl aus „Nächste [N]“ */
-function fmtTodo(g,sel){const ok=new Map(g.old.filter(r=>!r.have&&!r.x.queued&&(!sel.length||FSEL.has(r.x.full))).map(r=>[r.x.full,r.x]));if(sel.length)return [...ok.values()];
+function fmtTodo(g,sel){let SK;try{SK=new Set(JSON.parse(KV.get('bvc-extskip')||'[]'))}catch(e){SK=new Set()}const ok=new Map(g.old.filter(r=>!r.have&&!r.x.queued&&!SK.has(String(r.x.full).toLowerCase())&&(!sel.length||FSEL.has(r.x.full))).map(r=>[r.x.full,r.x]));if(sel.length)return [...ok.values()];
   /* ohne Markierung: die ersten N in der Reihenfolge, wie sie in der Liste stehen (Rest egal) */
   const seen=new Set(),out=[];for(const r of (FVIEW||[])){const x=(r.a||r.b||{}).x;if(x&&ok.has(x.full)&&!seen.has(x.full)){seen.add(x.full);out.push(x);if(out.length>=fmtN())return out}}
   for(const x of ok.values()){if(out.length>=fmtN())break;if(!seen.has(x.full)){seen.add(x.full);out.push(x)}}return out}

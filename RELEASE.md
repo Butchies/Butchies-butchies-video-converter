@@ -1,3 +1,6 @@
+**Neu in 2.17.14**
+- Extern Auto: Übersprungene Filme („schon umgewandelt“) und fertige Filme verschwinden von selbst aus der Liste und werden gemerkt – sie kommen beim Nachschub nicht wieder rein und stauen die Liste nicht mehr.
+
 **Neu in 2.17.13**
 - Auto-Nachschub wirkt jetzt richtig: In der Extern-Liste warten nie mehr als die eingestellte Anzahl Filme. Zu viele werden aus der Liste genommen (bleiben im Format-Scan) und kommen nach und nach wieder, sobald der Extern frei ist. Es werden auch nur so viele gestartet.
 
