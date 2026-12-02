@@ -1,3 +1,6 @@
+**Neu in 2.14.5**
+- NAS-Anleitung: fstab-Zeile nutzt jetzt den Benutzernamen (uid=/gid=) statt $(id …) – vorher „parse error“, NAS war nicht dauerhaft eingebunden.
+
 **Neu in 2.14.4**
 - NAS-Anleitungsfenster: sagt jetzt genau, welches Programm (Windows-PowerShell, Schritt 0 verbindet per ssh mit dem Extern) und welche Anmeldung bei welchem Schritt nötig ist (Passwort vom Extern bzw. deine NAS-Anmeldung).
 

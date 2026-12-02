@@ -2388,7 +2388,7 @@ $('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 S
   else{const g=mnGuessMap(i);if(g.length){R.push(['ok','Ordner automatisch zugeordnet: '+esc(g.map(m=>m[0].split('\\\\').pop()+' → '+m[1]).join(', '))]);if(!$('#msMap').value.trim())$('#msMap').value=g.map(m=>m.join(' = ')).join('\n')}
     else{const sh=mnShares();
       if(sh.length){for(const x of sh){try{const r=await api('/api/mini',{action:'resolve',name:x.host});if(r.ip)x.host=r.ip}catch(e){}}
-        const cmd=sh.map(x=>`sudo mkdir -p ${x.lin} && sudo mount -t cifs //${x.host}/${x.share} ${x.lin} -o guest,uid=$(id -u),gid=$(id -g),iocharset=utf8,vers=3.0`).join(' && ');
+        const cmd=sh.map(x=>`sudo mkdir -p ${x.lin} && sudo mount -t cifs //${x.host}/${x.share} ${x.lin} -o guest,uid=${u},gid=${u},iocharset=utf8,vers=3.0`).join(' && ');
         if(!$('#msMap').value.trim())$('#msMap').value=sh.map(x=>x.win+' = '+x.lin).join('\n');
         const me=($('#msUser').value.trim()||'butchies')+'@'+($('#msHost').value.trim()||'butchies-ki');
         R.push(['w','Das NAS ist auf dem Extern noch nicht eingebunden. Die Zuordnung habe ich unten schon eingetragen.']);
@@ -3227,7 +3227,7 @@ function extMountHelp(bad,user){const m=bad[0],ip=m.ip||m.server||'NAS-ADRESSE',
   const cmds=[['0. Am Windows-PC: Start drücken, „PowerShell“ tippen, öffnen und das hier einfügen – dann mit dem Passwort vom Extern (Benutzer „'+u+'“) anmelden',`ssh ${u}@${host}`],['1. Werkzeug installieren (fragt nach dem Passwort vom Extern)','sudo apt install -y cifs-utils'],
     ['2. Ordner anlegen',`sudo mkdir -p "${mp}"`],
     ['3. NAS-Zugang hinterlegen: DEINNAME / DEINPASSWORT durch deine NAS-Anmeldung ersetzen (die gleiche, mit der du unter Windows \\\\'+(m.server||ip)+' öffnest) – das Programm sieht sie nie',`sudo sh -c 'printf "username=DEINNAME\\npassword=DEINPASSWORT\\n" > /root/.nas-zugang && chmod 600 /root/.nas-zugang'`],
-    ['4. Dauerhaft eintragen (bleibt nach jedem Neustart)',`echo '//${ip}/${share} ${mp.replace(/ /g,'\\040')} cifs credentials=/root/.nas-zugang,uid=$(id -u ${u}),gid=$(id -g ${u}),iocharset=utf8,vers=3.0,nofail,_netdev,x-systemd.automount 0 0' | sudo tee -a /etc/fstab`],
+    ['4. Dauerhaft eintragen (bleibt nach jedem Neustart)',`echo '//${ip}/${share} ${mp.replace(/ /g,'\\040')} cifs credentials=/root/.nas-zugang,uid=${u},gid=${u},iocharset=utf8,vers=3.0,nofail,_netdev,x-systemd.automount 0 0' | sudo tee -a /etc/fstab`],
     ['5. Jetzt einbinden','sudo systemctl daemon-reload && sudo mount -a && ls "'+mp+'" | head']];
   const all=cmds.map(c=>c[1]).join('\n');
   ask('NAS auf dem Extern nicht eingebunden',`<p>Der Extern findet <b>${esc(mp)}</b> nicht (NAS <b>${esc('\\\\'+(m.server||ip)+'\\'+share)}</b>). Darum wurde für Extern nichts gestartet.</p>
