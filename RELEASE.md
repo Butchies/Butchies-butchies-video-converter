@@ -1,3 +1,7 @@
+**Neu in 2.17.9**
+- Extern-Fenster: Auto-Nachschub-Kasten unten hat jetzt dieselbe Größe wie die Knöpfe daneben.
+- Aufgeräumt: Auf GitHub bleibt nur noch die neueste Version, alte Releases werden beim Bauen gelöscht (vom Nutzer gewünscht).
+
 **Neu in 2.17.8**
 - Extern-Fenster: Auto/Manuell ist gleich beim Start richtig markiert. Während der Extern arbeitet, ist der andere Modus gesperrt – wieder frei, sobald er fertig ist.
 - Extern-Fenster: „Extern starten“, Pause, Stopp und Auto-Nachschub stehen jetzt unten in der Warteschlange (wie im Studio).

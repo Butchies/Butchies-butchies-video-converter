@@ -90,6 +90,14 @@ jobs:
           else { $assets = @("dist\Butchies_Video_Converter-Setup.exe"); if (Test-Path dist\Butchies_Video_Converter-Update.zip) { $assets += "dist\Butchies_Video_Converter-Update.zip" }; gh release create $tag $assets --title "Butchies Video Converter $env:VER" --notes-file notes.md --latest --target $env:GITHUB_SHA }
           if ((Test-Path FINAL.txt) -and ((Get-Content FINAL.txt -Raw).Trim() -eq $env:VER)) { gh release edit $tag --title "Butchies Video Converter AI $env:VER – Final" --notes-file notes.md --prerelease=false --latest }
 
+      - name: Alte Releases aufräumen (nur die neueste bleibt)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $keep = "v$env:VER"
+          $tags = gh release list -L 1000 --json tagName -q '.[].tagName'
+          foreach ($t in $tags) { if ($t -and $t -ne $keep) { gh release delete $t --cleanup-tag -y } }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
