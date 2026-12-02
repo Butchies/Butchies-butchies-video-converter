@@ -1,3 +1,6 @@
+**Neu in 2.17.1**
+- Helle Designs stehen wieder in derselben Reihenfolge wie die dunklen (Hell Lila unter Neon Lila, Hell Blau unter Ozean …).
+
 **Neu in 2.17.0**
 - Design-Auswahl aufgeräumt: zwei Reihen „Dunkel“ und „Hell“ mit je 6 Designs.
 - Neue helle Designs: Hell Sunset, Hell Smaragd, Hell Gold, Hell Grau. „Hell“ heißt jetzt „Hell Lila“.
