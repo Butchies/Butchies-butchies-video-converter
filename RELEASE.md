@@ -1,3 +1,6 @@
+**Neu in 2.16.6**
+- Experimentelle Erweiterung: Häkchen stehen wieder sauber neben ihrem Text.
+
 **Neu in 2.16.5**
 - Fortschrittsfenster: Symbol zwischen „Grafikkarte ·“ und „wandelt um“ wird wieder angezeigt (war riesig und unsichtbar).
 - Extern-Fenster: Knopf ⤢ (großer Fortschritt) im KI-Monitor erscheint jetzt auch, wenn Extern-Filme laufen.

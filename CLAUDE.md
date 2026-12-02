@@ -110,3 +110,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.16.3 (Nutzerwunsch): `mini_opt` Standard AUS (config `mini_batch`/`mini_hold`), UI in `<details id=extExp>` „Experimentelle Erweiterung“ (geht nur auf, wenn etwas an ist).
 - 2.16.4: renderQ-Meta-Tag bei `q.hdr` oder Name mit .DV./.HDR. -> „HDR · wird komplett umgerechnet, dauert länger“ (Tooltip: Prozessor rechnet, 3–5×).
 - 2.16.5: CSS `.pg-big>span` (vorher `.pg-big span` traf auch Symbol-Span in #pgPhase -> 64px transparent = Lücke). `#pgOpen` sichtbar per ieBar, wenn auf der eigenen Seite (ministudio: slot mini, sonst nicht-mini) ein Job läuft. Merke: Selektoren nie `X span` für große Schrift – Symbol-Umwandler fügt Spans ein.
+- 2.16.6: #extOB/#extOH-Labels display:flex nowrap (Häkchen stand allein in eigener Zeile).
