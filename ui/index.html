@@ -783,7 +783,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       </div>
         <div style="margin-bottom:12px"><label class="chk"><input type="checkbox" id="sYt"> <span>🚀 YouTube-Boost: auf 1440p hochrechnen <small style="color:var(--muted);font-weight:500">– YouTube gibt dann mehr Bitrate + besseren Codec, auch in 1080p schärfer (Datei wird größer, nur zum Hochladen)</small></span></label></div>
       <div class="compat real-only" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen.">
-        <label for="sCompat">🌍 Format</label><select id="sCompat"><option value="">wie gewohnt</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select>
+        <label for="sCompat">🌍 Format</label><select id="sCompat"><option value="">Normal</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select>
       </div>
       <div class="arows">
       <div class="arow real-only" data-sec="par">
@@ -2319,7 +2319,7 @@ function viewOpts(){document.body.classList.toggle('apcompact',KV.get('bvc-apcom
   if(!$('#apSum')){const m=$('#apMini');if(m){const s=document.createElement('div');s.id='apSum';s.className='row';s.style.cssText='gap:8px;align-items:center;margin:6px 0 10px';
     s.innerHTML='<b>Kompakt</b><span class="m" id="apSumT" style="flex:1;font-size:12px;color:var(--muted)"></span><button class="btn sm" id="apSumB">▾ Details</button>';m.after(s);
     $('#apSumB').onclick=()=>{document.body.classList.toggle('apopen');$('#apSumB').textContent=document.body.classList.contains('apopen')?'▴ Weniger':'▾ Details'}}}
-  const t=$('#apSumT');if(t){const c=$('#sCompat');t.textContent=(c&&c.value?c.selectedOptions[0].text:'wie gewohnt')+' · '+(($('#oDir')||{}).value||'neben dem Original')}}
+  const t=$('#apSumT');if(t){const c=$('#sCompat');t.textContent=(c&&c.value?c.selectedOptions[0].text:'Normal')+' · '+(($('#oDir')||{}).value||'neben dem Original')}}
 function ptopMove(){const p=$('.ptop'),f=$('#fmtCard');if(!p||!f||$('#fmtHead'))return;const c=document.createElement('div');c.className='card real-only';c.id='fmtHead';c.style.marginTop='14px';
   const h2=f.querySelector(':scope>h2'),row=f.querySelector(':scope>.row');if(!h2||!row)return;c.append(h2,row);p.appendChild(c);if(!f.querySelector('#fmtOut:not([hidden])'))f.style.display='';}
 setTimeout(ptopMove,800);
@@ -3623,7 +3623,7 @@ async function compatStart(todo){
   return realRun({plan,slots:[...new Set(plan.map(p=>p.slot))],single:0,par:0},settings(),`${CP[m].n}: ${plan.length} Datei(en) → ${esc(dir)}`);
 }
 function cpUI(){$('.sizes').style.opacity=cpMode()?'.4':''}
-$('#sCompat').value=(typeof isMini2==='function'&&isMini2()?(KV.get('bvc-compat-ext')??'h265'):KV.get('bvc-compat'))||'';if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
+$('#sCompat').value=(typeof isMini2==='function'&&isMini2()?(KV.get('bvc-compat-ext')??'h265'):'')||'';/* 2.17.17: Intern startet immer mit Normal */if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
 const cpSet=v=>{$('#sCompat').value=v;KV.set(typeof isMini2==='function'&&isMini2()?'bvc-compat-ext':'bvc-compat',v);cpUI();Q.forEach(q=>{if(q.cpSkip){q.cpSkip='';if(q.state==='skip')q.state='wait'}});update()};
 if(cpMode())setTimeout(update,0);
 $('#sCompat').onchange=()=>cpSet($('#sCompat').value);

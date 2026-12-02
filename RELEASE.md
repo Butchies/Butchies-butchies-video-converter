@@ -1,3 +1,6 @@
+**Neu in 2.17.17**
+- Format heißt jetzt „Normal“ und steht beim Start auf dem Haupt-PC immer auf „Normal“.
+
 **Neu in 2.17.16**
 - Extern-Liste blinkt nicht mehr alle 2 Sekunden – nur der Fortschrittsbalken bewegt sich.
 
