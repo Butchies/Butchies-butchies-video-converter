@@ -966,7 +966,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="studio">
     <div class="col left">
       <div class="card"><h2>⚙️ Einstellungen Extern <span class="sub"><button type="button" class="btn sm" id="mnHelp" title="Anleitung: Wie funktioniert der Extern?">❔ Anleitung</button></span></h2>
-        <div class="f" style="margin-bottom:10px"><label>Wer arbeitet mit?</label><div id="mnWho2" class="trk"></div></div><div class="f" style="margin-bottom:10px"><label>Verteilung</label><select id="mnDist"><option value="auto">KI: wählt pro Film Grafikkarte oder Prozessor</option><option value="fast">So schnell wie möglich (Grafikkarte)</option><option value="quality">Beste Qualität (nur Prozessor, x265)</option></select></div><div class="hint" id="mnWhoInfo2" style="margin:0 0 12px"></div>
+        <div class="f" style="margin-bottom:10px"><label>🤖 Auto-Nachschub</label><label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12px"><input type="checkbox" id="extAuto"> <span>Extern holt sich selbst je <input type="number" id="extAutoN" min="1" value="5" style="width:48px;padding:1px 4px"> offene Filme aus dem Format-Scan (Ordner B) und startet sie. Wenn die fertig sind, kommen die nächsten. Filme, die schon in einer Liste stehen, nimmt er nie.</span></label><div class="hint" id="extAutoSt"></div></div><div class="f" style="margin-bottom:10px"><label>Wer arbeitet mit?</label><div id="mnWho2" class="trk"></div></div><div class="f" style="margin-bottom:10px"><label>Verteilung</label><select id="mnDist"><option value="auto">KI: wählt pro Film Grafikkarte oder Prozessor</option><option value="fast">So schnell wie möglich (Grafikkarte)</option><option value="quality">Beste Qualität (nur Prozessor, x265)</option></select></div><div class="hint" id="mnWhoInfo2" style="margin:0 0 12px"></div>
         <div class="arows">
           <div class="arow"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div></div></div>
           <div class="arow"><div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ordner-Zuordnung</b><small id="mnMapSum">–</small></div><button type="button" class="btn sm pri" id="mnMapBtn">📁 Ordner ändern</button></div></div>
@@ -2116,6 +2116,30 @@ function miniStudio(on){if(!isMini2())on=false;document.body.classList.toggle('m
   else if(isMini2()){_showTab('mini');$('.brand b').innerHTML='Extern <span class="ai-mark">· Monitor 2</span>';try{mnDraw()}catch(e){}}}
 $$('#mnMode [data-mm]').forEach(b=>b.onclick=()=>miniStudio(b.dataset.mm==='man'));
 const MINIST=()=>isMini2()&&document.body.classList.contains('ministudio');
+/* Auto-Nachschub für Extern (läuft im Fenster auf Monitor 2) */
+function extAutoUi(){const c=$('#extAuto'),n=$('#extAutoN');if(!c||c.dataset.init)return;c.dataset.init=1;c.checked=KV.get('bvc-extauto')==='1';n.value=KV.get('bvc-extauton')||'5';
+  c.onchange=()=>{KV.set('bvc-extauto',c.checked?'1':'0');extAutoTick()};n.onchange=()=>KV.set('bvc-extauton',String(Math.max(1,+n.value||5)))}
+function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(!isMini2()||KV.get('bvc-extauto')!=='1'){if(st)st.textContent='';return}
+  if(!mnUse()){if(st)st.textContent='⏸ wartet – Extern ist nicht verbunden.';return}
+  if(!cpMode()){if(st)st.textContent='⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).';return}
+  const mine=Q.filter(q=>q.mini),busy=mine.some(q=>['run','queued'].includes(q.state)),wait=mine.filter(q=>q.state==='wait'&&!(q.bad&&!q.force));
+  if(busy){if(st)st.textContent=`▶ arbeitet · ${wait.length} warten noch`;return}
+  if(wait.length){if(st)st.textContent=`▶ starte ${wait.length} Film(e) …`;realStart({});return}
+  let l=[];try{l=fmtTodo(fmtGroups(),[])}catch(e){}
+  if(!l.length){if(st)st.textContent='✓ nichts mehr offen – Format-Scan (Ordner B) einmal laufen lassen, falls neue Filme dazukamen.';return}
+  const k=Math.max(1,+(KV.get('bvc-extauton')||5));procEntries(l.slice(0,k),false,'mini');if(st)st.textContent=`➕ hole ${Math.min(k,l.length)} Film(e) aus dem Format-Scan …`;log('ai',`Auto-Nachschub Extern: ${Math.min(k,l.length)} Film(e) geholt.`)
+}catch(e){console.error(e)}}
+setInterval(extAutoTick,30000);setTimeout(extAutoTick,4000);
+/* Einmalige Anleitung nach Installation / Update auf 2.12 */
+function guide212(){if(!REAL||KV.get('bvc-guide212')==='1'||M2)return;if(document.querySelector('.tour-card')||$('#modal').classList.contains('on')){setTimeout(guide212,3000);return}KV.set('bvc-guide212','1');
+  ask('👋 Neu: Intern & Extern – kurze Anleitung',`<ol style="line-height:1.6;padding-left:18px;margin:0">
+  <li><b>Intern</b> = dieser PC (Monitor 1, Studio). <b>Extern</b> = die KI-Maschine (Mini-PC). Beide haben <b>eigene Listen</b> und arbeiten <b>gleichzeitig</b>.</li>
+  <li><b>Filme verteilen:</b> Im Ordner-Abgleich oder Format-Scan markieren und auf <b>„🖥 → Intern“</b> oder <b>„🖧 → Extern“</b> drücken. Mit <b>„🖧 Nächste [20] für Extern markieren“</b> nimmst du eine feste Anzahl.</li>
+  <li>Filme, die schon in einer Liste stehen, sind <b>gesperrt</b> (Schild „schon in …“) – „Alle markieren“ überspringt sie. Nichts landet doppelt.</li>
+  <li><b>Nichts startet von selbst:</b> Intern startest du im Studio mit „Umwandlung starten“.</li>
+  <li><b>Extern auf Monitor 2</b> hat oben zwei Seiten: <b>✋ Manuell</b> = dein Studio für Extern (hineinziehen, starten, stoppen). <b>🤖 Auto</b> = Übersicht; dort kannst du den <b>Auto-Nachschub</b> anhaken – dann holt sich Extern selbst die offenen Filme aus dem Format-Scan (Ordner B).</li>
+  <li>Stopp/Pause im Studio betreffen nur Intern, auf der Extern-Seite nur Extern.</li></ol>`,[{t:'Alles klar',cls:'pri'}])}
+setTimeout(guide212,7000);
 function m2MiniSwitch(want){if(!M2||MINI2){return}const b=document.body,has=b.classList.contains('mini2'),on=want===undefined?!has:!!want;if(on===has)return;b.classList.toggle('mini2',on);
   if(on){window.dropZone='conv';_showTab('mini');mnOpenNow();try{dFlash()}catch(e){}setTimeout(()=>miniStudio(KV.get('bvc-ministudio')==='1'),50)}else{document.body.classList.remove('ministudio');_showTab('cmp');clearTimeout(MNT)}
   $('.brand b').innerHTML=on?'Extern <span class="ai-mark">· Monitor 2</span>':'Ordner-Abgleich <span class="ai-mark">· Monitor 2</span>';$('#mnClose').hidden=true}
@@ -3302,7 +3326,7 @@ function sndJob(q,c){
 async function realStart0(opts){
   opts=opts||{};
   if(!RUN.on)Q.forEach(q=>{if(q.state==='queued'||q.state==='run'){q.state='wait';q.prog=0}}); /* hängengebliebene Reste (z. B. abgebrochener Extern) wieder startbar */
-  const side=opts.only?null:(MINIST()?'mini':'main');
+  const side=opts.only?null:(isMini2()?'mini':'main');
   let todo=Q.filter(q=>(side==='main'?!q.mini:side==='mini'?q.mini:true)&&(opts.snd?!['run','queued'].includes(q.state):!['done','run','queued'].includes(q.state))&&!(q.bad&&!q.force)&&(opts.only?opts.only.has(q.id):!q.off));
   if(!todo.length){const ob=opts.only?Q.filter(q=>opts.only.has(q.id)):[],nd=ob.filter(q=>q.state==='done').length,nb=ob.filter(q=>q.bad&&!q.force).length;const t=opts.snd?'Keine Datei ausgewählt.':ob.length?`Nichts zu tun – ${nd} schon fertig, ${nb} defekt/nicht lesbar.`:'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
   if(!opts.snd&&cpMode())return compatStart(todo);

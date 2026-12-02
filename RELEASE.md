@@ -1,3 +1,7 @@
+**Neu in 2.12.1**
+- **Auto-Nachschub für Extern** (Extern → 🤖 Auto, Haken setzen): Extern holt sich selbst je 5 (einstellbar) offene Filme aus dem Format-Scan (Ordner B), startet sie und holt danach die nächsten. Bereits eingereihte Filme nimmt er nie.
+- **Einmalige Anleitung** nach der Installation/dem Update: erklärt Intern, Extern, Verteilen, Sperre und Auto-Nachschub.
+
 **Neu in 2.12.0**
 - **Mini-PC heißt jetzt „Extern“, Monitor 1 heißt „Intern“.**
 - **Extern hat zwei Unterseiten:** „✋ Manuell“ ist eine Kopie des Studios (Autopilot, Dateien & Ordner, eigene Liste, KI-Analyse, KI-Monitor, Netzwerk) nur für den externen Rechner. „🤖 Auto“ ist die bisherige Übersicht.
