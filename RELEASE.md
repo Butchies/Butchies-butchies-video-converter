@@ -1,3 +1,6 @@
+**Neu in 2.15.1**
+- Extern arbeitet im Stapel: holt bis zu 10 Filme auf seine SSD, wandelt alle um (Ergebnis bleibt erst auf der SSD), kopiert dann alle fertigen Filme zurück aufs NAS, löscht seine Kopien und holt den nächsten Stapel. Während er umwandelt, wird das NAS gar nicht belastet.
+
 **Neu in 2.15.0**
 - Extern holt bis zu 10 wartende Filme vorab auf seine eigene SSD (immer einer nach dem anderen, mit niedriger Priorität) und wandelt dann von dort um – das NAS muss nicht mehr zwei Filme gleichzeitig liefern. Nach dem Umwandeln wird die Kopie gelöscht, 25 GB bleiben immer frei.
 

@@ -3576,7 +3576,7 @@ async function realRun(pl,s,startMsg){
     const byId={};r.jobs.forEach(j=>byId[j.id]=j);
     let running=null;const runs=[];
     for(const q of Q){const j=q.jid&&byId[q.jid];if(!j)continue;
-      const ns={läuft:'run',wartet:'queued','wartet-neu':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
+      const ns={läuft:'run',wartet:'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
       if(ns!==q.state){
         if(ns==='run'){log('',(q.run||q.a).compat?`▶ 🌍 ${esc(q.name)}`:(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
         if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;learnJob(q,j)}
