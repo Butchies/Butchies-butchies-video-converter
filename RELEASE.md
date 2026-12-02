@@ -1,3 +1,7 @@
+**Neu in 2.11.27**
+- **Hineinlegen startet nicht mehr von selbst:** Format-Scan und Ordner-Abgleich legen Filme nur in die Warteschlange. Gestartet wird erst, wenn du auf Start drückst.
+- **Neuer Knopf „🖧 → Mini-PC“** im Format-Scan und „🖧 Markierte in Mini-PC-Warteschlange“ im Ordner-Abgleich: Damit legst du Filme gezielt in die Warteschlange der KI-Maschine. Von Hand zugeordnete Filme schiebt die KI-Aufsicht nicht mehr um.
+
 **Neu in 2.11.26**
 - **Eine Warteliste, ein Auftrag:** Beim Klick auf „Alle … umwandeln“ werden zuerst alle Filme eingelesen (geht jetzt in Sekunden, weil der Format-Scan schon alles kennt), dann startet EIN Auftrag für Haupt-PC und Mini-PC zusammen. Vorher startete nur der erste Schwung, und die übrigen warteten auf „die laufende Liste“.
 

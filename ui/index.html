@@ -1052,7 +1052,8 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
       <button type="button" class="btn sm" id="fmtNone">Markierung aufheben</button>
       <button type="button" class="btn sm" id="fmtOld" title="Markiert die alten Dateien, zu denen es schon eine neue Fassung mit gleicher Länge gibt (4K und HDR nie)">✨ Alte mit neuer Fassung markieren</button>
       <span style="flex:1"></span><span id="fmtMk" style="font-size:12px;color:var(--mut)"></span>
-      <button type="button" class="btn sm pri" id="fmtGo">🎞️ Umwandeln</button>
+      <button type="button" class="btn sm pri" id="fmtGo">➕ In Warteschlange</button>
+      <button type="button" class="btn sm" id="fmtMini" title="Diese Filme kommen in die Warteschlange der KI-Maschine (Mini-PC) – startet nicht von selbst">🖧 In Mini-PC-Warteschlange</button>
       <button type="button" class="btn sm" id="fmtDel">🗑 Markierte löschen</button>
     </div>
     <div class="tbl" id="fmtTbl"></div>
@@ -1088,7 +1089,8 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
     <span style="flex:1"></span>
     <span id="mkInfo" style="font-size:12px;color:var(--mut)"></span>
     <button class="btn sm" id="bDelMk" disabled>🗑 Markierte löschen</button>
-    <button class="btn sm pri" id="bProcMk" disabled>⚙ Markierte verarbeiten</button>
+    <button class="btn sm pri" id="bProcMk" disabled>➕ Markierte in Warteschlange</button>
+    <button class="btn sm" id="bProcMini" disabled title="Markierte Filme in die Warteschlange der KI-Maschine (Mini-PC) – startet nicht von selbst">🖧 Markierte in Mini-PC-Warteschlange</button>
   </div>
   <div class="tbl" id="cmpTbl"><div class="empty">Ordner A und B laden (oder Demo) – der Abgleich startet automatisch.</div></div>
   <div class="hint">☐ markieren · ⚙ verarbeiten (ab in den Konverter) · 🗑 löschen</div>
@@ -2543,7 +2545,7 @@ function renderCmp(){
   $$('[data-proc]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.proc);if(x)procEntries([x])});
   $$('[data-play2]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.play2);if(x)playEntry(x)});
 }
-function updMk(){try{renderBil()}catch(e){}const n=MK.size,sz=[...MK].reduce((s,x)=>s+x.size,0);$('#mkInfo').textContent=n?`${n} markiert · ${fmtMB(sz/1048576)}`:'';$('#bDelMk').disabled=!n;$('#bProcMk').disabled=!n;
+function updMk(){try{renderBil()}catch(e){}const n=MK.size,sz=[...MK].reduce((s,x)=>s+x.size,0);$('#mkInfo').textContent=n?`${n} markiert · ${fmtMB(sz/1048576)}`:'';$('#bDelMk').disabled=!n;$('#bProcMk').disabled=!n;$('#bProcMini').disabled=!n;$('#bProcMini').hidden=!(MN&&MN.conf&&MN.conf.host);
   $('#trashInfo').innerHTML=TRASH.length?`🗑 Papierkorb: ${TRASH.length} Datei(en) · ${fmtMB(TRASH.reduce((s,x)=>s+x.size,0)/1048576)} <button class="btn sm" id="bRestore">Alle wiederherstellen</button>`:'';
   const br=$('#bRestore');if(br)br.onclick=()=>restore(TRASH.slice())}
 $('#bCmp').onclick=async()=>{if(REAL&&(SRC.A||SRC.B)){for(const x of ['A','B'])if(SRC[x])await realScan(x,SRC[x],false,true);return}compare()}; $('#cTh').onchange=()=>CMP&&compare(); $('#cVid').onchange=()=>autoCmp();
@@ -2554,7 +2556,8 @@ $('#bMarkAll').onclick=()=>{if(!CMP)return;const rows=cTab==='all'?(CMP._all||[]
   const all=l.every(x=>MK.has(x));l.forEach(x=>all?MK.delete(x):MK.add(x));renderCmp();
   toast(all?`Markierung von ${l.length} Datei(en) aufgehoben.`:`${l.length} Datei(en) markiert – jetzt „⚙ Markierte verarbeiten“ oder „🗑 Markierte löschen“.`)};
 $('#bDelMk').onclick=()=>askDelete([...MK]);
-$('#bProcMk').onclick=()=>{procEntries([...MK],true);MK.clear();renderCmp()};
+$('#bProcMk').onclick=()=>{procEntries([...MK],false,'main');MK.clear();renderCmp()};
+$('#bProcMini').onclick=()=>{procEntries([...MK],false,'mini');MK.clear();renderCmp()};
 $('#bAuto').onclick=()=>{
   /* Ziel: Platz schaffen -> das große Original (bei gleicher Größe das in A) vormerken, die umgewandelte Kopie bleibt.
      Nicht vorgemerkt wird nur, wenn die Kopie unter der Mindest-Qualität liegt oder eine andere Länge hat (andere Fassung/abgebrochen).
@@ -2604,7 +2607,7 @@ function kiWatch(){try{if(M2||!cpMode())return;
   if(mnUse()){const nw=Q.filter(q=>q.state==='wait'&&!q.off&&!q.sp&&(q.dur||0)>0);if(nw.length){nw.forEach(q=>{q.sp=true});aiSplit(nw);kiNote(`${nw.length} Film(e) automatisch verteilt.`);renderQ();try{mnDraw()}catch(e){}}}
   const W=Q.filter(q=>q.state==='wait'&&!q.off);
   if(!mnUse()){const a=W.filter(q=>q.mini);if(a.length){a.forEach(q=>{q.mini=false});kiNote(`Mini-PC nicht erreichbar – ${a.length} Film(e) zurück zum Haupt-PC.`);renderQ()}}
-  else{const m=W.filter(q=>q.mini),n=W.filter(q=>!q.mini&&q.mini!==undefined);
+  else{const m=W.filter(q=>q.mini&&!q.man),n=W.filter(q=>!q.mini&&q.mini!==undefined&&!q.man);
     if(Math.abs(m.length-n.length)>1){const big=m.length>n.length?m:n,mv=Math.floor((big.length-(m.length>n.length?n.length:m.length))/2);
       big.slice(-mv).forEach(q=>{q.mini=!q.mini});kiNote(`Verteilung ausgeglichen (${mv} Film(e) auf den anderen PC).`);renderQ()}}
   const el=$('#mnKiSt');if(el){const W2=Q.filter(q=>q.state==='wait'&&!q.off),mm=W2.filter(q=>q.mini).length;
@@ -2612,20 +2615,20 @@ function kiWatch(){try{if(M2||!cpMode())return;
   }catch(e){}}
 setInterval(kiWatch,2500);
 let FMT_NOW='';
-function fmtRemote(j,mode,go){try{const l=JSON.parse(j);if(mode)cpSet(mode);WHO_NOW=null;procEntries(l,go)}catch(e){log('warn','Übergabe vom Ordner-Abgleich: '+e.message)}}
-function procEntries(list,autoGo){
+function fmtRemote(j,mode,go,who){try{const l=JSON.parse(j);if(mode)cpSet(mode);WHO_NOW=null;procEntries(l,false,who||'')}catch(e){log('warn','Übergabe vom Ordner-Abgleich: '+e.message)}}
+function procEntries(list,autoGo,dest){autoGo=false; /* Nutzerwunsch: Hineinlegen startet NIE von selbst */
   /* Ordner-Abgleich auf Monitor 2: Filme ans Studio (Monitor 1) geben – dort wird geprüft, verteilt und gestartet */
   if(REAL&&M2&&!isMini2()){const w=wapi(),l=list.filter(x=>x.full).map(x=>({full:x.full,name:x.name,size:x.size})),md=FMT_NOW;FMT_NOW='';
-    if(w&&l.length){list.forEach(x=>{if(x.full)x.queued=true});w.send('main',`fmtRemote(${JSON.stringify(JSON.stringify(l))},${JSON.stringify(md)},${autoGo?'true':'false'})`);
-      toast(`${l.length} Datei(en) an das Studio übergeben${autoGo?' – die Umwandlung startet dort':''}.`);renderCmp()}
+    if(w&&l.length){list.forEach(x=>{if(x.full)x.queued=true});w.send('main',`fmtRemote(${JSON.stringify(JSON.stringify(l))},${JSON.stringify(md)},false,${JSON.stringify(dest||'')})`);
+      toast(`${l.length} Datei(en) in die ${dest==='mini'?'Mini-PC-':''}Warteschlange gelegt – startet erst, wenn du auf Start drückst.`);renderCmp()}
     return}
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
-    if(autoGo&&l.length>3)toast(`Lese ${l.length} Filme ein – danach startet EIN Auftrag für beide PCs.`);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
       const ids=new Set(fs.map(e=>(Q.find(q=>q.fid===e.id)||{}).id).filter(Boolean));Q.forEach(q=>{if(ids.has(q.id))q.off=false});
-      {const who=WHO_NOW;WHO_NOW=null;if(mnUse()&&who&&who!=='main'&&cpMode()){aiSplit(Q.filter(q=>ids.has(q.id)));renderQ();try{mnDraw()}catch(e){}}}
+      {const who=WHO_NOW;WHO_NOW=null;if(dest==='mini'||dest==='main'){Q.forEach(q=>{if(ids.has(q.id)){q.mini=dest==='mini';q.sp=true;q.man=true}});renderQ();try{mnDraw()}catch(e){}}
+       else if(mnUse()&&who&&who!=='main'&&cpMode()){aiSplit(Q.filter(q=>ids.has(q.id)));renderQ();try{mnDraw()}catch(e){}}}
       if(autoGo)return goConvert(fs.length,ids);
-      toast(`${fs.length} Datei(en) in die Konverter-Warteschlange gelegt.`,'▶ Jetzt umwandeln',()=>goConvert(fs.length,ids))});return}
+      toast(`${fs.length} Datei(en) in die ${dest==='mini'?'Mini-PC-':''}Warteschlange gelegt – startet erst, wenn du auf Start drückst.`)});return}
   let n=0;
   for(const x of list){
     if(Q.some(q=>q.src===x))continue;
@@ -2698,8 +2701,8 @@ function fmtRender(){
   $('#fmtInfo').textContent=`${fmtFiles().length.toLocaleString('de-DE')} Filme · ${R.todo.length} noch umzuwandeln (${sum(R.todo)}) · ${R.pair.length} alt + neu · ${R.neu.length} nur neu${g.open?` · ${g.open} noch nicht geprüft`:''}`;
   const sel=[...FSEL].map(u=>files.get(u)),conv=fmtTodo(g,sel);
   $('#fmtMk').textContent=sel.length?`${sel.length} markiert · ${fmtMB(sel.reduce((n,x)=>n+x.size,0)/1048576)}`:'';
-  $('#fmtDel').disabled=!sel.length;$('#fmtGo').disabled=!conv.length;
-  $('#fmtGo').textContent=sel.length?`🎞️ ${conv.length} markierte umwandeln`:`🎞️ Alle ${conv.length} offenen umwandeln`;
+  $('#fmtDel').disabled=!sel.length;$('#fmtGo').disabled=!conv.length;$('#fmtMini').disabled=!conv.length;$('#fmtMini').hidden=!(MN&&MN.conf&&MN.conf.host);
+  $('#fmtGo').textContent=sel.length?`➕ ${conv.length} markierte in Warteschlange`:`➕ Alle ${conv.length} offenen in Warteschlange`;$('#fmtMini').textContent=sel.length?`🖧 ${conv.length} markierte → Mini-PC`:`🖧 Alle ${conv.length} offenen → Mini-PC`;
 }
 /* Was wird umgewandelt? Markierte im alten Format, sonst alle ohne neue Fassung */
 function fmtTodo(g,sel){return sel.length?g.old.filter(r=>FSEL.has(r.x.full)).map(r=>r.x):g.old.filter(r=>!r.have).map(r=>r.x)}
@@ -2719,8 +2722,8 @@ async function fmtScan(){
 }
 function fmtWhoUi(){const e=$('#fmtWho');if(!e)return;$('#fmtWhoW').hidden=true;if(!e.dataset.init){e.dataset.init=1;e.checked=KV.get('bvc-fmtwho')!=='0';e.onchange=()=>KV.set('bvc-fmtwho',e.checked?'1':'0')}}
 setInterval(()=>{try{fmtWhoUi()}catch(e){}},2000);
-function fmtConvert(l){if(!l.length)return;if(RUN.on&&!M2)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
-  cpSet($('#fmtMode').value);FMT_NOW=$('#fmtMode').value;bgSet('fmt',null);FSEL.clear();fmtRender();WHO_NOW=null;procEntries(l,true)}
+function fmtConvert(l,who){if(!l.length)return;
+  cpSet($('#fmtMode').value);FMT_NOW=$('#fmtMode').value;bgSet('fmt',null);FSEL.clear();fmtRender();WHO_NOW=null;procEntries(l,false,who||'main')}
 $('#fmtScan').onclick=fmtScan;
 $('#fmtMode').value=KV.get('bvc-compat')||'h265';
 $('#fmtMode').onchange=()=>{FSEL.clear();FLIM=200;fmtRender()};
@@ -2731,7 +2734,8 @@ $('#fmtAll').onclick=()=>{const l=FVIEW.map(r=>(r.a||r.b).x.full);if(!l.length)r
 $('#fmtNone').onclick=()=>{FSEL.clear();fmtRender()};
 $('#fmtOld').onclick=()=>{const p=fmtGroups().old.filter(r=>r.have),l=p.filter(r=>!r.q.hdr&&!cpBig(r.q));FSEL.clear();l.forEach(r=>FSEL.add(r.x.full));FTAB='pair';fmtRender();
   toast(l.length?`${l.length} alte Datei(en) markiert – bitte kurz prüfen, dann „Markierte löschen“.${p.length>l.length?` ${p.length-l.length} 4K-/HDR-Original(e) bleiben unmarkiert.`:''}`:p.length?'Nur 4K-/HDR-Originale vorhanden – die markiert die KI nicht.':'Noch kein alter Film mit neuer Fassung.')};
-$('#fmtGo').onclick=()=>{const g=fmtGroups();fmtConvert(fmtTodo(g,[...FSEL]))};
+$('#fmtGo').onclick=()=>{const g=fmtGroups();fmtConvert(fmtTodo(g,[...FSEL]),'main')};
+$('#fmtMini').onclick=()=>{const g=fmtGroups();fmtConvert(fmtTodo(g,[...FSEL]),'mini')};
 $('#fmtDel').onclick=()=>askDelete(fmtFiles().filter(x=>FSEL.has(x.full)));
 $('#fmtTbl').onclick=e=>{const t=e.target;
   if(t.dataset.fk){t.checked?FSEL.add(t.dataset.fk):FSEL.delete(t.dataset.fk);return fmtRender()}
@@ -4452,7 +4456,7 @@ $('#dualGpu').onchange=async e=>{const w=wapi();if(!w||!w.gpu_mode)return;await 
   if(isSpan())ask('Neu starten?','<p>Der neue Zeichen-Modus wirkt nach einem Neustart des Programms.</p>',[{t:'Später'},{t:'🔄 Jetzt neu starten',cls:'pri',fn:()=>w.restart()}]);else toast('Wird beim nächsten Einschalten von „2 Monitore“ benutzt.')};
 window.monSpanTest=g=>{SPAN=g;document.body.classList.add('span');spanVars();spanNodes(true);$('#p2cover').classList.add('off')};
 window.monSet=a=>{MONS=a};window.popGone=popGone;window.popReady=popReady;window.popAct=popAct;
-window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
+window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.bvcQ=()=>Q;window.showTab=showTab;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
 bindRows();renderPresets();applyAuto();applyCmpAuto();renderBil();
 if(REAL&&!POP)realInit();
 update();
