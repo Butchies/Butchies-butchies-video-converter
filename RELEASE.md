@@ -1,3 +1,7 @@
+**Neu in 2.16.5**
+- Fortschrittsfenster: Symbol zwischen „Grafikkarte ·“ und „wandelt um“ wird wieder angezeigt (war riesig und unsichtbar).
+- Extern-Fenster: Knopf ⤢ (großer Fortschritt) im KI-Monitor erscheint jetzt auch, wenn Extern-Filme laufen.
+
 **Neu in 2.16.4**
 - Hinweis in der Liste bei HDR-/Dolby-Vision-Filmen: „HDR · wird komplett umgerechnet, dauert länger“.
 

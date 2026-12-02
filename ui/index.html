@@ -458,7 +458,7 @@ dialog{width:min(calc(560px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px));p
 .pg-t{min-width:0;flex:1}.pg-t h2{margin:0;font:700 22px var(--fh)}
 .pg-t code{display:block;font:12.5px var(--fm);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg-big{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.pg-big span{font:800 64px/1 var(--fh);font-variant-numeric:tabular-nums;background:linear-gradient(100deg,var(--text) 20%,var(--b) 60%,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pg-big>span{font:800 64px/1 var(--fh);font-variant-numeric:tabular-nums;background:linear-gradient(100deg,var(--text) 20%,var(--b) 60%,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
 .pg-big small{font-size:14px;color:var(--muted);text-align:right}
 .pg .segbar i{height:22px}
 .pg-scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:-8px}
@@ -2212,6 +2212,7 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     const ti=f(false),pi=f.p,te=f(true),pe=f.p;const t=`<span class="btn sm" data-ie="i" title="Intern (dieser PC): ${ti}"><span class="iet">Intern ${ti}</span><i class="iep"><i style="width:${pi}%"></i></i></span><span class="btn sm" data-ie="e" title="Extern (KI-Maschine): ${te}"><span class="iet">Extern ${te}</span><i class="iep"><i style="width:${pe}%"></i></i></span>`;
     if(b._h!==t){b._h=t;b.innerHTML=t;b.querySelector('[data-ie=i]').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main',"showTab('conv')")}else showTab('conv')};b.querySelector('[data-ie=e]').onclick=()=>{if(M2)m2MiniSwitch(true);else{const w=wapi();if(w&&w.send)w.send('m2','m2MiniSwitch(true)')}}}
     try{batchWin(r.batch||{})}catch(e){}
+    try{const mi=typeof isMini2==='function'&&isMini2()&&document.body.classList.contains('ministudio'),on=r.jobs.some(j=>j.state==='läuft'&&(mi?j.slot==='mini':j.slot!=='mini')),po=$('#pgOpen');if(po&&!$('#progDlg').open)po.hidden=!(on||RUN.on)}catch(e){}
     /* 7: getrennte Fertig-Meldungen */
     ['i','e'].forEach(k=>{const L=r.jobs.filter(j=>k==='e'?j.slot==='mini':j.slot!=='mini'),act=L.some(j=>['läuft','wartet'].includes(j.state));IEW[k]=IEW[k]||{};
       if(IEW[k].act&&!act&&!M2){const d=L.filter(j=>j.state==='fertig').length,n=k==='e'?'Extern':'Intern';toast(`${n} fertig · ${d} Film(e)`);log('ok',`${n} fertig: ${d} Film(e).`);
