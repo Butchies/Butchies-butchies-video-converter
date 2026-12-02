@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Extern (Monitor 2): Name und Verbindung stehen jetzt oben in der Kopfleiste neben der Version – mehr Platz darunter.
 - Die Version heißt jetzt 1.0 – auch alle späteren Updates heißen 1.0.
 - Abschluss-Prüfung in zwei Durchgängen (Code und Sicherheit, dann alles durchgeklickt) – keine offenen Fehler.
 - Helle Designs: Hintergrund weiß, Farbe nur bei Knöpfen und Akzenten.
