@@ -1,3 +1,6 @@
+**Neu in 2.15.0**
+- Extern holt bis zu 10 wartende Filme vorab auf seine eigene SSD (immer einer nach dem anderen, mit niedriger Priorität) und wandelt dann von dort um – das NAS muss nicht mehr zwei Filme gleichzeitig liefern. Nach dem Umwandeln wird die Kopie gelöscht, 25 GB bleiben immer frei.
+
 **Neu in 2.14.9**
 - Extern richtet sich selbst ein: Fenster „Extern einrichten“ fragt nur nach Passwort vom Extern und NAS-Anmeldung (wird nicht gespeichert) – das Programm installiert Treiber, bindet das NAS fest ein und prüft alles.
 - Extern darf nur noch in \\MYCLOUDEX2ULTRA\Public\FULL HD CINEMA (Zuordnung wird einmalig automatisch umgestellt, /mnt/cinema).

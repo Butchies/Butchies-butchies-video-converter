@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.14.9'
+VERSION = '2.15.0'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1045,6 +1045,8 @@ def run_job(j):
                 j['eta'] = round(el / (j['pct'] / 100) - el) if j['pct'] > 0.5 else None
         p.wait()
         log += errbuf
+        if j.get('slot') == 'mini' and j.get('cached') and (j['cancel'] or p.returncode != 0 or i == n - 1):
+            threading.Thread(target=mini_run, args=('rm -f "%s"' % mini_cache_path(j), 20), daemon=True).start()
         if j['cancel']:
             tmp.unlink(missing_ok=True)
             j['state'] = 'abgebrochen'
@@ -1529,10 +1531,74 @@ def mini_cmd(j, args, tmp):
     import shlex
     c = mini_conf()
     rsrc, rtmp = mini_path(j['src']), mini_path(tmp)
-    a = [x.replace('{NULL}', '/dev/null') for x in fill_args(args, rsrc, rtmp, None)]
+    MARK = '@@BVCIN@@'
+    a = [x.replace('{NULL}', '/dev/null') for x in fill_args(args, MARK if j.get('cached') else rsrc, rtmp, None)]
     ff = ['ffmpeg', '-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats'] + a
     j['rpid'] = '/tmp/bvc-%s.pid' % j['id']
-    return ssh_base(c) + ['echo $$ > %s; exec %s' % (j['rpid'], ' '.join(shlex.quote(x) for x in ff))]
+    q = ' '.join(shlex.quote(x) for x in ff)
+    pre = ''
+    if j.get('cached'):
+        # von der SSD lesen, falls die Kopie (noch) da ist – sonst wie bisher direkt vom NAS
+        cp = mini_cache_path(j)
+        q = q.replace(MARK, '"$IN"')
+        pre = 'IN="%s"; [ -f "$IN" ] || IN=%s; ' % (cp, shlex.quote(rsrc))
+    return ssh_base(c) + [pre + 'echo $$ > %s; exec %s' % (j['rpid'], q)]
+
+
+MINI_CACHE_N = 10        # so viele wartende Extern-Filme vorab auf die SSD vom Extern holen
+MINI_CACHE_FREE_GB = 25  # immer so viel Platz auf der SSD frei lassen
+
+
+def mini_cache_path(j):
+    import hashlib
+    return '$HOME/bvc-cache/%s%s' % (hashlib.sha1(str(j['src']).encode('utf-8')).hexdigest()[:16], Path(str(j['src'])).suffix.lower() or '.mkv')
+
+
+def mini_prefetch_loop():
+    """2.15.0 (Nutzerwunsch): Extern holt bis zu 10 wartende Filme am Stück auf seine eigene SSD
+    (ein Film nach dem anderen, ruhiges Lesen statt zwei Filme gleichzeitig vom NAS) und wandelt dann von dort um."""
+    import shlex
+    last_clean = 0
+    while True:
+        time.sleep(8)
+        try:
+            if not MINI.get('ok'):
+                continue
+            if time.time() - last_clean > 3600:
+                last_clean = time.time()
+                mini_run('mkdir -p "$HOME/bvc-cache"; find "$HOME/bvc-cache" -type f -mmin +2880 -delete 2>/dev/null; rm -f "$HOME"/bvc-cache/*.part', 30)
+            waiting = [j for j in list(JOBS.values()) if j.get('slot') == 'mini' and j.get('state') == 'wartet' and not j.get('cancel')][:MINI_CACHE_N]
+            for j in waiting:
+                if j.get('cached') or j.get('cachefail', 0) >= 2:
+                    continue
+                if not any(x is j for x in JOBS.values()) or j.get('state') != 'wartet':
+                    continue
+                try:
+                    rsrc = mini_path(j['src'])
+                except Exception:
+                    j['cachefail'] = 9
+                    continue
+                cp = mini_cache_path(j)
+                need = int((j.get('ssize') or 0) / 1e9) + MINI_CACHE_FREE_GB
+                sh = ('mkdir -p "$HOME/bvc-cache"; f="%s"; [ -f "$f" ] && echo CACHED && exit 0; '
+                      'free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9); [ "${free:-0}" -lt %d ] && echo NOSPACE && exit 0; '
+                      'nice -n 10 ionice -c3 cp %s "$f.part" && mv "$f.part" "$f" && echo CACHED || { rm -f "$f.part"; echo FAIL; }'
+                      % (cp, need, shlex.quote(rsrc)))
+                j['caching'] = True
+                rc, txt = mini_run(sh, 3600)
+                j['caching'] = False
+                if 'CACHED' in (txt or ''):
+                    if j.get('state') == 'wartet' and not j.get('cancel'):
+                        j['cached'] = True
+                    else:
+                        mini_run('rm -f "%s"' % cp, 15)
+                elif 'NOSPACE' in (txt or ''):
+                    break
+                else:
+                    j['cachefail'] = j.get('cachefail', 0) + 1
+                break  # immer nur einen Film pro Runde, dann neu schauen
+        except Exception as e:  # noqa: BLE001
+            print('prefetch', e)
 
 
 def mini_signal(j, sig):
@@ -4669,6 +4735,7 @@ def main():
     threading.Thread(target=auto_setup, daemon=True).start()
     for slot in ('cpu', 'gpu1', 'gpu2', 'mini'):
         threading.Thread(target=worker, args=(slot,), daemon=True).start()
+    threading.Thread(target=mini_prefetch_loop, daemon=True).start()
     threading.Thread(target=awake_loop, daemon=True).start()
     threading.Thread(target=throttle_loop, daemon=True).start()
     if os.name == 'nt':
