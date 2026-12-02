@@ -1,3 +1,6 @@
+**Neu in 2.17.4**
+- Extern hat jetzt ein eigenes Format (Auswahl direkt im Extern-Fenster) – unabhängig von Monitor 1.
+
 **Neu in 2.17.3**
 - Helle Designs jetzt alle zweifarbig wie Hell Blau: Weiß + eine Farbe (Lila-Weiß, Orange-Weiß, Grün-Weiß, Gold-Weiß, Grau-Weiß).
 

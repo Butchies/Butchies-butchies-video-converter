@@ -1022,11 +1022,11 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <div class="card"><h2>⚙️ Einstellungen Extern <span class="sub"><button type="button" class="btn sm" id="mnHelp" title="Anleitung: Wie funktioniert der Extern?">❔ Anleitung</button></span></h2>
         <div class="f" style="margin-bottom:10px"><label>🤖 Auto-Nachschub</label><label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12px"><input type="checkbox" id="extAuto"> <span>Extern holt sich selbst je <input type="number" id="extAutoN" min="1" value="5" style="width:48px;padding:1px 4px"> offene Filme aus dem Format-Scan (Ordner B) und startet sie. Wenn die fertig sind, kommen die nächsten. Filme, die schon in einer Liste stehen, nimmt er nie.</span></label><div class="hint" id="extAutoSt"></div></div><div class="f" style="margin-bottom:10px"><label>Wer arbeitet mit?</label><div id="mnWho2" class="trk"></div></div><div class="f" style="margin-bottom:10px"><label>Verteilung</label><select id="mnDist"><option value="auto">KI: wählt pro Film Grafikkarte oder Prozessor</option><option value="fast">So schnell wie möglich (Grafikkarte)</option><option value="quality">Beste Qualität (nur Prozessor, x265)</option></select></div><div class="hint" id="mnWhoInfo2" style="margin:0 0 12px"></div>
         <div class="arows">
-          <div class="arow"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div></div></div>
+          <div class="arow"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div><select id="mnFmtSel" style="width:auto;max-width:210px"><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC)</option><option value="">wie gewohnt</option></select></div></div>
           <div class="arow"><div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ordner-Zuordnung</b><small id="mnMapSum">–</small></div><button type="button" class="btn sm pri" id="mnMapBtn">📁 Ordner ändern</button></div></div>
           <div class="arow"><div class="ahead"><span class="aic">🔌</span><div class="atx"><b>Extern &amp; Zugang</b><small id="mnHostSum">–</small></div><button type="button" class="btn sm pri" id="mnSet">⚙ Zugang ändern</button></div></div>
         </div>
-        <div class="hint" style="margin:10px 0 0">Das Format kommt von Monitor 1 – hier musst du nichts doppelt einstellen. Die Verteilung der Filme macht die KI.</div>
+        <div class="hint" style="margin:10px 0 0">Das Format stellst du für den Extern hier eigenständig ein – unabhängig von Monitor 1.</div>
       </div>
       <div class="card"><h2>📅 Heute</h2>
         <div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div>
@@ -2430,7 +2430,7 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
   $('#mnTF').textContent=dn2.length;$('#mnTS').textContent=sv?fmtMB(sv/1048576):'–';$('#mnTT').textContent=MN.t0?fmtT((Date.now()-MN.t0)/1000):'–';
   const busy=(st.gbusy||0)>=25&&!cur;$('#mnStudio').html=MN.ok?`KI-Studio dort: <b style="color:${busy?'var(--warn)':'var(--ok)'}">${busy?'belegt':'frei'}</b> <small style="color:var(--muted)">· Läuft dort eine KI-Aufgabe, steht hier „belegt“.</small>`:'';
   {const nm=(MN.info&&MN.info.name)||MN.conf.host||'';$('#mnName').textContent=nm;$('#mnDev').textContent=MN.ok?nm+' · '+(i.os||''):'nicht verbunden';
-   const cm0=cpMode();$('#mnFmt').textContent='von Monitor 1: '+(cm0==='h265'?'Echo Show (8 Bit + AAC Stereo)':cm0==='h264'?'Alle Geräte (H.264 · 8 Bit + AAC)':'wie gewohnt');
+   $('#mnFmt').textContent='eigenständig – gilt nur für Extern';
    const mp=MN.conf.map;$('#mnMapSum').textContent=((mp&&(Array.isArray(mp)?mp.length:Object.keys(mp).length))||0)+' Zuordnung(en) Windows → Extern';
    $('#mnHostSum').textContent=(MN.conf.user||'butchies')+'@'+(MN.conf.host||'–')+(MN.ok?' · verbunden':' · nicht verbunden');
    const wt=L.filter(q=>q.state==='wait'),sv=wt.reduce((a,q)=>a+((q.size||0)/1048576)*((q.sav||0)/100),0),sa=$('#mnSave');
@@ -2486,7 +2486,9 @@ $('#msCancel').onclick=$('#msClose').onclick=()=>$('#miniSet').close();
 $('#mnSet').onclick=msOpen;
 $('#mnHelp').onclick=()=>{const d=$('#mnHelpDlg');try{d.showModal()}catch(e){d.setAttribute('open','')}};$('#mhClose').onclick=$('#mhOk').onclick=()=>$('#mnHelpDlg').close();
 /* Format kommt von Monitor 1 (dort eingestellt) – hier nur übernehmen */
-function mnFmtApply(){if(isMini2()){const e=$('#sCompat'),v=KV.get('bvc-compat')||'h265';if(e.value!==v){e.value=v;cpUI()}}}
+const EXTFMT=()=>{const v=KV.get('bvc-compat-ext');return v==null?'h265':v};
+function mnFmtApply(){if(isMini2()){const e=$('#sCompat'),v=EXTFMT();if(e.value!==v){e.value=v;cpUI()}const s=$('#mnFmtSel');if(s&&s.value!==v)s.value=v}}
+$('#mnFmtSel').onchange=e=>{KV.set('bvc-compat-ext',e.target.value);mnFmtApply();try{update()}catch(x){}};
 $('#mnFiles').onclick=()=>{if(REAL)pickAdd('files')};$('#mnDir').onclick=()=>{if(REAL)pickAdd('folder')};
 
 function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${cls}">${msg}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
@@ -3567,8 +3569,8 @@ async function compatStart(todo){
   return realRun({plan,slots:[...new Set(plan.map(p=>p.slot))],single:0,par:0},settings(),`${CP[m].n}: ${plan.length} Datei(en) → ${esc(dir)}`);
 }
 function cpUI(){$('.sizes').style.opacity=cpMode()?'.4':''}
-$('#sCompat').value=KV.get('bvc-compat')||'';if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
-const cpSet=v=>{$('#sCompat').value=v;KV.set('bvc-compat',v);cpUI();Q.forEach(q=>{if(q.cpSkip){q.cpSkip='';if(q.state==='skip')q.state='wait'}});update()};
+$('#sCompat').value=(typeof isMini2==='function'&&isMini2()?(KV.get('bvc-compat-ext')??'h265'):KV.get('bvc-compat'))||'';if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
+const cpSet=v=>{$('#sCompat').value=v;KV.set(typeof isMini2==='function'&&isMini2()?'bvc-compat-ext':'bvc-compat',v);cpUI();Q.forEach(q=>{if(q.cpSkip){q.cpSkip='';if(q.state==='skip')q.state='wait'}});update()};
 if(cpMode())setTimeout(update,0);
 $('#sCompat').onchange=()=>cpSet($('#sCompat').value);
 async function realStart(opts){
