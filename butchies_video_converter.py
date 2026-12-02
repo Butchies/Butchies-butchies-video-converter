@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.27'
+VERSION = '2.11.28'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1928,8 +1928,6 @@ def task_update(tid):
     info = update_check(True)
     if not info.get('newer') or not info.get('url'):
         raise ValueError('Kein neueres Update gefunden')
-    if info.get('zip') and update_light(T, info):
-        return
     dest = Path(tempfile.gettempdir()) / (info.get('name') or 'Butchies_Video_Converter-Setup.exe')
     tmp = dest.with_suffix('.part')
     req = urllib.request.Request(info['url'], headers={'User-Agent': 'Butchies-Video-Converter'})

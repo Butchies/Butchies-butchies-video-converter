@@ -1,3 +1,6 @@
+**Neu in 2.11.28**
+- **Updater wieder wie vorher (komplettes Setup):** Das kleine Update aus 2.11.24 ist entfernt, weil das Programm danach nicht mehr lief. Jedes Update installiert wieder das vollständige Programm.
+
 **Neu in 2.11.27**
 - **Hineinlegen startet nicht mehr von selbst:** Format-Scan und Ordner-Abgleich legen Filme nur in die Warteschlange. Gestartet wird erst, wenn du auf Start drückst.
 - **Neuer Knopf „🖧 → Mini-PC“** im Format-Scan und „🖧 Markierte in Mini-PC-Warteschlange“ im Ordner-Abgleich: Damit legst du Filme gezielt in die Warteschlange der KI-Maschine. Von Hand zugeordnete Filme schiebt die KI-Aufsicht nicht mehr um.

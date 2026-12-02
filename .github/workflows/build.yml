@@ -65,12 +65,6 @@ jobs:
           if (!(Select-String -Path native.txt -Pattern 'native ok' -Quiet)) { exit 1 }
           Remove-Item -Recurse -Force dist\Butchies_Video_Converter\ffmpeg
 
-      - name: Kleines Update-Paket (nur Programm, ohne FFmpeg)
-        run: |
-          $ver = (Select-String -Path butchies_video_converter.py -Pattern "^VERSION = '([^']+)'").Matches[0].Groups[1].Value
-          if ((Test-Path FULL.txt) -and ((Get-Content FULL.txt -Raw).Trim() -eq $ver)) { "Volles Setup nötig (FULL.txt) – kein Update-Paket" } else {
-            Compress-Archive -Path "dist\Butchies_Video_Converter\*" -DestinationPath dist\Butchies_Video_Converter-Update.zip -CompressionLevel Optimal }
-
       - name: Installer bauen (Inno Setup)
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
