@@ -1,3 +1,6 @@
+**Neu in 2.17.3**
+- Helle Designs jetzt alle zweifarbig wie Hell Blau: Weiß + eine Farbe (Lila-Weiß, Orange-Weiß, Grün-Weiß, Gold-Weiß, Grau-Weiß).
+
 **Neu in 2.17.2**
 - Blau steht in beiden Reihen vorne: Ozean bei den dunklen, Hell Blau (Original) bei den hellen.
 

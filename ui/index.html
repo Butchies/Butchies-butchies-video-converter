@@ -29,13 +29,13 @@
 [data-theme=emerald]{--a:#2fd38f;--b:#a3e635;--bg:#04110c;--bg2:#0a2318;--glow:rgba(47,211,143,.4);--muted:#a3c4b5;--on:#04110c}
 [data-theme=gold]{--a:#f5b544;--b:#ffdf8a;--bg:#0d0a05;--bg2:#1f1708;--glow:rgba(245,181,68,.4);--muted:#c9b991;--on:#1a1205}
 [data-theme=mono]{--a:#e5e5e5;--b:#9ca3af;--bg:#0a0a0a;--bg2:#171717;--glow:rgba(255,255,255,.22);--muted:#a3a3a3;--on:#0a0a0a}
-:is([data-theme^=light]){--a:#7c3aed;--b:#db2777;--bg:#f6f2fb;--bg2:#ece3f8;--panel:rgba(30,10,60,.05);--panel2:rgba(30,10,60,.08);--line:rgba(30,10,60,.12);--text:#1d1430;--muted:#5f5374;--glow:rgba(124,58,237,.28);--on:#fff;color-scheme:light;
+:is([data-theme^=light]){--a:#7c3aed;--b:#a78bfa;--bg:#faf9fe;--bg2:#efeaf9;--panel:rgba(30,10,60,.05);--panel2:rgba(30,10,60,.08);--line:rgba(30,10,60,.12);--text:#1d1430;--muted:#5f5374;--glow:rgba(124,58,237,.22);--on:#fff;color-scheme:light;
   --ok:#0f8a55;--ok2:#4d7c0f;--warn:#a86400;--deep:#fbf9fe;--inset:#fff;--orange:#c2410c;--bad:#c62839;--info:#1d6fc2;--violet:#7c3aed}
 [data-theme=lightblue]{--a:#1d4ed8;--b:#0ea5e9;--bg:#f2f6fc;--bg2:#e2ecfa;--panel:rgba(10,30,70,.05);--panel2:rgba(10,30,70,.08);--line:rgba(10,30,70,.12);--text:#0f1b33;--muted:#4c5d78;--glow:rgba(29,78,216,.25);--deep:#f8fbff;--violet:#1d4ed8}
-[data-theme=lightsunset]{--a:#ea580c;--b:#e11d48;--bg:#fff6f1;--bg2:#fde6da;--panel:rgba(70,20,10,.05);--panel2:rgba(70,20,10,.08);--line:rgba(70,20,10,.12);--text:#2a0f08;--muted:#7a5148;--glow:rgba(234,88,12,.25);--deep:#fffaf7;--violet:#ea580c}
-[data-theme=lightgreen]{--a:#059669;--b:#65a30d;--bg:#f1faf4;--bg2:#dcf2e4;--panel:rgba(5,50,30,.05);--panel2:rgba(5,50,30,.08);--line:rgba(5,50,30,.12);--text:#0b2a1b;--muted:#4b6a5a;--glow:rgba(5,150,105,.25);--deep:#f8fdf9;--violet:#059669}
-[data-theme=lightgold]{--a:#b45309;--b:#ca8a04;--bg:#fffaf0;--bg2:#fbefd2;--panel:rgba(60,40,5,.05);--panel2:rgba(60,40,5,.08);--line:rgba(60,40,5,.13);--text:#2b1d05;--muted:#6f5a33;--glow:rgba(180,83,9,.22);--deep:#fffdf7;--violet:#b45309}
-[data-theme=lightgray]{--a:#1f2937;--b:#6b7280;--bg:#f6f6f6;--bg2:#e7e7e7;--panel:rgba(0,0,0,.045);--panel2:rgba(0,0,0,.075);--line:rgba(0,0,0,.12);--text:#111;--muted:#555;--glow:rgba(0,0,0,.15);--deep:#fbfbfb;--violet:#374151}
+[data-theme=lightsunset]{--a:#ea580c;--b:#fb923c;--bg:#fffbf8;--bg2:#fbeee5;--panel:rgba(70,20,10,.05);--panel2:rgba(70,20,10,.08);--line:rgba(70,20,10,.12);--text:#2a0f08;--muted:#7a5148;--glow:rgba(234,88,12,.25);--deep:#fffaf7;--violet:#ea580c}
+[data-theme=lightgreen]{--a:#059669;--b:#34d399;--bg:#f8fcfa;--bg2:#e6f4ec;--panel:rgba(5,50,30,.05);--panel2:rgba(5,50,30,.08);--line:rgba(5,50,30,.12);--text:#0b2a1b;--muted:#4b6a5a;--glow:rgba(5,150,105,.25);--deep:#f8fdf9;--violet:#059669}
+[data-theme=lightgold]{--a:#b45309;--b:#f59e0b;--bg:#fffdf8;--bg2:#f8f0dc;--panel:rgba(60,40,5,.05);--panel2:rgba(60,40,5,.08);--line:rgba(60,40,5,.13);--text:#2b1d05;--muted:#6f5a33;--glow:rgba(180,83,9,.22);--deep:#fffdf7;--violet:#b45309}
+[data-theme=lightgray]{--a:#1f2937;--b:#6b7280;--bg:#fafafa;--bg2:#ececec;--panel:rgba(0,0,0,.045);--panel2:rgba(0,0,0,.075);--line:rgba(0,0,0,.12);--text:#111;--muted:#555;--glow:rgba(0,0,0,.15);--deep:#fbfbfb;--violet:#374151}
 [data-skin=club]{--fh:Unbounded,var(--fb)}
 [data-skin=wellen]{--fh:Quicksand,sans-serif;--fb:Quicksand,system-ui,sans-serif}
 [data-skin=magazin]{--fh:'Playfair Display',Georgia,serif}
@@ -3085,11 +3085,11 @@ const THEMES=[
   ['gold','Gold Lounge','Edel & dunkel','#0d0a05','#f5b544','#ffdf8a','lounge',"'Cormorant Garamond'"],
   ['mono','Mitternacht','Schwarz-Weiß','#0a0a0a','#e5e5e5','#9ca3af','index',"'Archivo Black'"],
   ['lightblue','Hell Blau','Das Original · Blau-Weiß','#f2f6fc','#1d4ed8','#0ea5e9','tag','Manrope'],
-  ['light','Hell Lila','Für den Tag','#f6f2fb','#7c3aed','#db2777','tag','Manrope'],
-  ['lightsunset','Hell Sunset','Warm & hell','#fff6f1','#ea580c','#e11d48','tag','Manrope'],
-  ['lightgreen','Hell Smaragd','Frisch & hell','#f1faf4','#059669','#65a30d','tag','Manrope'],
-  ['lightgold','Hell Gold','Edel & hell','#fffaf0','#b45309','#ca8a04','tag','Manrope'],
-  ['lightgray','Hell Grau','Weiß-Schwarz','#f6f6f6','#1f2937','#6b7280','tag','Manrope']];
+  ['light','Hell Lila','Lila-Weiß','#faf9fe','#7c3aed','#a78bfa','tag','Manrope'],
+  ['lightsunset','Hell Sunset','Orange-Weiß','#fffbf8','#ea580c','#fb923c','tag','Manrope'],
+  ['lightgreen','Hell Smaragd','Grün-Weiß','#f8fcfa','#059669','#34d399','tag','Manrope'],
+  ['lightgold','Hell Gold','Gold-Weiß','#fffdf8','#b45309','#f59e0b','tag','Manrope'],
+  ['lightgray','Hell Grau','Grau-Weiß','#fafafa','#1f2937','#6b7280','tag','Manrope']];
 let curTheme='neon';
 function store(k,v){if(v!==undefined)KV.set(k,v);return KV.get(k)}
 function applyTheme(id){const t=THEMES.find(x=>x[0]===id)||THEMES.find(x=>x[0]==='lightblue');curTheme=t[0];document.body.dataset.theme=t[0];document.body.dataset.skin=t[6];store('bvc-theme',t[0]);
