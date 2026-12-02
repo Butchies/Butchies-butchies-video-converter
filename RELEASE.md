@@ -1,3 +1,8 @@
+**Neu in 2.17.0**
+- Design-Auswahl aufgeräumt: zwei Reihen „Dunkel“ und „Hell“ mit je 6 Designs.
+- Neue helle Designs: Hell Sunset, Hell Smaragd, Hell Gold, Hell Grau. „Hell“ heißt jetzt „Hell Lila“.
+- „Hell Blau“ ist das neue Original (Standard für neue Installationen).
+
 **Neu in 2.16.7**
 - Format-Scan: „Nächste [20] markieren“, „markierte → Intern“ und „markierte → Extern“ stehen jetzt oben neben „Format scannen“.
 - Text „Nächste [20] für Extern markieren“ heißt jetzt nur noch „Nächste [20] markieren“.
