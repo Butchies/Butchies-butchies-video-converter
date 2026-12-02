@@ -1,3 +1,6 @@
+**Neu in 2.14.4**
+- NAS-Anleitungsfenster: sagt jetzt genau, welches Programm (Windows-PowerShell, Schritt 0 verbindet per ssh mit dem Extern) und welche Anmeldung bei welchem Schritt nötig ist (Passwort vom Extern bzw. deine NAS-Anmeldung).
+
 **Neu in 2.14.3**
 - **Selbstcheck vor dem Start auf Extern:** Ist das NAS auf dem Extern nicht eingebunden, startet nichts und es öffnet sich ein Fenster mit genauer Anleitung und fertigen Befehlen zum Kopieren, die das NAS **dauerhaft** einbinden (bleibt nach jedem Neustart). Mit „Erneut prüfen“ siehst du sofort, ob es geklappt hat.
 

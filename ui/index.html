@@ -3223,14 +3223,15 @@ function toVaapi(args,a,dev,fam){const A=[...args],drop=new Set(['-preset','-x26
 async function extMountOk(){let r;try{r=await api('/api/mini',{action:'mounts'})}catch(e){return true}
   const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length)return true;extMountHelp(bad,r.user);return false}
 function extMountHelp(bad,user){const m=bad[0],ip=m.ip||m.server||'NAS-ADRESSE',share=m.share||'Public',mp=m.lin,u=user||'butchies';
-  const cmds=[['1. Werkzeug installieren','sudo apt install -y cifs-utils'],
+  const host=(MN.conf&&MN.conf.host)||'IP-DES-EXTERN';
+  const cmds=[['0. Am Windows-PC: Start drücken, „PowerShell“ tippen, öffnen und das hier einfügen – dann mit dem Passwort vom Extern (Benutzer „'+u+'“) anmelden',`ssh ${u}@${host}`],['1. Werkzeug installieren (fragt nach dem Passwort vom Extern)','sudo apt install -y cifs-utils'],
     ['2. Ordner anlegen',`sudo mkdir -p "${mp}"`],
-    ['3. NAS-Zugang hinterlegen (DEINNAME / DEINPASSWORT selbst ersetzen – das Programm sieht es nie)',`sudo sh -c 'printf "username=DEINNAME\\npassword=DEINPASSWORT\\n" > /root/.nas-zugang && chmod 600 /root/.nas-zugang'`],
+    ['3. NAS-Zugang hinterlegen: DEINNAME / DEINPASSWORT durch deine NAS-Anmeldung ersetzen (die gleiche, mit der du unter Windows \\\\'+(m.server||ip)+' öffnest) – das Programm sieht sie nie',`sudo sh -c 'printf "username=DEINNAME\\npassword=DEINPASSWORT\\n" > /root/.nas-zugang && chmod 600 /root/.nas-zugang'`],
     ['4. Dauerhaft eintragen (bleibt nach jedem Neustart)',`echo '//${ip}/${share} ${mp.replace(/ /g,'\\040')} cifs credentials=/root/.nas-zugang,uid=$(id -u ${u}),gid=$(id -g ${u}),iocharset=utf8,vers=3.0,nofail,_netdev,x-systemd.automount 0 0' | sudo tee -a /etc/fstab`],
     ['5. Jetzt einbinden','sudo systemctl daemon-reload && sudo mount -a && ls "'+mp+'" | head']];
   const all=cmds.map(c=>c[1]).join('\n');
   ask('NAS auf dem Extern nicht eingebunden',`<p>Der Extern findet <b>${esc(mp)}</b> nicht (NAS <b>${esc('\\\\'+(m.server||ip)+'\\'+share)}</b>). Darum wurde für Extern nichts gestartet.</p>
-   <p>Am Extern ein Terminal öffnen und diese Befehle nacheinander einfügen. Danach ist das NAS <b>fest eingebunden</b> – auch nach jedem Neustart.</p>
+   <p><b>Programm:</b> Windows-PowerShell (Schritt 0 verbindet dich mit dem Extern). <b>Anmeldungen:</b> Schritt 0 und 1 = Passwort vom Extern, Schritt 3 = deine NAS-Anmeldung. Befehle nacheinander einfügen, jeweils Enter. Danach ist das NAS <b>fest eingebunden</b> – auch nach jedem Neustart.</p>
    ${cmds.map((c,i)=>`<div style="margin:8px 0"><small style="color:var(--muted)">${esc(c[0])}</small><div class="row" style="gap:6px;align-items:center"><code style="flex:1;display:block;padding:6px 8px;border-radius:8px;background:var(--inset);font-size:12px;word-break:break-all">${esc(c[1])}</code><button class="btn sm" data-cp="${i}">Kopieren</button></div></div>`).join('')}
    <p class="hint">Falls die Freigabe ohne Passwort geht: in Schritt 3 statt der Zeile einfach <code>printf "username=guest\\npassword=\\n"</code> nehmen.</p>`,
    [{t:'Alle Befehle kopieren',fn:()=>{try{navigator.clipboard.writeText(all);toast('Befehle kopiert.')}catch(e){}}},{t:'Erneut prüfen',cls:'pri',fn:async()=>{if(await extMountOk())toast('NAS auf Extern gefunden – du kannst starten.')}},{t:'Schließen'}]);
