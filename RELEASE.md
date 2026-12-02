@@ -1,3 +1,7 @@
+**Neu in 2.17.11**
+- Format-Scan: „N → Intern/Extern“ nimmt ohne Markierung genau die ersten N offenen Filme in der Reihenfolge der Liste – nie mehr alle.
+- Format-Scan-Leiste kompakt in einer Zeile (kürzere Texte: „Scannen“, „Echo Show“, „20 → Intern“).
+
 **Neu in 2.17.10**
 - Extern-Fenster: Auto/Manuell-Schalter oben hat jetzt dieselbe Höhe wie die anderen Knöpfe.
 
