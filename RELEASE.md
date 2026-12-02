@@ -1,3 +1,7 @@
+**Neu in 2.13.4**
+- Versions-Leiste oben wird nicht mehr abgeschnitten; im Extern-Fenster zeigt sie die Extern-Hardware statt der von Intern.
+- **Extern nutzt seine eigene Hardware:** In „Extern · Manuell“ sind die Hardware-Zeilen von Intern (Prozessor & Grafikkarten, Codec & Encoder, Auslastung) ausgeblendet. Stattdessen steht oben der Kasten „Extern-Hardware“ mit den Rechnern des Extern (Prozessor, Vega-Grafik/VAAPI) und dem Knopf „Hardware testen“, der den Extern neu prüft.
+
 **Neu in 2.13.3**
 - Fehler behoben: Extern-Filme lagen teils noch im Hauptfenster und tauchten deshalb nur in „Auto“ auf, nicht in „Manuell“. Jetzt gibt das Hauptfenster alle wartenden Extern-Filme automatisch an das Extern-Fenster ab – sie stehen dann in beiden Ansichten (Auto und Manuell) in derselben Liste.
 

@@ -181,7 +181,7 @@ body:not(.real) .real-only{display:none!important}
 .brand{display:flex;align-items:center;gap:12px;flex:0 0 auto;user-select:none}
 .brand b{display:block;font:800 18px/1.1 var(--fh)}
 .brand small{display:none}
-.brand #verBadge{display:inline-block;margin-top:4px;padding:2px 9px;font-size:11px;max-width:640px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand #verBadge{display:inline-block;margin-top:4px;padding:2px 9px;font-size:11px;width:max-content;max-width:none;white-space:nowrap;overflow:visible}
 .mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--on);background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 6px 20px var(--glow)}
 .mark svg{width:20px;height:20px}
 .ai-mark{display:inline-block;background:linear-gradient(110deg,var(--a) 0%,var(--b) 45%,#fff6dc 50%,var(--b) 55%,var(--a) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aishine 1.8s ease-in-out infinite;padding:0 .04em;font-weight:800}
@@ -674,6 +674,7 @@ body.apcompact .f:has(#presetChips)>label{display:none}
 body.cmpcompact #cmpTbl td:nth-child(2) .qwrap{max-height:3.4em;overflow:hidden;cursor:pointer;-webkit-mask:linear-gradient(#000 60%,transparent)}
 body.cmpcompact #cmpTbl td:nth-child(2) .qwrap.open{max-height:none;-webkit-mask:none}
 .ic{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}.icw{display:inline-flex;margin-right:.18em}.icg{filter:grayscale(1);opacity:.7}
+body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.ministudio .arow[data-sec=load]{display:none!important}#extHw{display:none}body.ministudio #extHw{display:block;margin:10px 0}
 #mnMode{display:none}body.mini2 #mnMode{display:inline-flex}body.m2.ministudio #v-conv{display:block!important}body.m2.ministudio #v-mini{display:none!important}body.ministudio #stMode{display:none!important}#mnMode button.on{border-color:var(--a);background:color-mix(in srgb,var(--a) 18%,transparent);color:var(--a)}
 #cmpBtn{display:none}body.m2:not(.miniwin) #cmpBtn{display:inline-flex}body.m2:not(.miniwin):not(.mini2) #cmpBtn,body.m2.mini2 #miniBtn{border-color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.miniwin #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}</style>
 </head>
@@ -2092,7 +2093,8 @@ setTimeout(()=>{uiSize(KV.get('bvc-uisize')||1);const e=$('#uiSize');if(e)e.onch
 /* 2.4.1: Modus in der Versions-Leiste */
 var VBASE=VBASE||'';function verMode(){const b=document.body.classList,v=$('#verBadge');if(!v||!VBASE)return;
   const m=b.contains('span')?'🖥🖥 1 Fenster über 2 Monitore':(b.contains('dual')||b.contains('m2'))?'🖥🖥 2 Fenster':'🖥 1 Monitor';
-  const t=VBASE+' · '+m;if(v.textContent!==t)v.textContent=t}
+  let base=VBASE;if(isMini2()){const i=MN.info||{};base=VBASE.split(' · ')[0]+' · Extern: '+(i.name||'nicht verbunden')+(i.gpu?' · '+i.gpu:'')+(i.cores?' · '+i.cores+' Kerne':'')}
+  const t=base+' · '+m;if(v.textContent!==t)v.textContent=t}
 setInterval(verMode,1000);
 /* ---------- Extern (Linux-Rechner im LAN, Arbeit per SSH) ---------- */
 const MN={ok:false,conf:{},info:{},err:'',st:{},done:[]};
@@ -2126,7 +2128,13 @@ function mnPage(){if($('#v-mini').classList.contains('on'))return mnClose();try{
   mnDraw();if(!MN.ok&&MN.conf.host)mnProbe().then(mnDraw);mnPoll()}
 let MNT=null;
 const mnOn=()=>$('#v-mini').classList.contains('on');
-function miniStudio(on){if(!isMini2())on=false;document.body.classList.toggle('ministudio',!!on);KV.set('bvc-ministudio',on?'1':'0');
+function extHwUi(on){let b=$('#extHw');const f=$('#mnWho2')&&$('#mnWho2').closest('.f'),ar=$('#v-conv .arows');if(!f||!ar)return;
+  if(!b){b=document.createElement('div');b.id='extHw';b.className='card';b.style.padding='12px';b.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>Extern-Hardware</b><button class="btn sm" id="extHwT">Hardware testen</button></div><div id="extHwSlot"></div><div class="hint" id="extHwI" style="margin-top:6px"></div>';ar.before(b);
+    $('#extHwT').onclick=async()=>{const t=$('#extHwT');t.disabled=true;t.textContent='teste …';await mnProbe();try{await api('/api/mini',{action:'stats'})}catch(e){}t.disabled=false;t.textContent='Hardware testen';extHwInfo();try{mnDraw()}catch(e){}toast(MN.ok?'Extern-Hardware geprüft.':'Extern nicht erreichbar: '+(MN.err||''))}}
+  if(on){if(f.parentNode.id!=='extHwSlot'){f._home=f.parentNode;f._next=f.nextSibling;$('#extHwSlot').appendChild(f)}}
+  else if(f._home&&f.parentNode.id==='extHwSlot'){f._home.insertBefore(f,f._next)}extHwInfo()}
+function extHwInfo(){const e=$('#extHwI');if(!e)return;const i=MN.info||{};e.textContent=MN.ok?`${i.name||'Extern'} · ${i.cores||'?'} Kerne · ${i.mem?i.mem+' GB RAM · ':''}${i.gpu||'keine Grafikkarte erkannt'}${i.vaapi?' · VAAPI':''} – diese Werte gelten nur für Extern.`:'Extern nicht verbunden – „Hardware testen“ drücken.'}
+function miniStudio(on){if(!isMini2())on=false;extHwUi(!!on);document.body.classList.toggle('ministudio',!!on);KV.set('bvc-ministudio',on?'1':'0');
   $$('#mnMode [data-mm]').forEach(b=>b.classList.toggle('on',(b.dataset.mm==='man')===!!on));
   if(on){_showTab('conv');window.dropZone='conv';const t=$('#v-conv h2');renderQ();update();$('.brand b').innerHTML='Extern · Manuell'}
   else if(isMini2()){_showTab('mini');$('.brand b').innerHTML='Extern <span class="ai-mark">· Monitor 2</span>';try{mnDraw()}catch(e){}}}
