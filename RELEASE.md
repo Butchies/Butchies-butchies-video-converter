@@ -1,3 +1,6 @@
+**Neu in 2.13.7**
+- Versions-Leiste im Extern-Fenster kurz: nur noch z. B. „Extern: butchies-ki · Radeon Vega · 16 Kerne“ statt des langen Gerätenamens.
+
 **Neu in 2.13.6**
 - **Unter Mindest-Qualität:** Filme, deren Note unter deiner eingestellten Mindest-Qualität liegt, zeigen schon in der Liste „wird übersprungen (unter 80)“ – sie werden automatisch nicht umgewandelt. Mit „trotzdem umwandeln“ kannst du einzelne Filme von Hand doch umwandeln lassen („rückgängig“ macht das wieder weg).
 

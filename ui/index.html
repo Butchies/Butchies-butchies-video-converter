@@ -2094,9 +2094,10 @@ function uiSize(v,save){const z=+v||1;document.documentElement.style.zoom=z;UZ=z
   requestAnimationFrame(()=>{try{const t=$('.top');if(t)document.body.style.setProperty('--hH',t.offsetHeight+'px');if(typeof spanVars==='function')spanVars()}catch(e){}dispatchEvent(new Event('resize'))})}
 setTimeout(()=>{uiSize(KV.get('bvc-uisize')||1);const e=$('#uiSize');if(e)e.onchange=()=>{uiSize(e.value,true);toast('🔠 Größe: '+e.selectedOptions[0].text)}},0);
 /* 2.4.1: Modus in der Versions-Leiste */
+function gpuShort(s){s=String(s||'');const m=s.match(/\[([^\]]+)\][^\[]*$/);let t=(m?m[1]:s).split('/')[0].replace(/\b(Series|Mobile)\b/gi,'').replace(/\s+/g,' ').trim();return t.length>28?t.slice(0,28)+'…':t}
 var VBASE=VBASE||'';function verMode(){const b=document.body.classList,v=$('#verBadge');if(!v||!VBASE)return;
   const m=b.contains('span')?'🖥🖥 1 Fenster über 2 Monitore':(b.contains('dual')||b.contains('m2'))?'🖥🖥 2 Fenster':'🖥 1 Monitor';
-  let base=VBASE;if(isMini2()){const i=MN.info||{};base=VBASE.split(' · ')[0]+' · Extern: '+(i.name||'nicht verbunden')+(i.gpu?' · '+i.gpu:'')+(i.cores?' · '+i.cores+' Kerne':'')}
+  let base=VBASE;if(isMini2()){const i=MN.info||{};base=VBASE.split(' · ')[0]+' · Extern: '+(i.name||'nicht verbunden')+(i.gpu?' · '+gpuShort(i.gpu):'')+(i.cores?' · '+i.cores+' Kerne':'')}
   const t=base+' · '+m;if(v.dataset.v!==t){v.dataset.v=t;v.textContent=t}}
 setInterval(verMode,1000);
 /* ---------- Extern (Linux-Rechner im LAN, Arbeit per SSH) ---------- */
@@ -2136,7 +2137,7 @@ function extHwUi(on){let b=$('#extHw');const f=$('#mnWho2')&&$('#mnWho2').closes
     $('#extHwT').onclick=async()=>{const t=$('#extHwT');t.disabled=true;t.textContent='teste …';await mnProbe();try{await api('/api/mini',{action:'stats'})}catch(e){}t.disabled=false;t.textContent='Hardware testen';extHwInfo();try{mnDraw()}catch(e){}toast(MN.ok?'Extern-Hardware geprüft.':'Extern nicht erreichbar: '+(MN.err||''))}}
   if(on){if(f.parentNode.id!=='extHwSlot'){f._home=f.parentNode;f._next=f.nextSibling;$('#extHwSlot').appendChild(f)}}
   else if(f._home&&f.parentNode.id==='extHwSlot'){f._home.insertBefore(f,f._next)}extHwInfo()}
-function extHwInfo(){const e=$('#extHwI');if(!e)return;const i=MN.info||{};e.textContent=MN.ok?`${i.name||'Extern'} · ${i.cores||'?'} Kerne · ${i.mem?i.mem+' GB RAM · ':''}${i.gpu||'keine Grafikkarte erkannt'}${i.vaapi?' · VAAPI':''} – diese Werte gelten nur für Extern.`:'Extern nicht verbunden – „Hardware testen“ drücken.'}
+function extHwInfo(){const e=$('#extHwI');if(!e)return;const i=MN.info||{};e.textContent=MN.ok?`${i.name||'Extern'} · ${i.cores||'?'} Kerne · ${i.mem?i.mem+' GB RAM · ':''}${i.gpu?gpuShort(i.gpu):'keine Grafikkarte erkannt'}${i.vaapi?' · VAAPI':''} – diese Werte gelten nur für Extern.`:'Extern nicht verbunden – „Hardware testen“ drücken.'}
 function miniStudio(on){if(!isMini2())on=false;extHwUi(!!on);document.body.classList.toggle('ministudio',!!on);KV.set('bvc-ministudio',on?'1':'0');
   $$('#mnMode [data-mm]').forEach(b=>b.classList.toggle('on',(b.dataset.mm==='man')===!!on));
   if(on){_showTab('conv');window.dropZone='conv';const t=$('#v-conv h2');renderQ();update();$('.brand b').innerHTML='Extern · Manuell'}
