@@ -1,3 +1,6 @@
+**Neu in 2.11.25**
+- **Fehler behoben: Mini-PC und Haupt-PC arbeiten jetzt wirklich gleichzeitig.** Bei der Format-Umwandlung waren die Filme für Mini-PC und Grafikkarte als „erst nach allen anderen“ markiert und warteten, bis der Haupt-PC mit allem fertig war. Jetzt starten alle Arbeiter sofort.
+
 **Neu in 2.11.24**
 - **Kleines Update statt großem Setup:** Das Programm lädt nur noch sich selbst (ohne FFmpeg, ohne Installer), schließt sich, spielt das Update ein und startet von selbst neu. Das Setup wird nur noch bei der ersten Installation oder bei großen Umbauten gebraucht.
 - Hinweis: Das *erste* Update auf diese Version läuft noch über das normale Setup, ab dann ist es klein.
