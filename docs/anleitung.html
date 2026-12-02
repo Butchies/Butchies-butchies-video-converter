@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Butchies Video Converter AI – Anleitung</title>
+<style>
+@font-face{font-family:Outfit;src:url(../ui/fonts/outfit-latin-wght-normal.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Outfit;src:url(../ui/fonts/outfit-latin-ext-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-024F}
+@font-face{font-family:'DM Sans';src:url(../ui/fonts/dm-sans-latin-wght-normal.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:'DM Sans';src:url(../ui/fonts/dm-sans-latin-ext-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-024F}
+@page{size:A4;margin:16mm 16mm 18mm}
+*{box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;font-size:11pt;line-height:1.55;color:#0f1b33;margin:0}
+h1,h2,h3{font-family:Outfit,sans-serif;color:#0f1b33;line-height:1.2}
+h2{font-size:20pt;margin:0 0 10px;padding-bottom:6px;border-bottom:3px solid #1d4ed8;break-after:avoid}
+h3{font-size:13.5pt;margin:18px 0 6px;color:#1d4ed8;break-after:avoid}
+p{margin:0 0 8px}
+.sec{break-before:page}
+.cover{height:262mm;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 10mm;
+ background:linear-gradient(135deg,#1d4ed8,#0ea5e9);color:#fff;border-radius:18px}
+.cover .logo{width:84px;height:84px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:28px}
+.cover h1{color:#fff;font-size:38pt;margin:0}
+.cover .ai{opacity:.75}
+.cover .sub{font-size:16pt;margin-top:10px;opacity:.95}
+.cover .ver{margin-top:40px;display:inline-block;background:rgba(255,255,255,.18);padding:8px 16px;border-radius:999px;font-weight:600}
+.toc{list-style:none;padding:0;margin:0}
+.toc li{display:flex;align-items:baseline;padding:6px 0;border-bottom:1px dotted #c7d3e8}
+.toc li b{font-family:Outfit;color:#1d4ed8;width:34px}
+.toc li span{flex:1}
+.toc li.s{padding-left:34px;font-size:10pt;color:#4c5d78;border:0;padding-top:2px;padding-bottom:2px}
+.step{display:flex;gap:12px;margin:8px 0;align-items:flex-start;break-inside:avoid}
+.num{flex:0 0 30px;height:30px;border-radius:50%;background:#1d4ed8;color:#fff;font-family:Outfit;font-weight:700;display:flex;align-items:center;justify-content:center}
+.box{border:1px solid #d6e0f2;border-radius:12px;padding:10px 14px;margin:10px 0;background:#f6f9ff;break-inside:avoid}
+.tip{border-left:4px solid #0ea5e9;background:#f0f9ff;padding:8px 12px;border-radius:0 10px 10px 0;margin:10px 0;break-inside:avoid}
+.warn{border-left:4px solid #d97706;background:#fffbeb;padding:8px 12px;border-radius:0 10px 10px 0;margin:10px 0;break-inside:avoid}
+figure{margin:10px 0 14px;break-inside:avoid}
+figure img{width:100%;border-radius:10px;border:1px solid #d6e0f2}
+figcaption{font-size:9pt;color:#4c5d78;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:8px 0;break-inside:avoid}
+th{background:#1d4ed8;color:#fff;text-align:left;padding:6px 8px;font-family:Outfit}
+td{padding:6px 8px;border-bottom:1px solid #e3e9f5;vertical-align:top}
+tr:nth-child(even) td{background:#f8faff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kbd{font-family:monospace;background:#eef2f9;border:1px solid #cfd8ea;border-radius:5px;padding:0 5px;font-size:9.5pt}
+</style></head><body>
+
+<div class="cover">
+ <div class="logo"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></div>
+ <h1>Butchies Video Converter <span class="ai">AI</span></h1>
+ <div class="sub">Anleitung – Kurz &amp; Komplett</div>
+ <div class="sub" style="font-size:12pt;opacity:.85">Filme verkleinern, umwandeln, vergleichen und aufräumen – mit KI, für Windows</div>
+ <div class="ver">Version 3.0.0 · Final</div>
+</div>
+
+<div class="sec">
+<h2>Inhaltsverzeichnis</h2>
+<ul class="toc">
+<li><b>1</b><span>Kurzanleitung – in 5 Schritten zum fertigen Film</span></li>
+<li><b>2</b><span>Was das Programm kann</span></li>
+<li><b>3</b><span>Installation &amp; Updates</span></li>
+<li><b>4</b><span>Das Studio</span></li>
+<li class="s">KI-Autopilot · Vorlagen · Zielgröße · Format · KI-Analyse · Player · Vorher/Nachher</li>
+<li><b>5</b><span>Warteschlange &amp; Umwandeln</span></li>
+<li><b>6</b><span>Ordner-Abgleich</span></li>
+<li class="s">Doppelte finden · Qualität messen · Aufräumen · Umbenennen · Format-Scan</li>
+<li><b>7</b><span>Extern – der zweite PC (Mini-PC)</span></li>
+<li><b>8</b><span>Einstellungen</span></li>
+<li><b>9</b><span>Designs &amp; Aussehen</span></li>
+<li><b>10</b><span>Zwei Monitore</span></li>
+<li><b>11</b><span>Unterstützte Formate &amp; Hardware</span></li>
+<li><b>12</b><span>Tastenkürzel</span></li>
+<li><b>13</b><span>Hilfe bei Problemen</span></li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>1 · Kurzanleitung</h2>
+<p>So wandelst du einen Film in wenigen Minuten um – die KI kümmert sich um alle Einstellungen.</p>
+<div class="step"><div class="num">1</div><div><b>Programm starten.</b> Nach der kurzen Start-Animation öffnet sich das <b>Studio</b>.</div></div>
+<div class="step"><div class="num">2</div><div><b>Filme hineinziehen.</b> Ziehe Filme oder ganze Ordner in das Feld „Videos oder ganze Ordner hier hineinziehen“ – oder klicke auf <b>Dateien wählen</b> bzw. <b>Ordner wählen</b>.</div></div>
+<div class="step"><div class="num">3</div><div><b>KI-Note ansehen.</b> Jeder Film bekommt sofort eine Qualitäts-Note (z. B. „94 · Exzellent“) und die erwartete neue Größe. Rechts zeigt die <b>KI-Analyse</b> alle Details.</div></div>
+<div class="step"><div class="num">4</div><div><b>Umwandlung starten.</b> Klicke auf <b>▶ Umwandlung starten</b>. Den Fortschritt siehst du oben im Knopf <b>Warteschlange</b>.</div></div>
+<div class="step"><div class="num">5</div><div><b>Fertig.</b> Die neuen Filme liegen im Ausgabe-Ordner (Standard: <i>Videos\Butchies Converter</i>). Das Original wird nie überschrieben.</div></div>
+<figure><img src="img/v3-studio.jpg"><figcaption>Das Studio: links der KI-Autopilot, in der Mitte Player und Dateiliste, rechts die KI-Analyse.</figcaption></figure>
+<div class="tip"><b>Tipp:</b> Lass alles auf <b>Auto</b>. Die KI wählt Codec, Bitrate, Auflösung und Tonspuren für jeden Film einzeln.</div>
+</div>
+
+<div class="sec">
+<h2>2 · Was das Programm kann</h2>
+<table>
+<tr><th style="width:32%">Funktion</th><th>Was sie macht</th></tr>
+<tr><td><b>KI-Umwandlung</b></td><td>Verkleinert Filme mit H.265 oder H.264 bei möglichst gleicher Bildqualität. Die KI wählt pro Film Bitrate, Auflösung und Encoder.</td></tr>
+<tr><td><b>Qualitäts-Note (VMAF)</b></td><td>Misst an echten Probestücken, wie gut der Film nach der Umwandlung aussieht (0–100, wie bei Netflix).</td></tr>
+<tr><td><b>Mindest-Qualität</b></td><td>Filme, die schlechter als die eingestellte Note würden, werden übersprungen.</td></tr>
+<tr><td><b>Zielgröße</b></td><td>Gib eine Wunschgröße in MB an – oder lass die KI die beste Größe pro Film wählen.</td></tr>
+<tr><td><b>Format für Geräte</b></td><td>„Normal“, „Echo Show“ (8 Bit + AAC Stereo) oder „Alle Geräte (H.264)“ – damit der Film überall abspielt.</td></tr>
+<tr><td><b>Ton-Aufbereitung</b></td><td>Sprache verständlicher, gleiche Lautstärke, Nacht-Modus.</td></tr>
+<tr><td><b>Player &amp; Vorher/Nachher</b></td><td>Filme direkt abspielen und Original und Ergebnis Bild für Bild vergleichen.</td></tr>
+<tr><td><b>Ordner-Abgleich</b></td><td>Zwei Ordner vergleichen: Doppelte, fehlende und schlechtere Kopien finden, aufräumen, einheitlich umbenennen.</td></tr>
+<tr><td><b>Format-Scan</b></td><td>Findet alle Filme, die noch nicht im gewünschten Format sind.</td></tr>
+<tr><td><b>Extern (zweiter PC)</b></td><td>Ein zweiter PC im Netzwerk wandelt mit – mit eigener Liste.</td></tr>
+<tr><td><b>Mehrere Arbeiter</b></td><td>Prozessor und Grafikkarten arbeiten gleichzeitig an verschiedenen Filmen.</td></tr>
+<tr><td><b>PC &amp; Strom</b></td><td>Auslastung begrenzen, Nacht-Planer, Monitore aus, danach Herunterfahren oder Ruhezustand.</td></tr>
+<tr><td><b>Statistik</b></td><td>Wie viel Platz du schon gespart hast, Hardware-Test, Systemprotokoll.</td></tr>
+<tr><td><b>Benachrichtigung</b></td><td>Meldung aufs Handy (ntfy), wenn alles fertig ist.</td></tr>
+<tr><td><b>Automatische Updates</b></td><td>Neue Versionen werden von selbst geladen und installiert.</td></tr>
+<tr><td><b>12 Designs</b></td><td>6 dunkle und 6 helle Designs, Start- und Abschieds-Animation.</td></tr>
+</table>
+</div>
+
+<div class="sec">
+<h2>3 · Installation &amp; Updates</h2>
+<div class="step"><div class="num">1</div><div>Lade <b>Butchies_Video_Converter-Setup.exe</b> von der GitHub-Seite des Programms herunter.</div></div>
+<div class="step"><div class="num">2</div><div>Starte das Setup. Es sucht selbst das Laufwerk mit dem meisten freien Platz für Programm und Video-Ordner.</div></div>
+<div class="step"><div class="num">3</div><div>Fertig – FFmpeg und alles Nötige sind schon dabei. Beim ersten Start testet die KI deine Hardware (ca. 25 Sekunden).</div></div>
+<h3>Updates</h3>
+<p>Das Programm prüft nach dem Start und danach alle 3 Stunden, ob es eine neue Version gibt. Es lädt sie nur von der eigenen GitHub-Seite. Läuft gerade eine Umwandlung, wartet das Update, bis sie fertig ist. Du kannst das unter <b>Einstellungen → Updates</b> abschalten.</p>
+</div>
+
+<div class="sec">
+<h2>4 · Das Studio</h2>
+<h3>KI-Autopilot (linke Spalte)</h3>
+<p>Hier steht für jeden Bereich <b>Auto</b> oder <b>Manuell</b>: Prozessor &amp; Grafikkarten, Codec &amp; Encoder, Qualität &amp; Steuerung, Auflösung &amp; Bildrate, Ton/Untertitel &amp; Kapitel, Ausgabe. Mit <b>Alles Auto</b> setzt du alles zurück auf KI.</p>
+<h3>Vorlagen</h3>
+<p><b>NAS-Archiv H.265</b>, <b>Handy 720p</b>, <b>YouTube</b>, <b>Schnell (Grafikkarte)</b> – ein Klick stellt alles passend ein. Mit <b>+ Speichern</b> legst du eigene Vorlagen an.</p>
+<h3>Zielgröße &amp; Format</h3>
+<p>Zielgröße in MB (von–bis) oder <b>Auto</b>. Das Feld <b>Format</b> steht beim Start immer auf <b>Normal</b>. Wähle „Echo Show“ oder „Alle Geräte“, wenn der Film auf einem bestimmten Gerät laufen muss.</p>
+<h3>KI-Analyse (rechte Spalte)</h3>
+<p>Zeigt Note, Quelle und Ausgabe, Bitrate, Größe vorher/nachher, geschätzte Zeit und Ersparnis – plus Tipps der KI. Mit <b>Probe-Messung (VMAF)</b> wird die Qualität an echten Stücken gemessen.</p>
+<h3>Player &amp; Vorher/Nachher</h3>
+<p>Spielt jeden Film ab, auch während der Umwandlung. „Vorher/Nachher“ zeigt Original und Ergebnis nebeneinander mit Schieber.</p>
+</div>
+
+<div class="sec">
+<h2>5 · Warteschlange &amp; Umwandeln</h2>
+<figure><img src="img/v3-queue.jpg"><figcaption>Die Warteschlange: Größe vorher → nachher, Ersparnis, geschätzte Dauer.</figcaption></figure>
+<ul>
+<li>Oben im Kopf zeigt <b>Warteschlange</b> die Anzahl und den Fortschritt.</li>
+<li>Mit ↑ ↓ änderst du die Reihenfolge, <b>Größte Ersparnis zuerst</b> sortiert automatisch.</li>
+<li><b>Pause</b> hält an, <b>Stopp</b> bricht ab. Mit ⓘ öffnest du die Details zu einem Film.</li>
+<li>Häkchen vor einem Film: nur markierte Filme werden umgewandelt.</li>
+<li>Filme mit gleichem Codec erkennt die KI und fragt: umwandeln, nur Ton oder überspringen.</li>
+</ul>
+<div class="tip">Der PC geht während der Umwandlung nicht in den Ruhezustand. Wenn kein Film läuft und du nichts tust, gehen die Monitore nach der eingestellten Zeit aus.</div>
+</div>
+
+<div class="sec">
+<h2>6 · Ordner-Abgleich</h2>
+<figure><img src="img/v3-abgleich.jpg"><figcaption>Ordner A und B, KI-Suche, Platz-Bilanz und Format-Scan.</figcaption></figure>
+<div class="step"><div class="num">1</div><div>Ziehe <b>Ordner A</b> (z. B. neue Downloads) und <b>Ordner B</b> (z. B. NAS-Filmordner) hinein. Der Abgleich startet von selbst.</div></div>
+<div class="step"><div class="num">2</div><div>Die Reiter zeigen: gleiche Filme, nur in A, nur in B, schlechtere Kopien, sichere Kopien.</div></div>
+<div class="step"><div class="num">3</div><div>Über <b>Markieren ▾</b> merkst du Filme vor – z. B. „Originale zum Löschen vormerken“ (es wird immer die größere Datei gewählt).</div></div>
+<div class="step"><div class="num">4</div><div>Mit <b>Markierte → Intern</b> oder <b>→ Extern</b> kommen sie in die Liste des jeweiligen PCs. Nichts startet von selbst.</div></div>
+<h3>Weitere Werkzeuge</h3>
+<ul>
+<li><b>Inhalt prüfen (Hash)</b> – findet exakt gleiche Dateien.</li>
+<li><b>Qualität messen (VMAF)</b> – vergleicht Kopie mit Original.</li>
+<li><b>Einheitlich umbenennen</b> und <b>Gruppen-Namen ersetzen</b> – mit Rückgängig.</li>
+<li><b>Rechtsklick</b> auf einen Film: umbenennen, ähnliche finden, Standbild als JPG speichern.</li>
+<li><b>Ordner schützen</b>: Gelöschtes landet in einem Papierkorb-Ordner statt endgültig weg.</li>
+</ul>
+<h3>Format-Scan</h3>
+<p>Scannt Ordner B und zeigt alle Filme, die noch nicht im gewählten Format sind. Mit <b>Nächste N markieren</b> und <b>→ Intern / → Extern</b> verteilst du sie.</p>
+</div>
+
+<div class="sec">
+<h2>7 · Extern – der zweite PC</h2>
+<figure><img src="img/v3-extern.jpg"><figcaption>Die Extern-Seite auf Monitor 2: Einstellungen, Warteschlange, Hardware, NAS und Netzwerk.</figcaption></figure>
+<p>Ein zweiter Linux-PC im Netzwerk (z. B. ein Mini-PC) kann mitarbeiten. Er hat seine <b>eigene Liste</b> und sein <b>eigenes Format</b>.</p>
+<div class="step"><div class="num">1</div><div>Unter <b>Extern &amp; Zugang</b> Name und Adresse eintragen und die KI-Prüfung starten.</div></div>
+<div class="step"><div class="num">2</div><div>Fehlt etwas (NAS-Freigabe, Grafiktreiber), richtet das Programm es selbst ein. Es fragt nur nach den Passwörtern – die werden <b>nie gespeichert</b>.</div></div>
+<div class="step"><div class="num">3</div><div><b>Auto</b>: Mit „Auto-Nachschub“ holt sich Extern immer die nächsten N Filme selbst. <b>Manuell</b>: eigenes Studio für Extern.</div></div>
+<ul>
+<li><b>Zähler</b>: fertige Filme, gesparter Platz und Laufzeit, mit <b>Zurücksetzen</b>.</li>
+<li><b>KI-Monitor</b>: Fortschritt, Tempo, Bitrate und Restzeit des laufenden Films.</li>
+<li><b>NAS-Karte</b>: Speicher, Antwortzeit, Auslastung und Wärme des NAS.</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>8 · Einstellungen</h2>
+<figure><img src="img/v3-einst.jpg" style="max-height:120mm;object-fit:contain"><figcaption>Einstellungen: PC &amp; Strom, Dateinamen, Updates und mehr.</figcaption></figure>
+<table>
+<tr><th style="width:32%">Bereich</th><th>Möglichkeiten</th></tr>
+<tr><td><b>PC-Auslastung</b></td><td>Auto (100 %) oder von 25 % bis 100 %.</td></tr>
+<tr><td><b>Start</b></td><td>Sofort, wenn der PC unbenutzt ist, nachts oder nicht während Spielen.</td></tr>
+<tr><td><b>Danach</b></td><td>Nichts, Herunterfahren oder Ruhezustand (mit 60 Sekunden zum Abbrechen).</td></tr>
+<tr><td><b>Beim Umwandeln</b></td><td>Kein Ruhezustand, Monitore nach X Minuten aus.</td></tr>
+<tr><td><b>Dateinamen</b></td><td>Codec im Namen anpassen, Gruppen-Namen ersetzen/behalten/entfernen.</td></tr>
+<tr><td><b>Benachrichtigung</b></td><td>Handy-Meldung über ntfy mit eigenem Thema.</td></tr>
+<tr><td><b>Updates</b></td><td>Automatisch prüfen und direkt installieren.</td></tr>
+<tr><td><b>Ansicht</b></td><td>Autopilot und Abgleich kompakt.</td></tr>
+</table>
+</div>
+
+<div class="sec">
+<h2>9 · Designs &amp; Aussehen</h2>
+<figure><img src="img/v3-design.jpg"><figcaption>12 Designs: 6 dunkle, 6 helle (Weiß mit einer Farbe).</figcaption></figure>
+<ul>
+<li><b>Dunkel</b>: Ozean, Neon Lila, Sunset, Smaragd, Gold Lounge, Mitternacht.</li>
+<li><b>Hell</b>: Hell Blau (Standard), Hell Lila, Hell Sunset, Hell Smaragd, Hell Gold, Hell Grau.</li>
+<li><b>Kopfleiste</b> in 4 Varianten, <b>Größe der Oberfläche</b> Klein/Mittel/Groß.</li>
+<li><b>Start-Animation</b> und <b>Jahreszeit</b> beim Starten und Beenden ein- oder ausschaltbar.</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>10 · Zwei Monitore</h2>
+<p>Mit dem Monitor-Knopf oben verteilt sich das Programm auf zwei Bildschirme: Monitor 1 = Studio (Intern), Monitor 2 = Ordner-Abgleich oder Extern. Ein Lichtstreifen zeigt beim Wechsel, wohin das Programm „fliegt“.</p>
+<ul>
+<li>Richtung, Tempo, Flash und Farbe der Animation stellst du im Design-Fenster ein.</li>
+<li>Hängen Monitore an verschiedenen Grafikkarten, wählt das Programm selbst die flüssigste Einstellung.</li>
+<li><b>Strg + Alt + B</b> legt das Programm hinter die Desktop-Symbole (Hintergrund-Modus).</li>
+</ul>
+</div>
+
+<div class="sec">
+<h2>11 · Unterstützte Formate &amp; Hardware</h2>
+<table>
+<tr><th style="width:32%">Was</th><th>Unterstützt</th></tr>
+<tr><td><b>Eingang</b></td><td>MP4, MKV, MOV, AVI, TS, M2TS, WMV, WEBM, FLV, M4V, MPG und weitere – auch ganze Ordner mit Unterordnern.</td></tr>
+<tr><td><b>Ausgang</b></td><td>MKV oder MP4 mit H.265 (HEVC) oder H.264 (AVC).</td></tr>
+<tr><td><b>Ton</b></td><td>Original kopieren, AAC, E-AC3; 2.0 bis 7.1.</td></tr>
+<tr><td><b>Untertitel/Kapitel</b></td><td>Werden übernommen (Auswahl per KI oder manuell).</td></tr>
+<tr><td><b>HDR / Dolby Vision</b></td><td>Wird erkannt und umgerechnet (dauert länger).</td></tr>
+<tr><td><b>Prozessor</b></td><td>x265 / x264 (beste Qualität).</td></tr>
+<tr><td><b>Grafikkarten</b></td><td>AMD (AMF), NVIDIA (NVENC), Intel (Quick Sync), auf Extern VAAPI.</td></tr>
+<tr><td><b>System</b></td><td>Windows 10/11 (64 Bit), Extern: Linux mit SSH.</td></tr>
+</table>
+</div>
+
+<div class="sec">
+<h2>12 · Tastenkürzel</h2>
+<table>
+<tr><th style="width:32%">Taste</th><th>Wirkung</th></tr>
+<tr><td><span class="kbd">Leertaste</span></td><td>Player: Abspielen / Pause</td></tr>
+<tr><td><span class="kbd">←</span> <span class="kbd">→</span></td><td>5 Sekunden zurück / vor</td></tr>
+<tr><td><span class="kbd">,</span> <span class="kbd">.</span></td><td>Einzelbild zurück / vor</td></tr>
+<tr><td><span class="kbd">F</span></td><td>Vollbild</td></tr>
+<tr><td><span class="kbd">F11</span></td><td>Programm im Vollbild</td></tr>
+<tr><td><span class="kbd">Strg+Alt+B</span></td><td>Hintergrund-Modus (zwei Monitore)</td></tr>
+<tr><td><span class="kbd">Strg+Alt+S</span></td><td>Systemprotokoll auf den Desktop speichern</td></tr>
+<tr><td><span class="kbd">Strg+Alt+D</span></td><td>Fenster-Diagnose</td></tr>
+</table>
+</div>
+
+<div class="sec">
+<h2>13 · Hilfe bei Problemen</h2>
+<div class="box"><b>Ein Film wird übersprungen.</b><br>Er würde schlechter als die Mindest-Qualität. Klicke in der Liste auf „trotzdem umwandeln“ oder senke die Mindest-Qualität.</div>
+<div class="box"><b>Die Umwandlung ist langsam.</b><br>HDR-Filme brauchen 3–5× länger. Prüfe die PC-Auslastung in den Einstellungen und ob die Filme über WLAN statt LAN kommen (Netzwerk-Karte im Studio).</div>
+<div class="box"><b>Extern wandelt nicht um.</b><br>Klicke auf „KI-Prüfung“ bei Extern &amp; Zugang. Das Programm richtet NAS-Freigabe und Grafiktreiber selbst ein und fragt nur nach Passwörtern.</div>
+<div class="box"><b>NAS ist kurz nicht erreichbar.</b><br>Das Programm versucht es automatisch erneut. Nichts geht verloren.</div>
+<div class="box"><b>Etwas sieht falsch aus.</b><br><span class="kbd">Strg+Alt+S</span> speichert ein Systemprotokoll auf dem Desktop – das hilft bei der Fehlersuche.</div>
+<div class="warn"><b>Wichtig:</b> Gib Passwörter nur in die Felder des Programms ein. Das Programm speichert sie nie und schickt sie nirgendwohin außer an deinen eigenen PC/NAS.</div>
+<p style="margin-top:30px;color:#4c5d78;font-size:9.5pt">Butchies Video Converter AI · Version 3.0.0 Final · Dezember 2026</p>
+</div>
+</body></html>
