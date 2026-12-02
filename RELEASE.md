@@ -1,3 +1,14 @@
+**Neu in 2.13.0**
+- **Ordner-Abgleich:** Alles zum Markieren steckt jetzt in „☑ Markieren ▾“ (Alle, Keine, Nächste [Zahl], KI-Originale). Rechts nur noch 🗑, „🖥 → Intern“, „🖧 → Extern“.
+- **Platz-Bilanz und Format-Scan** stehen nebeneinander statt untereinander.
+- **Kopfzeile:** „🖥 Intern 3/320 · 41 %“ und „🖧 Extern 2/20 · 12 %“ auf beiden Monitoren, Klick springt zur Liste.
+- **Auto-Nachschub** als großer Schalter oben neben „Extern starten“.
+- **Getrennte Fertig-Meldungen** für Intern und Extern (auch aufs Handy, wenn eingeschaltet).
+- **Extern-Liste übersteht einen Neustart:** Nach dem Start fragt Extern „Weitermachen?“.
+- **Format-Scan** prüft Ordner B jede Stunde selbst nach (nur neue Dateien werden gelesen).
+- **Extern versucht es bei Fehlern ein zweites Mal** nach 60 Sekunden (z. B. wenn das NAS kurz weg war).
+- **Neue Optionen in Einstellungen → Ansicht:** „Autopilot kompakt“ und „Ordner-Abgleich kompakt“ zum Ein- und Ausschalten.
+
 **Neu in 2.12.2**
 - Einstellungen → Updates: Der Knopf „Jetzt aktualisieren“ steht jetzt fest rechts neben „Nach Updates suchen“ und wandert nicht mehr.
 

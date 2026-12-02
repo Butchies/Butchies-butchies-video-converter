@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.12.2'
+VERSION = '2.13.0'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1116,6 +1116,16 @@ def worker(slot='cpu'):
         if j.get('rpid'):
             mini_run('rm -f %s' % j['rpid'], 10)
             j['rpid'] = ''
+        if j.get('slot') == 'mini' and j.get('state') == 'fehler' and not j.get('cancel') and j.get('retry', 0) < 1:
+            j['retry'] = j.get('retry', 0) + 1
+            j['phase'] = '↻ 2. Versuch in 60 s (Netz/NAS kurz weg?)'
+            j['state'] = 'wartet-neu'
+
+            def again(jj=j):
+                if not jj.get('cancel'):
+                    jj.update(state='wartet', error='', pct=0, phase='')
+                    QEVENT.set()
+            threading.Timer(60, again).start()
 
 
 # ---------- Mini-PC (Linux-Rechner im Kabelnetz; Arbeit per SSH, Filme liegen auf dem NAS) ----------

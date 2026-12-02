@@ -659,6 +659,20 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .mn-steps{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:13px}.mn-steps .ok{color:var(--ok)}.mn-steps .bad{color:var(--bad)}.mn-steps .w{color:var(--warn)}
 #miniBtn .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-left:6px}#miniBtn.off .dot{background:var(--bad)}
 @media(max-width:900px){.mn-grid{grid-template-columns:1fr}}
+.mkmenu{position:relative}.mkmenu>summary{list-style:none;cursor:pointer}.mkmenu>summary::-webkit-details-marker{display:none}
+.mkpop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--deep);border:1px solid var(--line);box-shadow:0 12px 30px #0006;min-width:300px}
+.mkpop .btn{justify-content:flex-start;width:100%}
+.ptop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.ptop>.card{margin-top:14px!important}#fmtCard:has(>#fmtOut[hidden]){display:none}
+@media(max-width:1100px){.ptop{grid-template-columns:1fr}}
+.iebar{display:inline-flex;gap:6px}.iebar .btn{font-variant-numeric:tabular-nums}
+.extbig{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;border:2px solid var(--a);background:color-mix(in srgb,var(--a) 10%,transparent);font-weight:700;font-size:13px;cursor:pointer}
+.extbig input{width:18px;height:18px}
+body.apcompact #presetChips,body.apcompact #wSize,body.apcompact .arows,body.apcompact label:has(#sYt){display:none!important}
+body.apcompact.apopen #presetChips,body.apcompact.apopen #wSize,body.apcompact.apopen .arows,body.apcompact.apopen label:has(#sYt){display:revert!important}
+body.apcompact .f:has(#presetChips)>label{display:none}
+#apSum{display:none}body.apcompact #apSum{display:flex}
+body.cmpcompact #cmpTbl td:nth-child(2) .qwrap{max-height:3.4em;overflow:hidden;cursor:pointer;-webkit-mask:linear-gradient(#000 60%,transparent)}
+body.cmpcompact #cmpTbl td:nth-child(2) .qwrap.open{max-height:none;-webkit-mask:none}
 #mnMode{display:none}body.mini2 #mnMode{display:inline-flex}body.m2.ministudio #v-conv{display:block!important}body.m2.ministudio #v-mini{display:none!important}body.ministudio #stMode{display:none!important}#mnMode button.on{border-color:var(--a);background:color-mix(in srgb,var(--a) 18%,transparent);color:var(--a)}
 #cmpBtn{display:none}body.m2:not(.miniwin) #cmpBtn{display:inline-flex}body.m2:not(.miniwin):not(.mini2) #cmpBtn,body.m2.mini2 #miniBtn{border-color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.miniwin #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}</style>
 </head>
@@ -1037,10 +1051,10 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div class="tbl" id="qres" style="margin-top:10px;display:none"></div>
 </div>
 
-<div class="card" style="margin-top:14px">
+<div class="ptop"><div class="card" style="margin-top:14px">
   <h2>💾 Platz-Bilanz</h2>
   <div class="bil" id="bil"></div>
-</div>
+</div></div>
 
 <div class="card real-only" id="fmtCard" style="margin-top:14px">
   <h2>📺 Format-Scan: alt ⇄ neu <span class="sub" id="fmtInfo">Eigener Scan: Welche Filme müssen noch umgewandelt werden?</span></h2>
@@ -1084,13 +1098,14 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
   <div id="cmpProg" hidden style="margin-top:12px"><div class="pgline"><small id="cmpProgTxt"></small><b id="cmpProgPct">0 %</b><button class="btn sm pstop" title="Abbrechen">⏹ Abbrechen</button></div><div class="segbar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   <div class="res" id="resTabs"></div>
   <div class="row" style="margin-bottom:8px">
+    <details class="mkmenu"><summary class="btn sm">☑ Markieren ▾</summary><div class="mkpop">
     <button class="btn sm" id="bAuto" title="Merkt bei doppelten Filmen das große Original vor (Platz schaffen) – nicht, wenn die Kopie unter deiner Mindest-Qualität liegt oder eine andere Länge hat">✨ KI: Originale zum Löschen vormerken</button>
     <button class="btn sm" id="bMarkAll" title="Markiert alle Einträge im gewählten Reiter: Nur in A → Datei in A, Nur in B → Datei in B, doppelte Filme → das große Original">☑ Alle markieren</button>
     <button class="btn sm" id="bMarkNone">Markierung aufheben</button>
+    <span class="btn sm" id="bMkN" style="display:inline-flex;gap:5px;align-items:center" title="Markiert die nächsten freien Filme dieses Reiters (nicht schon eingereihte)">🖧 Nächste <input id="bMkNn" type="number" min="1" value="20" style="width:52px;padding:2px 4px;text-align:center"> für Extern markieren</span></div></details>
     <span style="flex:1"></span>
-    <span class="btn sm" id="bMkN" style="display:inline-flex;gap:5px;align-items:center" title="Markiert die nächsten freien Filme dieses Reiters (nicht schon eingereihte)">🖧 Nächste <input id="bMkNn" type="number" min="1" value="20" style="width:52px;padding:2px 4px;text-align:center"> für Extern markieren</span>
     <span id="mkInfo" style="font-size:12px;color:var(--mut)"></span>
-    <button class="btn sm" id="bDelMk" disabled>🗑 Markierte löschen</button>
+    <button class="btn sm" id="bDelMk" disabled title="Markierte löschen">🗑</button>
     <button class="btn sm pri" id="bProcMk" disabled>🖥 Markierte → Intern</button>
     <button class="btn sm" id="bProcMini" disabled title="Markierte Filme in die Warteschlange der KI-Maschine (Extern) – startet nicht von selbst">🖧 Markierte → Extern</button>
   </div>
@@ -2140,8 +2155,48 @@ function guide212(){if(!REAL||KV.get('bvc-guide212')==='1'||M2)return;if(documen
   <li><b>Extern auf Monitor 2</b> hat oben zwei Seiten: <b>✋ Manuell</b> = dein Studio für Extern (hineinziehen, starten, stoppen). <b>🤖 Auto</b> = Übersicht; dort kannst du den <b>Auto-Nachschub</b> anhaken – dann holt sich Extern selbst die offenen Filme aus dem Format-Scan (Ordner B).</li>
   <li>Stopp/Pause im Studio betreffen nur Intern, auf der Extern-Seite nur Extern.</li></ol>`,[{t:'Alles klar',cls:'pri'}])}
 setTimeout(guide212,7000);
+
+/* 5: Kopfzeile Intern/Extern */
+function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBtn');if(!q)return;b=document.createElement('span');b.id='ieBar';b.className='iebar';q.parentNode.insertBefore(b,q.nextSibling)}
+  api('/api/jobs').then(r=>{const f=s=>{const L=r.jobs.filter(j=>s?j.slot==='mini':j.slot!=='mini'),d=L.filter(j=>j.state==='fertig').length,run=L.filter(j=>j.state==='läuft'),open=L.filter(j=>['läuft','wartet','fertig'].includes(j.state)).length;
+      const p=run.length?Math.floor(run.reduce((a,j)=>a+(j.pct||0),0)/run.length):0;return open?`${d}/${open}${run.length?' · '+p+' %':''}`:'–'};
+    const t=`<span class="btn sm" data-ie="i" title="Intern (dieser PC)">🖥 Intern ${f(false)}</span><span class="btn sm" data-ie="e" title="Extern (KI-Maschine)">🖧 Extern ${f(true)}</span>`;
+    if(b._h!==t){b._h=t;b.innerHTML=t;b.querySelector('[data-ie=i]').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main',"showTab('conv')")}else showTab('conv')};b.querySelector('[data-ie=e]').onclick=()=>{if(M2)m2MiniSwitch(true);else{const w=wapi();if(w&&w.send)w.send('m2','m2MiniSwitch(true)')}}}
+    /* 7: getrennte Fertig-Meldungen */
+    ['i','e'].forEach(k=>{const L=r.jobs.filter(j=>k==='e'?j.slot==='mini':j.slot!=='mini'),act=L.some(j=>['läuft','wartet'].includes(j.state));IEW[k]=IEW[k]||{};
+      if(IEW[k].act&&!act&&!M2){const d=L.filter(j=>j.state==='fertig').length,n=k==='e'?'Extern':'Intern';toast(`${k==='e'?'🖧':'🖥'} ${n} fertig · ${d} Film(e)`);log('ok',`${n} fertig: ${d} Film(e).`);
+        if($('#oPush')&&$('#oPush').checked)api('/api/notify',{topic:$('#oTopic').value,msg:`${n} fertig: ${d} Film(e) umgewandelt.`}).catch(()=>{})}
+      IEW[k].act=act})}).catch(()=>{})}catch(e){}}
+const IEW={};setInterval(ieBar,2500);setTimeout(ieBar,1500);
+/* 6: Auto-Nachschub groß oben */
+function extBig(){const h=$('.mn-head'),c=$('#extAuto');if(!h||!c||$('#extBig'))return;const l=c.closest('label');const big=document.createElement('label');big.id='extBig';big.className='extbig';big.title=l?l.textContent.trim():'';
+  big.innerHTML='<span>🤖 Auto-Nachschub</span>';big.prepend(c);const n=$('#extAutoN');if(n){n.style.width='48px';big.append(n,document.createTextNode(' Filme'))}
+  const stp=h.querySelector('#mnPause');h.insertBefore(big,stp);const f=l&&l.closest('.f');if(f)f.style.display='none';const st=$('#extAutoSt');if(st){st.style.cssText='font-size:12px;margin-left:6px';h.insertBefore(st,stp)}}
+setTimeout(extBig,1200);
+/* 8: Extern-Liste merken */
+function extSave(){if(!isMini2())return;const L=Q.filter(q=>q.mini&&['wait','run','queued','stop','err'].includes(q.state)).map(q=>({full:q.path,name:q.name,size:q.size}));KV.set('bvc-extq',JSON.stringify(L))}
+setInterval(extSave,10000);
+function extResume(){if(!isMini2()||Q.some(q=>q.mini))return;let L=[];try{L=JSON.parse(KV.get('bvc-extq')||'[]')}catch(e){}if(!L.length)return;
+  toast(`🔄 ${L.length} Film(e) von vorhin für Extern – weitermachen?`,'▶ Weiter',()=>{procEntries(L,false,'mini')})}
+/* 9: Format-Scan stündlich (nur wenn schon einmal gescannt) */
+setInterval(()=>{try{if(REAL&&!FRUN&&FMT.size&&(DIR.B||[]).length)fmtScan()}catch(e){}},3600000);
+/* Optionen 1 + 2 in den Einstellungen */
+function viewOpts(){document.body.classList.toggle('apcompact',KV.get('bvc-apcompact')==='1');document.body.classList.toggle('cmpcompact',KV.get('bvc-cmpcompact')==='1');
+  const sd=$('#sdBody');if(sd&&!$('#vwOpts')){const d=document.createElement('div');d.className='stsec';d.id='vwOpts';
+    d.innerHTML=`<h3>🧩 Ansicht</h3><label class="chk"><input type="checkbox" id="vwAp"> Autopilot kompakt (nur „Alles Auto“-Zeile, Details per Klick)</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="vwCmp"> Ordner-Abgleich kompakt (Status-Spalte kurz, Klick klappt auf)</label>`;
+    sd.appendChild(d);const a=$('#vwAp'),c=$('#vwCmp');a.checked=KV.get('bvc-apcompact')==='1';c.checked=KV.get('bvc-cmpcompact')==='1';
+    a.onchange=()=>{KV.set('bvc-apcompact',a.checked?'1':'0');viewOpts()};c.onchange=()=>{KV.set('bvc-cmpcompact',c.checked?'1':'0');viewOpts()}}
+  if(!$('#apSum')){const m=$('#apMini');if(m){const s=document.createElement('div');s.id='apSum';s.className='row';s.style.cssText='gap:8px;align-items:center;margin:6px 0 10px';
+    s.innerHTML='<b>✨ Kompakt</b><span class="m" id="apSumT" style="flex:1;font-size:12px;color:var(--muted)"></span><button class="btn sm" id="apSumB">▾ Details</button>';m.after(s);
+    $('#apSumB').onclick=()=>{document.body.classList.toggle('apopen');$('#apSumB').textContent=document.body.classList.contains('apopen')?'▴ Weniger':'▾ Details'}}}
+  const t=$('#apSumT');if(t){const c=$('#sCompat');t.textContent=(c&&c.value?c.selectedOptions[0].text:'wie gewohnt')+' · '+(($('#oDir')||{}).value||'neben dem Original')}}
+function ptopMove(){const p=$('.ptop'),f=$('#fmtCard');if(!p||!f||$('#fmtHead'))return;const c=document.createElement('div');c.className='card real-only';c.id='fmtHead';c.style.marginTop='14px';
+  const h2=f.querySelector(':scope>h2'),row=f.querySelector(':scope>.row');if(!h2||!row)return;c.append(h2,row);p.appendChild(c);if(!f.querySelector('#fmtOut:not([hidden])'))f.style.display='';}
+setTimeout(ptopMove,800);
+setTimeout(viewOpts,1500);setInterval(viewOpts,5000);
+document.addEventListener('click',e=>{const w=e.target.closest('body.cmpcompact #cmpTbl .qwrap');if(w)w.classList.toggle('open');const m=document.querySelector('.mkmenu[open]');if(m&&!e.target.closest('.mkmenu'))m.open=false});
 function m2MiniSwitch(want){if(!M2||MINI2){return}const b=document.body,has=b.classList.contains('mini2'),on=want===undefined?!has:!!want;if(on===has)return;b.classList.toggle('mini2',on);
-  if(on){window.dropZone='conv';_showTab('mini');mnOpenNow();try{dFlash()}catch(e){}setTimeout(()=>miniStudio(KV.get('bvc-ministudio')==='1'),50)}else{document.body.classList.remove('ministudio');_showTab('cmp');clearTimeout(MNT)}
+  if(on){window.dropZone='conv';_showTab('mini');mnOpenNow();try{dFlash()}catch(e){}setTimeout(()=>miniStudio(KV.get('bvc-ministudio')==='1'),50);setTimeout(extResume,3000)}else{document.body.classList.remove('ministudio');_showTab('cmp');clearTimeout(MNT)}
   $('.brand b').innerHTML=on?'Extern <span class="ai-mark">· Monitor 2</span>':'Ordner-Abgleich <span class="ai-mark">· Monitor 2</span>';$('#mnClose').hidden=true}
 /* Hauptfenster -> Extern-Fenster: welche Filme gehören dem Extern? */
 function mnPush(){if(M2)return;const w=wapi();if(!w||!w.send||!(MINIWIN||(document.body.classList.contains('dual')&&DOPEN)))return;
@@ -3393,7 +3448,7 @@ async function realRun(pl,s,startMsg){
     const byId={};r.jobs.forEach(j=>byId[j.id]=j);
     let running=null;const runs=[];
     for(const q of Q){const j=q.jid&&byId[q.jid];if(!j)continue;
-      const ns={läuft:'run',wartet:'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
+      const ns={läuft:'run',wartet:'queued','wartet-neu':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
       if(ns!==q.state){
         if(ns==='run'){log('',(q.run||q.a).compat?`▶ 🌍 ${esc(q.name)}`:(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
         if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;learnJob(q,j)}
@@ -3722,7 +3777,8 @@ function qState(r){const p=qPair(r);if(!p)return null;const x=QRES.get(qKey(p));
   if(q)score=q.v;else{const eo=qEst(x.a),ec=qEst(x.b);if(eo&&ec){score=Math.min(100,ec/Math.max(eo,1)*100-downPen(x.a.w,x.b.w));est=true}}
   return {p,x,q,qerr:x.q&&x.q.err,score,est,safe:!!q&&q.v>=SAFE_V&&q.min>=SAFE_MIN&&!hard.length,warn:info,hard}}
 function qLine(side,i,copy){return `<div class="qln">${copy?'↳ ':''}<b>${side}${copy?' Kopie':' Original'}:</b> ${qRes2(i)}${i.hdr?' HDR':''} · ${qVc(i.vc)}${i.bits>8?' 10-bit':''} · ${qMbit(i.kbps)} · Ton ${i.audio.length}${i.audio.length?` (${[...new Set(i.audio.map(a=>a.c))].slice(0,2).join('/')})`:''} · UT ${i.subs.length}</div>`}
-function qCell(r){if(!REAL)return '';const st=qState(r);if(!st)return '';
+function qCell(r){return `<div class="qwrap">${qCell0(r)}</div>`}
+function qCell0(r){if(!REAL)return '';const st=qState(r);if(!st)return '';
   if(!st.x&&!st.err)return `<div class="qbox"><span class="qerr">📊 Qualität wird gelesen …</span></div>`;
   if(st.err)return `<div class="qbox"><span class="qerr">${st.net?'📡':'📊'} ${esc(st.err)}</span></div>`;
   const {p,x}=st;let h='<div class="qbox">';
