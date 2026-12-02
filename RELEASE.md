@@ -1,3 +1,6 @@
+**Neu in 2.13.2**
+- **Professionelle Symbole:** Alle bunten Emoji-Symbole im Programm sind durch schlichte, einfarbige Linien-Symbole ersetzt (Ordner, Papierkorb, Einstellungen, Monitor, Film, Suche …). Sie nehmen die Schriftfarbe des Designs an.
+
 **Neu in 2.13.1**
 - Symbole aus den neuen Knöpfen entfernt (Auto/Manuell, Intern/Extern, Markieren) – schlichter Text.
 - Fehler behoben: Filme, die du im Ordner-Abgleich/Format-Scan „→ Extern“ schickst, landen jetzt in der Extern-Liste auf Monitor 2 und bleiben in deinem gewählten Modus. Im Modus „✋ Manuell“ startet der Auto-Nachschub nie etwas von selbst.
