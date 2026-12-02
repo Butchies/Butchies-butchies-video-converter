@@ -96,3 +96,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.14.1: Mini-Normalmodus nutzt `mnWorker(q)` -> bei GPU `toVaapi(pass,a,dev,fam)` (x265-Optionen raus, `hevc_vaapi`/`h264_vaapi`, `-rc_mode VBR -b:v a.vk`, `format=nv12,hwupload`, `-vaapi_device` vor `-i`).
 - 2.14.2: Letzter Ordner je Seite in KV `bvc-lastA`/`bvc-lastB` (nur nach erfolgreichem Scan mit Dateien); m2Restore/restoreSession/saveSession(M2) nehmen diese zuerst.
 - 2.14.3: Python `mini_mounts_check` (je Zuordnung `mountpoint -q` oder nicht leer) -> `/api/mini` `mounts`. JS `extMountOk()` vor Extern-Start (realStart0-Mini-Block + compatStart); bei Fehlen `extMountHelp` (ask-Fenster mit fstab-CIFS-Befehlen, Zugangsdatei /root/.nas-zugang, Kopieren-Knöpfe, Erneut prüfen).
+- 2.14.4: `extMountHelp` nennt Programm (Windows-PowerShell, Schritt 0 `ssh user@host`) und je Schritt die Anmeldung (Extern-Passwort / NAS-Anmeldung wie unter Windows).
