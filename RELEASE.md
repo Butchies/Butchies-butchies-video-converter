@@ -1,3 +1,7 @@
+**Neu in 2.14.9**
+- Extern richtet sich selbst ein: Fenster „Extern einrichten“ fragt nur nach Passwort vom Extern und NAS-Anmeldung (wird nicht gespeichert) – das Programm installiert Treiber, bindet das NAS fest ein und prüft alles.
+- Extern darf nur noch in \\MYCLOUDEX2ULTRA\Public\FULL HD CINEMA (Zuordnung wird einmalig automatisch umgestellt, /mnt/cinema).
+
 **Neu in 2.14.8**
 - NAS-Anleitung kann gefahrlos wiederholt werden: alte fstab-Einträge werden vorher entfernt, „Device or resource busy“ kommt nicht mehr.
 

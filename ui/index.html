@@ -1973,7 +1973,7 @@ function update(){
    </div></div>
    <ul class="tips">${a.tips.map(t=>`<li class="${t[0]}">${t[1]}</li>`).join('')}</ul>
    ${a.sugCrf!=null?`<div class="row" style="margin-top:8px"><button class="btn sm" id="applyCrf">KI-Vorschlag übernehmen: CRF ${a.sugCrf}</button></div>`:''}
-   ${q.err?`<div class="tips"><li class="bad" style="white-space:pre-wrap">Fehler beim Umwandeln: ${esc(q.err)}${/VA display|vaapi_device|vaInitialize|Device creation failed/i.test(q.err)?`<br><button class="btn pri" data-vah style="margin-top:8px">Anleitung mit allen Befehlen öffnen</button>`:''}</li></div>`:''}
+   ${q.err?`<div class="tips"><li class="bad" style="white-space:pre-wrap">Fehler beim Umwandeln: ${esc(q.err)}${/VA display|vaapi_device|vaInitialize|Device creation failed/i.test(q.err)?`<br><button class="btn pri" data-vah style="margin-top:8px">Extern automatisch einrichten</button>`:''}</li></div>`:''}
    ${q.bad&&!q.force?'<div class="row" style="margin-top:8px"><button class="btn sm" id="forceBtn">Trotzdem umwandeln</button></div>':''}
    ${probeHTML(q,a)}
 `;
@@ -3221,7 +3221,24 @@ function toVaapi(args,a,dev,fam){const A=[...args],drop=new Set(['-preset','-x26
   const ii=out.indexOf('-i');out.splice(ii,0,'-vaapi_device',dev);return out}
 /* Vor dem Start auf Extern: ist das NAS dort eingebunden? Sonst Fenster mit fester Einbindung zum Kopieren */
 async function extMountOk(){let r;try{r=await api('/api/mini',{action:'mounts'})}catch(e){return true}
-  const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length)return true;extMountHelp(bad,r.user);return false}
+  const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length)return true;extSetup('Der Extern findet den NAS-Ordner '+bad.map(m=>m.win||m.lin).join(', ')+' nicht. Darum wurde für Extern nichts gestartet.',()=>extMountHelp(bad,r.user));return false}
+function extSetup(why,manual){if(window._exSet)return;window._exSet=1;setTimeout(()=>window._exSet=0,30000);
+  const u=(MN.conf&&MN.conf.user)||'butchies';
+  ask('Extern einrichten',`<p>${esc(why||'Der Extern ist noch nicht fertig eingerichtet.')}</p>
+   <p>Das Programm richtet alles selbst ein (NAS fest einbinden, Grafik-Treiber). Es braucht dafür nur deine Anmeldungen – sie werden <b>nicht gespeichert</b>.</p>
+   <label style="display:block;margin:10px 0 4px">Passwort vom Extern (Benutzer „${esc(u)}“)</label><input type="password" id="exPw" style="width:100%" autocomplete="off">
+   <label style="display:block;margin:10px 0 4px">NAS-Benutzer (wie unter Windows)</label><input id="exNu" value="${esc(KV.get('bvc-nasuser')||'')}" style="width:100%" autocomplete="off">
+   <label style="display:block;margin:10px 0 4px">NAS-Passwort</label><input type="password" id="exNp" style="width:100%" autocomplete="off">
+   <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" id="exGo">Jetzt einrichten</button>${manual?'<button class="btn" id="exMan">Befehle selbst eingeben</button>':''}</div>
+   <div id="exOut" class="hint" style="margin-top:10px;white-space:pre-wrap"></div>`,[{t:'Schließen'}]);
+  setTimeout(()=>{const go=$('#exGo');if($('#exMan'))$('#exMan').onclick=()=>{$('#modal').classList.remove('on');window._exSet=0;manual()};
+   go.onclick=async()=>{const pw=$('#exPw').value,nu=$('#exNu').value.trim(),np=$('#exNp').value;if(!pw){toast('Bitte Passwort vom Extern eingeben.');return}
+    go.disabled=true;$('#exOut').textContent='Richte ein … (kann 1–3 Minuten dauern)';
+    let r;try{r=await api('/api/mini',{action:'autosetup',sudo:pw,nasuser:nu,naspass:np,va:true})}catch(e){r={ok:false,lines:['FEHLER '+e]}}
+    $('#exPw').value='';$('#exNp').value='';if(nu)KV.set('bvc-nasuser',nu);go.disabled=false;
+    $('#exOut').innerHTML=(r.lines||[]).map(l=>`<div style="color:${l.startsWith('OK')?'var(--good,#16a34a)':l.startsWith('FEHLER')?'var(--bad,#dc2626)':'var(--muted)'}">${l.startsWith('OK')?'✓':l.startsWith('FEHLER')?'✕':'·'} ${esc(l.replace(/^(OK|FEHLER|INFO) /,''))}</div>`).join('')+(r.ok?'<p style="margin-top:8px"><b>Fertig! Du kannst jetzt im Extern-Fenster Start drücken.</b></p>':'');
+    if(r.ok)toast('Extern ist eingerichtet.')}},60)}
+window.extSetup=extSetup;
 function extVaHelp(){if(window._vaHelp)return;window._vaHelp=1;setTimeout(()=>window._vaHelp=0,60000);
   const u=(MN.conf&&MN.conf.user)||'butchies',host=(MN.conf&&MN.conf.host)||'IP-DES-EXTERN';
   const cmds=[['1. Am Windows-PC: Start drücken, „PowerShell“ tippen, öffnen, das hier einfügen – Passwort vom Extern (Benutzer „'+u+'“) eingeben',`ssh ${u}@${host}`],
@@ -3235,16 +3252,16 @@ function extVaHelp(){if(window._vaHelp)return;window._vaHelp=1;setTimeout(()=>wi
   ask('Grafik vom Extern nicht bereit',`<p>Der Extern kann seine Grafikkarte nicht zum Umwandeln benutzen – der Treiber fehlt.</p><p><b>Programm:</b> Windows-PowerShell. <b>Anmeldung:</b> immer das Passwort vom Extern. Befehle nacheinander einfügen, jeweils Enter.</p>`+cmds.map((c,i)=>`<p class="hint" style="margin:10px 0 4px">${esc(c[0])}</p><div style="display:flex;gap:8px"><input readonly value="${esc(c[1])}" style="flex:1;font-family:monospace"><button class="btn" data-vc="${i}">Kopieren</button></div>`).join(''),
    [{t:'Alle Befehle kopieren',fn:()=>{try{navigator.clipboard.writeText(all);toast('Befehle kopiert.')}catch(e){}}},{t:'Schließen',cls:'pri'}]);
   setTimeout(()=>document.querySelectorAll('[data-vc]').forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(cmds[+b.dataset.vc][1]);toast('Kopiert.')}catch(e){}}),50)}
-window.extVaHelp=extVaHelp;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-vah]')){window._vaHelp=0;extVaHelp()}});
-function extMountHelp(bad,user){const m=bad[0],ip=m.ip||m.server||'NAS-ADRESSE',share=m.share||'Public',mp=m.lin,u=user||'butchies';
+window.extVaHelp=extVaHelp;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-vah]')){window._exSet=0;extSetup('Der Extern kann seine Grafikkarte nicht benutzen – der Treiber fehlt.',()=>{window._vaHelp=0;extVaHelp()})}});
+function extMountHelp(bad,user){const m=bad[0],ip=m.ip||m.server||'NAS-ADRESSE',share=m.share||'Public',mp=m.lin,u=user||'butchies';const sub=m.sub?'/'+m.sub:'',remote=('//'+ip+'/'+share+sub).replace(/ /g,'\\040');
   const host=(MN.conf&&MN.conf.host)||'IP-DES-EXTERN';
   const cmds=[['0. Am Windows-PC: Start drücken, „PowerShell“ tippen, öffnen und das hier einfügen – dann mit dem Passwort vom Extern (Benutzer „'+u+'“) anmelden',`ssh ${u}@${host}`],['1. Werkzeug installieren (fragt nach dem Passwort vom Extern)','sudo apt install -y cifs-utils'],
     ['2. Ordner anlegen',`sudo mkdir -p "${mp}"`],
     ['3. NAS-Zugang hinterlegen: DEINNAME / DEINPASSWORT durch deine NAS-Anmeldung ersetzen (die gleiche, mit der du unter Windows \\\\'+(m.server||ip)+' öffnest) – das Programm sieht sie nie',`sudo sh -c 'printf "username=DEINNAME\\npassword=DEINPASSWORT\\n" > /root/.nas-zugang && chmod 600 /root/.nas-zugang'`],
-    ['4. Dauerhaft eintragen (bleibt nach jedem Neustart – alte Einträge werden vorher entfernt, also kein Problem bei Wiederholung)',`sudo sed -i '\\#${mp.replace(/ /g,'\\\\040')} cifs#d' /etc/fstab; echo '//${ip}/${share} ${mp.replace(/ /g,'\\040')} cifs credentials=/root/.nas-zugang,uid=${u},gid=${u},iocharset=utf8,vers=3.0,nofail,_netdev,x-systemd.automount 0 0' | sudo tee -a /etc/fstab`],
+    ['4. Dauerhaft eintragen (bleibt nach jedem Neustart – alte Einträge werden vorher entfernt, also kein Problem bei Wiederholung)',`sudo sed -i '\\#${mp.replace(/ /g,'\\\\040')} cifs#d' /etc/fstab; echo '${remote} ${mp.replace(/ /g,'\\040')} cifs credentials=/root/.nas-zugang,uid=${u},gid=${u},iocharset=utf8,vers=3.0,nofail,_netdev,x-systemd.automount 0 0' | sudo tee -a /etc/fstab`],
     ['5. Jetzt einbinden','sudo umount -l "'+mp+'" 2>/dev/null; sudo systemctl daemon-reload && sudo mount -a && ls "'+mp+'" | head']];
   const all=cmds.map(c=>c[1]).join('\n');
-  ask('NAS auf dem Extern nicht eingebunden',`<p>Der Extern findet <b>${esc(mp)}</b> nicht (NAS <b>${esc('\\\\'+(m.server||ip)+'\\'+share)}</b>). Darum wurde für Extern nichts gestartet.</p>
+  ask('NAS auf dem Extern nicht eingebunden',`<p>Der Extern findet <b>${esc(mp)}</b> nicht (NAS <b>${esc(m.win||('\\\\'+(m.server||ip)+'\\'+share))}</b>). Darum wurde für Extern nichts gestartet.</p>
    <p><b>Programm:</b> Windows-PowerShell (Schritt 0 verbindet dich mit dem Extern). <b>Anmeldungen:</b> Schritt 0 und 1 = Passwort vom Extern, Schritt 3 = deine NAS-Anmeldung. Befehle nacheinander einfügen, jeweils Enter. Danach ist das NAS <b>fest eingebunden</b> – auch nach jedem Neustart.</p>
    ${cmds.map((c,i)=>`<div style="margin:8px 0"><small style="color:var(--muted)">${esc(c[0])}</small><div class="row" style="gap:6px;align-items:center"><code style="flex:1;display:block;padding:6px 8px;border-radius:8px;background:var(--inset);font-size:12px;word-break:break-all">${esc(c[1])}</code><button class="btn sm" data-cp="${i}">Kopieren</button></div></div>`).join('')}
    <p class="hint">Falls die Freigabe ohne Passwort geht: in Schritt 3 statt der Zeile einfach <code>printf "username=guest\\npassword=\\n"</code> nehmen.</p>`,
@@ -3563,7 +3580,7 @@ async function realRun(pl,s,startMsg){
       if(ns!==q.state){
         if(ns==='run'){log('',(q.run||q.a).compat?`▶ 🌍 ${esc(q.name)}`:(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
         if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;learnJob(q,j)}
-        if(ns==='err'){q.err=j.error;if(q.mini&&/VA display|vaapi_device|vaInitialize|Device creation failed/i.test(j.error||''))extVaHelp();log('bad',`✕ Fehler bei ${esc(q.name)}: ${esc((j.error||'').split('\n')[0])}`)}
+        if(ns==='err'){q.err=j.error;if(q.mini&&/VA display|vaapi_device|vaInitialize|Device creation failed/i.test(j.error||''))extSetup('Der Extern kann seine Grafikkarte nicht benutzen – der Treiber fehlt.',()=>{window._vaHelp=0;extVaHelp()});log('bad',`✕ Fehler bei ${esc(q.name)}: ${esc((j.error||'').split('\n')[0])}`)}
         if(ns==='stop')log('bad',`Abgebrochen: ${esc(q.name)}`);
         q.state=ns;renderQ();
       }

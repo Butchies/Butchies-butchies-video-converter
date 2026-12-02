@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.14.8'
+VERSION = '2.14.9'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1132,6 +1132,26 @@ def worker(slot='cpu'):
 MINI = {'ok': False, 'info': {}, 'err': '', 'at': 0.0, 'stats': {}}
 
 
+def mini_migrate_cinema():
+    """2.14.9 (Nutzerwunsch): Extern darf nur in \\\\MYCLOUDEX2ULTRA\\Public\\FULL HD CINEMA."""
+    try:
+        cf = load_config()
+        if cf.get('cinemafix'):
+            return
+        c = dict(cf.get('mini') or {})
+        mp = c.get('map') or []
+        nm = []
+        for m in mp:
+            if isinstance(m, list) and len(m) == 2 and str(m[0]).replace('/', '\\').rstrip('\\').lower() == r'\\mycloudex2ultra\public':
+                nm.append([r'\\MYCLOUDEX2ULTRA\Public\FULL HD CINEMA', '/mnt/cinema'])
+            else:
+                nm.append(m)
+        c['map'] = nm
+        update_config(mini=c, cinemafix=1)
+    except Exception as e:
+        print('cinemafix', e)
+
+
 def mini_conf():
     c = load_config().get('mini') or {}
     return {'on': bool(c.get('on', True)), 'host': str(c.get('host') or 'butchies-ki').strip(), 'user': str(c.get('user') or 'butchies').strip(),
@@ -1422,10 +1442,65 @@ def mini_mounts_check():
             time.sleep(3)
         # Extern nicht erreichbar (z. B. Neustart) = kein Einhänge-Fehler
         ok = 'MISSING' not in (txt or '')
-        m = re.match(r'^\\\\([^\\]+)\\([^\\]+)', str(win).replace('/', '\\'))
+        m = re.match(r'^\\\\([^\\]+)\\([^\\]+)(.*)$', str(win).replace('/', '\\'))
         out.append({'win': win, 'lin': lin, 'ok': ok, 'server': m.group(1) if m else '', 'share': m.group(2) if m else '',
+                    'sub': m.group(3).strip('\\').replace('\\', '/') if m else '',
                     'ip': host_ip(m.group(1)) if m else ''})
     return out
+
+
+def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True):
+    """2.14.9: richtet den Extern selbst ein (NAS fest einbinden + Grafik-Treiber).
+    Passwörter werden NUR für diesen einen Aufruf benutzt, nie gespeichert oder protokolliert
+    (das NAS-Passwort landet nur in /root/.nas-zugang auf dem Extern, chmod 600)."""
+    import base64
+    c = mini_conf()
+    u = c['user'] or 'butchies'
+    b64 = lambda t: base64.b64encode(t.encode('utf-8')).decode()
+    L = ['set -u', 'export DEBIAN_FRONTEND=noninteractive', 'echo "@@ Pakete werden installiert …"',
+         'apt-get update -qq >/dev/null 2>&1 || true',
+         'apt-get install -y -qq cifs-utils %s >/dev/null 2>&1 && echo "OK Pakete" || echo "FEHLER Pakete"' % ('mesa-va-drivers vainfo' if va else ''),
+         'usermod -aG render,video %s && echo "OK Grafik-Freigabe"' % shlex_q(u)]
+    if nas_user:
+        L.append('echo %s | base64 -d > /root/.nas-zugang && chmod 600 /root/.nas-zugang && echo "OK NAS-Zugang"'
+                 % shlex_q(b64('username=%s\npassword=%s\n' % (nas_user, nas_pw or ''))))
+    # alle früher von uns eingetragenen NAS-Zeilen entfernen (z. B. altes /mnt/public)
+    L += ["for p in $(awk '/credentials=\\/root\\/\\.nas-zugang/ {print $2}' /etc/fstab); do umount -l \"$(printf '%b' \"$p\")\" 2>/dev/null; done; true",
+          "sed -i '\\#credentials=/root/.nas-zugang#d' /etc/fstab"]
+    for m in c['map']:
+        win, lin = str(m[0]), str(m[1]).rstrip('/') or '/'
+        mm = re.match(r'^\\\\([^\\]+)\\([^\\]+)(.*)$', win.replace('/', '\\'))
+        if not mm:
+            continue
+        ip = host_ip(mm.group(1)) or mm.group(1)
+        sub = mm.group(3).strip('\\').replace('\\', '/')
+        remote = ('//%s/%s%s' % (ip, mm.group(2), '/' + sub if sub else '')).replace(' ', '\\040')
+        lp = lin.replace(' ', '\\040')
+        line = '%s %s cifs credentials=/root/.nas-zugang,uid=%s,gid=%s,iocharset=utf8,vers=3.0,nofail,_netdev,x-systemd.automount 0 0' % (remote, lp, u, u)
+        L += ['mkdir -p %s' % shlex_q(lin),
+              "sed -i %s /etc/fstab" % shlex_q('\\#%s cifs#d' % lp.replace('\\', '\\\\')),
+              'echo %s | base64 -d >> /etc/fstab' % shlex_q(b64(line + '\n')),
+              'umount -l %s 2>/dev/null; true' % shlex_q(lin)]
+    L += ['systemctl daemon-reload', 'mount -a 2>&1 | grep -v "^$" | sed "s/^/INFO /"']
+    for m in c['map']:
+        lin = str(m[1]).rstrip('/') or '/'
+        L.append('if [ -n "$(ls -A %s 2>/dev/null | head -1)" ]; then echo "OK NAS %s"; else echo "FEHLER NAS %s nicht erreichbar (Benutzer/Passwort vom NAS prüfen)"; fi' % (shlex_q(lin), lin, lin))
+    if va:
+        L.append('if vainfo 2>/dev/null | grep -q "HEVCMain.*EncSlice"; then echo "OK Grafik HEVC"; else echo "INFO Grafik: vainfo zeigt kein HEVC-Umwandeln"; fi')
+    script = '\n'.join(L) + '\n'
+    try:
+        r = subprocess.run(ssh_base(c) + ["sudo -S -p '' bash -s"], input=((sudo_pw or '') + '\n' + script).encode('utf-8'),
+                           capture_output=True, timeout=900, **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
+        out = (r.stdout or b'').decode('utf-8', 'replace') + (r.stderr or b'').decode('utf-8', 'replace')
+    except subprocess.TimeoutExpired:
+        return {'ok': False, 'lines': ['FEHLER Zeitüberschreitung']}
+    except OSError as e:
+        return {'ok': False, 'lines': ['FEHLER ' + str(e)]}
+    lines = [x.strip() for x in out.splitlines() if x.strip() and not x.startswith('@@')]
+    if any('incorrect password' in x.lower() or 'falsches passwort' in x.lower() or 'sorry, try again' in x.lower() for x in lines):
+        return {'ok': False, 'lines': ['FEHLER Passwort vom Extern ist falsch.']}
+    ok = not any(x.startswith('FEHLER') for x in lines) and any(x.startswith('OK') for x in lines)
+    return {'ok': ok, 'lines': [x for x in lines if x.startswith(('OK', 'FEHLER', 'INFO'))][:30]}
 
 
 def shlex_q(x):
@@ -2991,6 +3066,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
                 if act == 'nas':
                     return self.send_json(200, nas_stats())
+                if act == 'autosetup':
+                    return self.send_json(200, mini_autosetup(str(d.get('sudo') or ''), str(d.get('nasuser') or '').strip(), str(d.get('naspass') or ''), bool(d.get('va', True))))
                 if act == 'mounts':
                     return self.send_json(200, {'ok': True, 'mounts': mini_mounts_check(), 'user': mini_conf().get('user') or ''})
                 if act == 'naskey':
@@ -4588,6 +4665,7 @@ def main():
         sys.exit(0 if ok else 1)
     HOME.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=hw_check, daemon=True).start()
+    mini_migrate_cinema()
     threading.Thread(target=auto_setup, daemon=True).start()
     for slot in ('cpu', 'gpu1', 'gpu2', 'mini'):
         threading.Thread(target=worker, args=(slot,), daemon=True).start()
