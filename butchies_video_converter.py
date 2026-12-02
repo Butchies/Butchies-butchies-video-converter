@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.16.1'
+VERSION = '2.16.2'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1593,10 +1593,15 @@ MINI_FIRST = {'done': False}
 
 def intern_hold():
     """Beim ersten Start wartet Intern, bis der Extern seinen ersten Stapel aufs SSD geholt hat (NAS ganz für ihn)."""
-    if MINI_FIRST['done'] or not MINI.get('ok'):
+    if MINI_FIRST['done'] or not MINI.get('ok') or not mini_opt('mini_hold') or not mini_opt('mini_batch'):
         return False
     return any(x.get('slot') == 'mini' and x.get('state') == 'wartet' and not x.get('cancel') and x.get('cachefail', 0) < 2
                for x in list(JOBS.values()))
+
+
+def mini_opt(k):
+    """Schalter zum Ausprobieren (Standard an): mini_batch = Stapel über die SSD, mini_hold = Intern wartet beim 1. Stapel."""
+    return bool(load_config().get(k, True))
 
 
 def mini_bw():
@@ -1619,6 +1624,8 @@ def mini_cp(src, dst):
 def mini_may_start(j):
     """Extern startet nur Filme, die schon auf seiner SSD liegen (oder nicht kopiert werden können),
     und nie während er gerade holt oder zurückkopiert."""
+    if not mini_opt('mini_batch'):
+        return True
     if BATCH['phase']:
         return False
     return bool(j.get('cached') or j.get('cachefail', 0) >= 2)
@@ -1669,6 +1676,8 @@ def mini_prefetch_loop():
             if not MINI.get('ok'):
                 continue
             jobs = [j for j in list(JOBS.values()) if j.get('slot') == 'mini' and not j.get('cancel')]
+            if not mini_opt('mini_batch') and not any(j.get('state') == 'fertig-lokal' for j in jobs):
+                continue
             running = any(j.get('state') == 'läuft' for j in jobs)
             ready = [j for j in jobs if j.get('state') == 'wartet' and (j.get('cached') or j.get('cachefail', 0) >= 2)]
             local = [j for j in jobs if j.get('state') == 'fertig-lokal']
@@ -3184,7 +3193,7 @@ class Handler(BaseHTTPRequestHandler):
                 conf = load_config()
                 return self.send_json(200, {'version': VERSION, 'ffmpeg': bool(FFMPEG and FFPROBE), 'hw': HW, 'filters': FILTERS, 'gpus': GPU, 'workers': WORKERS, 'cores': os.cpu_count() or 4,
                                             'disks': disks(), 'outdir': outdir(), 'config': conf, 'native': NATIVE[0],
-                                            'minibw': mini_bw(), 'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
+                                            'minibw': mini_bw(), 'minibatch': mini_opt('mini_batch'), 'minihold': mini_opt('mini_hold'), 'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
             if path == '/api/stats':
                 return self.send_json(200, {'stats': stats_load(), 'bench': load_config().get('bench'), 'plan': plan_conf()})
             if path == '/api/jobs':
@@ -3265,6 +3274,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
                 if act == 'nas':
                     return self.send_json(200, nas_stats())
+                if act == 'opt' and d.get('k') in ('mini_batch', 'mini_hold'):
+                    update_config(**{d['k']: bool(d.get('v'))})
+                    QEVENT.set()
+                    return self.send_json(200, {'ok': True})
                 if act == 'bw':
                     update_config(mini_bw=max(0, int(fnum(d.get('v'), 100))))
                     return self.send_json(200, {'ok': True, 'bw': mini_bw()})

@@ -1,3 +1,6 @@
+**Neu in 2.16.2**
+- Zum Ausprobieren im Kasten „Extern-Hardware“: Stapel über die SSD an/aus, Intern wartet beim ersten Stapel an/aus, Kopier-Bremse 50/100/250/500/ohne.
+
 **Neu in 2.16.1**
 - Kopier-Bremse für den Extern (Holen und Zurückkopieren), Standard 100 Mbit/s – einstellbar im Kasten „Extern-Hardware“ (50 / 100 / 250 / 500 / ohne).
 
