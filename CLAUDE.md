@@ -100,3 +100,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.14.5: fstab-Befehl in `extMountHelp` mit uid=NAME,gid=NAME (in einfachen Anführungszeichen wird $(id) nicht ersetzt -> parse error).
 - 2.14.6: `extVaHelp` (Fehler „No VA display“/vaapi_device bei q.mini): ask-Fenster mit mesa-va-drivers/vainfo/usermod render,video/reboot-Befehlen; öffnet bei Fehler selbst (1×/min) + Knopf `[data-vah]` im Fehlertext der KI-Analyse.
 - 2.14.7: `mini_mounts_check` macht erst `ls` (weckt automount), 3 Versuche, nur echtes MISSING = Fehler (Extern offline zählt nicht).
+- 2.14.8: extMountHelp Schritt 4 löscht alte fstab-Zeile für den Mountpunkt (sed \#mp cifs#d), Schritt 5 erst umount -l (sonst error 16 busy).

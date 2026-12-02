@@ -1,3 +1,6 @@
+**Neu in 2.14.8**
+- NAS-Anleitung kann gefahrlos wiederholt werden: alte fstab-Einträge werden vorher entfernt, „Device or resource busy“ kommt nicht mehr.
+
 **Neu in 2.14.7**
 - NAS-Prüfung am Extern: weckt die feste Einbindung erst auf und prüft bis zu 3-mal – kein falsches „nicht eingebunden“ mehr direkt nach einem Neustart.
 
