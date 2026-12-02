@@ -1028,8 +1028,8 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
         </div>
         <div class="hint" style="margin:10px 0 0">Das Format stellst du für den Extern hier eigenständig ein – unabhängig von Monitor 1.</div>
       </div>
-      <div class="card"><h2>📅 Heute</h2>
-        <div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Gelaufen</small><b id="mnTT">–</b></div></div>
+      <div class="card"><h2>📅 Zähler <span class="sub"><button type="button" class="btn sm" id="mnTReset" title="Filme, Gespart und Laufzeit auf 0 setzen">Zurücksetzen</button></span></h2>
+        <div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Laufzeit</small><b id="mnTT">–</b></div></div>
         <div id="mnStudio" style="margin-top:8px;font-size:13px"></div>
         <div style="margin-top:10px"><b style="font-size:13px">✅ Zuletzt erledigt</b></div><div id="mnDone" class="mn-list" style="margin-top:6px"></div>
       </div>
@@ -2405,6 +2405,7 @@ function listPatch(box,rows,fmt){if(!box)return;box._h=null;const old=new Map([.
     if(!el||el._v!==v){const t=document.createElement('div');t.innerHTML=v;const n=t.firstElementChild||t;n.dataset.lk=k;n._v=v;if(el)el.replaceWith(n);el=n}
     const want=prev?prev.nextElementSibling:box.firstElementChild;if(want!==el)box.insertBefore(el,want);prev=el});
   [...box.children].forEach(c=>{if(!c.dataset.lk||!keep.has(c.dataset.lk))c.remove()})}
+$('#mnTReset')&&($('#mnTReset').onclick=()=>{KV.set('bvc-extcnt',JSON.stringify({f:0,s:0,t:0,k:[]}));MN.lt=0;MN.resetK=1;try{mnDraw()}catch(e){}toast('Zähler zurückgesetzt.')});
 function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
   const s=$('#mnState');s.className='mn-state '+(MN.ok?'ok':'bad');s.textContent=MN.ok?'● verbunden · '+esc(MN.conf.host):'● nicht verbunden'+(MN.err?' – '+MN.err.slice(0,80):'');
   const i=MN.info||{},gpu=mnGpuOk(),mode=mnMode();
@@ -2444,7 +2445,13 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
   const cur=L.find(q=>q.state==='run');
   $('#mnNow').html=cur?`${esc(cur.name)}<span class="big">${Math.floor((cur.prog||0)*100)} %</span><div class="pr"><i style="width:${(cur.prog||0)*100}%"></i></div><small style="color:var(--muted)">${esc(wName('mini'))} · ${mnMode()==='gpu'?'Grafikkarte':'Prozessor'}</small>`:'<small style="color:var(--muted)">Gerade läuft nichts.</small>';
   const dn2=L.filter(q=>q.state==='done'),sv=dn2.reduce((a,q)=>a+Math.max(0,(q.size||0)-(q.outSize||q.size||0)),0);
-  $('#mnTF').textContent=dn2.length;$('#mnTS').textContent=sv?fmtMB(sv/1048576):'–';$('#mnTT').textContent=MN.t0?fmtT((Date.now()-MN.t0)/1000):'–';
+  /* 2.17.7: Zähler bleiben gespeichert (KV bvc-extcnt), Laufzeit zählt nur, solange der Extern wirklich umwandelt; Reset nur per Knopf */
+  {let C;try{C=JSON.parse(KV.get('bvc-extcnt')||'null')}catch(e){}C=C||{f:0,s:0,t:0,k:[]};const now=Date.now();
+   if(MN.resetK){C.k=dn2.map(q=>String(q.path||q.name));MN.resetK=0}
+   dn2.forEach(q=>{const k=String(q.path||q.name);if(!C.k.includes(k)){C.k.push(k);C.f++;C.s+=Math.max(0,(q.size||0)-(q.outSize||q.size||0))}});if(C.k.length>3000)C.k=C.k.slice(-3000);
+   if(cur&&MN.lt)C.t+=Math.min(15,(now-MN.lt)/1000);MN.lt=cur?now:0;
+   KV.set('bvc-extcnt',JSON.stringify(C));
+   $('#mnTF').textContent=C.f;$('#mnTS').textContent=C.s?fmtMB(C.s/1048576):'–';$('#mnTT').textContent=C.t?fmtT(C.t):'–'+(cur?'':'');}
   const busy=(st.gbusy||0)>=25&&!cur;$('#mnStudio').html=MN.ok?`KI-Studio dort: <b style="color:${busy?'var(--warn)':'var(--ok)'}">${busy?'belegt':'frei'}</b> <small style="color:var(--muted)">· Läuft dort eine KI-Aufgabe, steht hier „belegt“.</small>`:'';
   {const nm=(MN.info&&MN.info.name)||MN.conf.host||'';$('#mnName').textContent=nm;$('#mnDev').textContent=MN.ok?nm+' · '+(i.os||''):'nicht verbunden';
    $('#mnFmt').textContent='eigenständig – gilt nur für Extern';

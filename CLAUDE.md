@@ -119,3 +119,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.17.4 (Nutzerwunsch): Extern-Format eigenständig: KV `bvc-compat-ext` (Standard h265), Auswahl `#mnFmtSel` in der Format-Zeile, `EXTFMT`/`mnFmtApply` setzen #sCompat im M2-Mini, `cpSet` schreibt im M2-Mini in bvc-compat-ext statt bvc-compat.
 - 2.17.5: `fmtTodo` filtert immer `r.have` + queued, ohne Markierung nur `fmtN()` (= #fmtMkNn) Stück; #fmtMkN markiert nur offene (old && !have); Knöpfe „Nächste N → …“, Eingabe aktualisiert Zähler.
 - 2.17.6: `listPatch(box,rows,fmt)` (Zeilen per data-lk, nur geänderte ersetzen) für #mnList statt .html; Karte #mnMonCard (#mnMP/#mnMS/#mnMB/#mnME/#mnMRun) im #v-mini rechts, gefüllt in ieBar aus /api/jobs (slot mini, state läuft).
+- 2.17.7 (Nutzerwunsch): Extern-Zähler in KV `bvc-extcnt` {f,s,t,k[gezählte Pfade]}, Laufzeit nur bei laufendem Mini-Job (MN.lt), Knopf #mnTReset (MN.resetK = aktuelle Fertige nicht erneut zählen); Karte heißt „Zähler“.

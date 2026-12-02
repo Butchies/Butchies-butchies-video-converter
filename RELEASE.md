@@ -1,3 +1,6 @@
+**Neu in 2.17.7**
+- Extern-Fenster: Zähler (Filme, Gespart, Laufzeit) bleiben nach Neustart erhalten, neuer Knopf „Zurücksetzen“. Laufzeit zählt nur, solange der Extern wirklich umwandelt.
+
 **Neu in 2.17.6**
 - Extern-Fenster: Warteschlange wird nicht mehr alle paar Sekunden komplett neu gezeichnet (kein Flackern/Springen mehr), nur geänderte Zeilen werden aktualisiert.
 - Extern-Fenster: eigener KI-Monitor rechts unter „Extern“ (Fortschritt, fps/Tempo, Bitrate, Restzeit, was gerade läuft).
