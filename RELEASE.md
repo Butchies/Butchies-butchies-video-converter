@@ -1,3 +1,6 @@
+**Neu in 2.11.29**
+- Format-Scan sucht nur noch in **Ordner B** (vorher A + B).
+
 **Neu in 2.11.28**
 - **Updater wieder wie vorher (komplettes Setup):** Das kleine Update aus 2.11.24 ist entfernt, weil das Programm danach nicht mehr lief. Jedes Update installiert wieder das vollständige Programm.
 
