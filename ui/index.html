@@ -713,7 +713,7 @@ body.cmpcompact #cmpTbl td:nth-child(2) .qwrap{max-height:3.4em;overflow:hidden;
 body.cmpcompact #cmpTbl td:nth-child(2) .qwrap.open{max-height:none;-webkit-mask:none}
 .ic{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}.icw{display:inline-flex;margin-right:.18em}.icg{filter:grayscale(1);opacity:.7}
 body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.ministudio .arow[data-sec=load]{display:none!important}#extHw{display:none}body.ministudio #extHw{display:block;margin:10px 0}
-#mnMode{display:none}body.mini2 #mnMode{display:inline-flex}body.m2.ministudio #v-conv{display:block!important}body.m2.ministudio #v-mini{display:none!important}body.ministudio #stMode{display:none!important}#mnMode button.on{border-color:var(--a);background:color-mix(in srgb,var(--a) 18%,transparent);color:var(--a)}
+#mnMode{display:none}body.mini2 #mnMode{display:inline-flex}body.m2.ministudio #v-conv{display:block!important}body.m2.ministudio #v-mini{display:none!important}body.ministudio #stMode{display:none!important}#mnFoot{margin-top:auto;padding-top:12px;gap:8px;flex-wrap:wrap;align-items:center}#mnFoot .btn{min-height:38px}#mnQCard .mn-list{margin-bottom:4px}#mnMode button:disabled{opacity:.4;cursor:not-allowed}#mnMode button.on{border-color:var(--a);background:color-mix(in srgb,var(--a) 18%,transparent);color:var(--a)}
 #cmpBtn{display:none}body.m2:not(.miniwin) #cmpBtn{display:inline-flex}body.m2:not(.miniwin):not(.mini2) #cmpBtn,body.m2.mini2 #miniBtn{border-color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.miniwin #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}</style>
 </head>
 <body data-theme="neon" data-skin="club">
@@ -2184,7 +2184,10 @@ function miniStudio(on){if(!isMini2())on=false;extHwUi(!!on);document.body.class
   $$('#mnMode [data-mm]').forEach(b=>b.classList.toggle('on',(b.dataset.mm==='man')===!!on));
   if(on){_showTab('conv');window.dropZone='conv';const t=$('#v-conv h2');renderQ();update();$('.brand b').innerHTML='Extern · Manuell'}
   else if(isMini2()){_showTab('mini');$('.brand b').innerHTML='Extern <span class="ai-mark">· Monitor 2</span>';try{mnDraw()}catch(e){}}}
-$$('#mnMode [data-mm]').forEach(b=>b.onclick=()=>miniStudio(b.dataset.mm==='man'));
+$$('#mnMode [data-mm]').forEach(b=>b.onclick=()=>{if(b.disabled)return;miniStudio(b.dataset.mm==='man')});
+/* 2.17.8: Auto/Manuell von Anfang an richtig markiert; während Extern arbeitet ist der andere Modus gesperrt */
+function mnModeMark(busy){const man=document.body.classList.contains('ministudio');$$('#mnMode [data-mm]').forEach(b=>{const me=(b.dataset.mm==='man')===man;b.classList.toggle('on',me);b.disabled=!!busy&&!me;b.title=b.disabled?'Gesperrt, solange der Extern umwandelt – wieder frei, sobald er fertig ist':''})}
+setTimeout(()=>mnModeMark(false),800);setTimeout(()=>mnModeMark(false),3000);
 const MINIST=()=>isMini2()&&document.body.classList.contains('ministudio');
 /* Auto-Nachschub für Extern (läuft im Fenster auf Monitor 2) */
 function extAutoUi(){const c=$('#extAuto'),n=$('#extAutoN');if(!c||c.dataset.init)return;c.dataset.init=1;c.checked=KV.get('bvc-extauto')==='1';n.value=KV.get('bvc-extauton')||'5';
@@ -2218,6 +2221,7 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     const ti=f(false),pi=f.p,te=f(true),pe=f.p;const t=`<span class="btn sm" data-ie="i" title="Intern (dieser PC): ${ti}"><span class="iet">Intern ${ti}</span><i class="iep"><i style="width:${pi}%"></i></i></span><span class="btn sm" data-ie="e" title="Extern (KI-Maschine): ${te}"><span class="iet">Extern ${te}</span><i class="iep"><i style="width:${pe}%"></i></i></span>`;
     if(b._h!==t){b._h=t;b.innerHTML=t;b.querySelector('[data-ie=i]').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main',"showTab('conv')")}else showTab('conv')};b.querySelector('[data-ie=e]').onclick=()=>{if(M2)m2MiniSwitch(true);else{const w=wapi();if(w&&w.send)w.send('m2','m2MiniSwitch(true)')}}}
     try{batchWin(r.batch||{})}catch(e){}
+    try{if(typeof isMini2==='function'&&isMini2())mnModeMark(r.jobs.some(j=>j.slot==='mini'&&['läuft','wartet','fertig-lokal','wartet-neu'].includes(j.state)))}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2()&&$('#mnMonCard')){const j=r.jobs.find(x=>x.slot==='mini'&&x.state==='läuft');
       const f=(id,v)=>{const e=$('#'+id);if(e&&e.textContent!==v)e.textContent=v};
       if(!j){f('mnMonFile','bereit');['mnMP','mnMS','mnMB','mnME'].forEach(k=>f(k,'–'));f('mnMRun','')}
@@ -2279,6 +2283,11 @@ function extBig(){const h=$('.mn-head'),c=$('#extAuto');if(!h||!c||$('#extBig'))
   big.innerHTML='<span>Auto-Nachschub</span>';big.prepend(c);const n=$('#extAutoN');if(n){n.style.width='48px';big.append(n,document.createTextNode(' Filme'))}
   const stp=h.querySelector('#mnPause');h.insertBefore(big,stp);const f=l&&l.closest('.f');if(f)f.style.display='none';const st=$('#extAutoSt');if(st){st.style.cssText='font-size:12px;margin-left:6px';h.insertBefore(st,stp)}}
 setTimeout(extBig,1200);
+/* 2.17.8: Start/Pause/Stopp + Auto-Nachschub unten in die Warteschlangen-Karte (wie im Studio) */
+function extFoot(){const card=$('#mnQCard');if(!card||$('#mnFoot'))return;const f=document.createElement('div');f.id='mnFoot';f.className='row mnfoot';
+  ['mnStart','mnPause','mnStop'].forEach(id=>{const b=$('#'+id);if(b)f.appendChild(b)});const sp=document.createElement('span');sp.style.flex='1';f.appendChild(sp);
+  ['extBig','extAutoSt'].forEach(id=>{const e=$('#'+id);if(e)f.appendChild(e)});card.appendChild(f)}
+setTimeout(extFoot,1600);
 /* 8: Extern-Liste merken */
 function extSave(){if(!isMini2())return;const L=Q.filter(q=>q.mini&&['wait','run','queued','stop','err'].includes(q.state)).map(q=>({full:q.path,name:q.name,size:q.size}));KV.set('bvc-extq',JSON.stringify(L))}
 setInterval(extSave,10000);

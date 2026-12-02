@@ -1,3 +1,7 @@
+**Neu in 2.17.8**
+- Extern-Fenster: Auto/Manuell ist gleich beim Start richtig markiert. Während der Extern arbeitet, ist der andere Modus gesperrt – wieder frei, sobald er fertig ist.
+- Extern-Fenster: „Extern starten“, Pause, Stopp und Auto-Nachschub stehen jetzt unten in der Warteschlange (wie im Studio).
+
 **Neu in 2.17.7**
 - Extern-Fenster: Zähler (Filme, Gespart, Laufzeit) bleiben nach Neustart erhalten, neuer Knopf „Zurücksetzen“. Laufzeit zählt nur, solange der Extern wirklich umwandelt.
 
