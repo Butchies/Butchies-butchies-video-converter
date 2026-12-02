@@ -108,3 +108,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.16.1 (Nutzerwunsch): `mini_bw` (config `mini_bw` Mbit/s, Standard 100, 0 = aus), `mini_cp` = rsync --inplace --bwlimit (KB/s = Mbit×125), sonst cp; für Holen + `mini_push`. `/api/mini` `bw`, `/api/info` `minibw`, UI `#extBw` im `#extHw`-Kasten.
 - 2.16.2: `mini_opt` (config `mini_batch`/`mini_hold`, Standard an, `/api/mini` `opt`, `/api/info` `minibatch`/`minihold`), UI `#extOB`/`#extOH`. Stapel aus = Extern liest/schreibt direkt NAS wie vor 2.15 (bereits lokale Ergebnisse werden noch zurückkopiert).
 - 2.16.3 (Nutzerwunsch): `mini_opt` Standard AUS (config `mini_batch`/`mini_hold`), UI in `<details id=extExp>` „Experimentelle Erweiterung“ (geht nur auf, wenn etwas an ist).
+- 2.16.4: renderQ-Meta-Tag bei `q.hdr` oder Name mit .DV./.HDR. -> „HDR · wird komplett umgerechnet, dauert länger“ (Tooltip: Prozessor rechnet, 3–5×).

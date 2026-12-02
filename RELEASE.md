@@ -1,3 +1,6 @@
+**Neu in 2.16.4**
+- Hinweis in der Liste bei HDR-/Dolby-Vision-Filmen: „HDR · wird komplett umgerechnet, dauert länger“.
+
 **Neu in 2.16.3**
 - Stapel über die SSD, „Intern wartet“ und Kopier-Bremse stecken jetzt unter „Experimentelle Erweiterung“ (Kasten Extern-Hardware) und sind standardmäßig AUS – der Extern arbeitet normal direkt mit dem NAS.
 
