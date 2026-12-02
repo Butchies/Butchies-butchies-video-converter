@@ -2234,7 +2234,7 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
       r.jobs.filter(j=>j.slot==='mini').forEach(j=>by.set(String(j.src||'').toLowerCase(),j));let ch=false;
       Q.forEach(q=>{if(!q.mini)return;const j=by.get(String(q.path||'').toLowerCase());if(!j)return;const s=SM[j.state]||q.state,p=(j.pct||0)/100;
-        if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size}});
+        if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;const el=document.querySelector(`.qi[data-id="${q.id}"] .bar i`);if(el)el.style.width=p*100+'%';else ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size}});
       if(ch){try{renderQ()}catch(e){}try{mnDraw()}catch(e){}}}}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2())mnModeMark(r.jobs.some(j=>j.slot==='mini'&&['läuft','wartet','fertig-lokal','wartet-neu'].includes(j.state)))}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2()&&$('#mnMonCard')){const j=r.jobs.find(x=>x.slot==='mini'&&x.state==='läuft');

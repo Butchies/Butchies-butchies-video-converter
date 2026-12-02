@@ -1,3 +1,6 @@
+**Neu in 2.17.16**
+- Extern-Liste blinkt nicht mehr alle 2 Sekunden – nur der Fortschrittsbalken bewegt sich.
+
 **Neu in 2.17.15**
 - Start-Animation zeigt sofort dein Design – vorher blitzte ca. 1 Sekunde das alte Standard-Design (Neon Lila) auf.
 

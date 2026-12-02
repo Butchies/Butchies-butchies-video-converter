@@ -128,3 +128,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.17.13 (Nutzerwunsch): extAutoTick kürzt wartende q.mini auf bvc-extauton (Rest aus Q entfernt, extSave), startet nur diese per realStart({only:Set}).
 - 2.17.14 (Nutzerwunsch): extAutoTick entfernt q.mini mit skip/cpSkip sowie done (wenn schon gezählt, bvc-extcnt.k) aus Q, merkt Pfade in KV `bvc-extskip`; fmtTodo schließt bvc-extskip aus.
 - 2.17.15: Server setzt beim Ausliefern von index.html `<body data-theme/data-skin>` aus config ls bvc-theme (Standard lightblue, Skin-Zuordnung), dazu Inline-Skript direkt nach <body> (localStorage-Rückfall) – kein Neon-Aufblitzen im Splash.
+- 2.17.16: ieBar-Abgleich (2.17.12) setzt bei reinem Fortschritt nur `.qi[data-id] .bar i` – kein renderQ/mnDraw mehr alle 2,5 s (Blinken).
