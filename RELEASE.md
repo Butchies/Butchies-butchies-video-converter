@@ -1,3 +1,9 @@
+**Neu in 3.0.0 – Final**
+- Abschluss-Prüfung in zwei Durchgängen (Code und Sicherheit, dann alles durchgeklickt) – keine offenen Fehler.
+- Helle Designs: Hintergrund weiß, Farbe nur bei Knöpfen und Akzenten.
+- Sicherer: Updates nur von der eigenen GitHub-Seite; Extern-Name/Adresse werden geprüft; Protokoll zeigt Sonderzeichen gefahrlos.
+- Neu: PDF-Anleitung (Kurz- und Komplett-Anleitung).
+
 **Neu in 2.17.17**
 - Format heißt jetzt „Normal“ und steht beim Start auf dem Haupt-PC immer auf „Normal“.
 

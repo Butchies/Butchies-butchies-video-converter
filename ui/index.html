@@ -31,11 +31,12 @@
 [data-theme=mono]{--a:#e5e5e5;--b:#9ca3af;--bg:#0a0a0a;--bg2:#171717;--glow:rgba(255,255,255,.22);--muted:#a3a3a3;--on:#0a0a0a}
 :is([data-theme^=light]){--a:#7c3aed;--b:#a78bfa;--bg:#faf9fe;--bg2:#efeaf9;--panel:rgba(30,10,60,.05);--panel2:rgba(30,10,60,.08);--line:rgba(30,10,60,.12);--text:#1d1430;--muted:#5f5374;--glow:rgba(124,58,237,.22);--on:#fff;color-scheme:light;
   --ok:#0f8a55;--ok2:#4d7c0f;--warn:#a86400;--deep:#fbf9fe;--inset:#fff;--orange:#c2410c;--bad:#c62839;--info:#1d6fc2;--violet:#7c3aed}
-[data-theme=lightblue]{--a:#1d4ed8;--b:#0ea5e9;--bg:#f2f6fc;--bg2:#e2ecfa;--panel:rgba(10,30,70,.05);--panel2:rgba(10,30,70,.08);--line:rgba(10,30,70,.12);--text:#0f1b33;--muted:#4c5d78;--glow:rgba(29,78,216,.25);--deep:#f8fbff;--violet:#1d4ed8}
-[data-theme=lightsunset]{--a:#ea580c;--b:#fb923c;--bg:#fffbf8;--bg2:#fbeee5;--panel:rgba(70,20,10,.05);--panel2:rgba(70,20,10,.08);--line:rgba(70,20,10,.12);--text:#2a0f08;--muted:#7a5148;--glow:rgba(234,88,12,.25);--deep:#fffaf7;--violet:#ea580c}
-[data-theme=lightgreen]{--a:#059669;--b:#34d399;--bg:#f8fcfa;--bg2:#e6f4ec;--panel:rgba(5,50,30,.05);--panel2:rgba(5,50,30,.08);--line:rgba(5,50,30,.12);--text:#0b2a1b;--muted:#4b6a5a;--glow:rgba(5,150,105,.25);--deep:#f8fdf9;--violet:#059669}
-[data-theme=lightgold]{--a:#b45309;--b:#f59e0b;--bg:#fffdf8;--bg2:#f8f0dc;--panel:rgba(60,40,5,.05);--panel2:rgba(60,40,5,.08);--line:rgba(60,40,5,.13);--text:#2b1d05;--muted:#6f5a33;--glow:rgba(180,83,9,.22);--deep:#fffdf7;--violet:#b45309}
-[data-theme=lightgray]{--a:#1f2937;--b:#6b7280;--bg:#fafafa;--bg2:#ececec;--panel:rgba(0,0,0,.045);--panel2:rgba(0,0,0,.075);--line:rgba(0,0,0,.12);--text:#111;--muted:#555;--glow:rgba(0,0,0,.15);--deep:#fbfbfb;--violet:#374151}
+[data-theme=light]{--a:#6d28d9;--b:#a78bfa;--bg:#fff;--bg2:#fff;--panel:rgba(40,15,90,.025);--panel2:rgba(40,15,90,.05);--line:rgba(40,15,90,.10);--text:#1c1233;--muted:#5b4f78;--glow:rgba(109,40,217,.25);--deep:#fff;--inset:#fff;--violet:#6d28d9}
+[data-theme=lightblue]{--a:#1d4ed8;--b:#0ea5e9;--bg:#fff;--bg2:#fff;--panel:rgba(15,23,42,.025);--panel2:rgba(15,23,42,.05);--line:rgba(15,23,42,.10);--text:#0f1b33;--muted:#4c5d78;--glow:rgba(29,78,216,.25);--deep:#fff;--inset:#fff;--violet:#1d4ed8}
+[data-theme=lightsunset]{--a:#c2410c;--b:#fb923c;--bg:#fff;--bg2:#fff;--panel:rgba(90,30,10,.025);--panel2:rgba(90,30,10,.05);--line:rgba(90,30,10,.10);--text:#2a1208;--muted:#7a5244;--glow:rgba(194,65,12,.25);--deep:#fff;--inset:#fff;--violet:#c2410c}
+[data-theme=lightgreen]{--a:#047857;--b:#34d399;--bg:#fff;--bg2:#fff;--panel:rgba(5,60,35,.025);--panel2:rgba(5,60,35,.05);--line:rgba(5,60,35,.10);--text:#0a2a1c;--muted:#4b6b5a;--glow:rgba(4,120,87,.25);--deep:#fff;--inset:#fff;--violet:#047857}
+[data-theme=lightgold]{--a:#a16207;--b:#eab308;--bg:#fff;--bg2:#fff;--panel:rgba(80,55,5,.025);--panel2:rgba(80,55,5,.05);--line:rgba(80,55,5,.10);--text:#2a1e05;--muted:#6f5d33;--glow:rgba(161,98,7,.25);--deep:#fff;--inset:#fff;--violet:#a16207}
+[data-theme=lightgray]{--a:#1f2937;--b:#6b7280;--bg:#fff;--bg2:#fff;--panel:rgba(15,23,42,.025);--panel2:rgba(15,23,42,.05);--line:rgba(15,23,42,.10);--text:#111827;--muted:#4b5563;--glow:rgba(31,41,55,.25);--deep:#fff;--inset:#fff;--violet:#1f2937}
 [data-skin=club]{--fh:Unbounded,var(--fb)}
 [data-skin=wellen]{--fh:Quicksand,sans-serif;--fb:Quicksand,system-ui,sans-serif}
 [data-skin=magazin]{--fh:'Playfair Display',Georgia,serif}
@@ -2539,7 +2540,7 @@ function mnFmtApply(){if(isMini2()){const e=$('#sCompat'),v=EXTFMT();if(e.value!
 $('#mnFmtSel').onchange=e=>{KV.set('bvc-compat-ext',e.target.value);mnFmtApply();try{update()}catch(x){}};
 $('#mnFiles').onclick=()=>{if(REAL)pickAdd('files')};$('#mnDir').onclick=()=>{if(REAL)pickAdd('folder')};
 
-function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${cls}">${msg}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
+function log(cls,msg){const d=new Date().toLocaleTimeString('de-DE');const el=document.createElement('div');el.innerHTML=`<span class="t">${d}</span><span class="${esc(cls)}">${esc(msg)}</span>`;$('#log').appendChild(el);$('#log').scrollTop=1e9;const pl=$('#pgLog');if(pl){pl.appendChild(el.cloneNode(true));while(pl.children.length>80)pl.firstChild.remove();pl.scrollTop=1e9}}
 const cv=$('#chart'),cx=cv.getContext('2d');
 function cssv(n){return getComputedStyle(document.body).getPropertyValue(n).trim()}
 let lastPts=null,lastTarget=1,lastMax=0;
