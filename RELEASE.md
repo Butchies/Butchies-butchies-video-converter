@@ -1,3 +1,6 @@
+**Neu in 2.17.10**
+- Extern-Fenster: Auto/Manuell-Schalter oben hat jetzt dieselbe Höhe wie die anderen Knöpfe.
+
 **Neu in 2.17.9**
 - Extern-Fenster: Auto-Nachschub-Kasten unten hat jetzt dieselbe Größe wie die Knöpfe daneben.
 - Aufgeräumt: Auf GitHub bleibt nur noch die neueste Version, alte Releases werden beim Bauen gelöscht (vom Nutzer gewünscht).

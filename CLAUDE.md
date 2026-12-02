@@ -122,3 +122,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.17.7 (Nutzerwunsch): Extern-Zähler in KV `bvc-extcnt` {f,s,t,k[gezählte Pfade]}, Laufzeit nur bei laufendem Mini-Job (MN.lt), Knopf #mnTReset (MN.resetK = aktuelle Fertige nicht erneut zählen); Karte heißt „Zähler“.
 - 2.17.8 (Nutzerwunsch): `mnModeMark(busy)` markiert Auto/Manuell nach body.ministudio, sperrt den anderen Knopf solange Mini-Jobs wartet/läuft/fertig-lokal (aus ieBar). `extFoot` verschiebt #mnStart/#mnPause/#mnStop + #extBig/#extAutoSt in #mnFoot unten in #mnQCard.
 - 2.17.9: #mnFoot .extbig auf Knopfhöhe (38 px). Workflow-Schritt „Alte Releases aufräumen“ (Nutzer hat ausdrücklich zugestimmt): löscht nach dem Veröffentlichen alle Releases+Tags außer v<VERSION>.
+- 2.17.10: #mnMode 34 px hoch (padding 2, Knöpfe 28 px) wie die übrigen Kopfknöpfe.
