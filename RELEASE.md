@@ -1,3 +1,7 @@
+**Neu in 2.17.6**
+- Extern-Fenster: Warteschlange wird nicht mehr alle paar Sekunden komplett neu gezeichnet (kein Flackern/Springen mehr), nur geänderte Zeilen werden aktualisiert.
+- Extern-Fenster: eigener KI-Monitor rechts unter „Extern“ (Fortschritt, fps/Tempo, Bitrate, Restzeit, was gerade läuft).
+
 **Neu in 2.17.5**
 - Format-Scan: Ohne Markierung kommen nur noch so viele Filme in die Warteschlange, wie bei „Nächste [N]“ steht (Knopf heißt „Nächste N → Intern/Extern“) – nicht mehr alle.
 - Format-Scan: Filme, die schon in neuer Fassung da sind, werden nie mehr eingereiht (auch nicht beim Markieren).
