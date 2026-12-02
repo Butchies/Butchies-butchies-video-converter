@@ -1,3 +1,6 @@
+**Neu in 2.12.2**
+- Einstellungen → Updates: Der Knopf „Jetzt aktualisieren“ steht jetzt fest rechts neben „Nach Updates suchen“ und wandert nicht mehr.
+
 **Neu in 2.12.1**
 - **Auto-Nachschub für Extern** (Extern → 🤖 Auto, Haken setzen): Extern holt sich selbst je 5 (einstellbar) offene Filme aus dem Format-Scan (Ordner B), startet sie und holt danach die nächsten. Bereits eingereihte Filme nimmt er nie.
 - **Einmalige Anleitung** nach der Installation/dem Update: erklärt Intern, Extern, Verteilen, Sperre und Auto-Nachschub.
