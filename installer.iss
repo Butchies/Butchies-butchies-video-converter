@@ -3,6 +3,9 @@
 ; libvmaf für die Qualitäts-Messung, zimg für HDR) und installiert bei Bedarf die Microsoft WebView2-Laufzeit.
 ; Sucht das Laufwerk mit dem meisten freien Speicher und schlägt dort Programm- und Video-Ordner vor.
 ; Installation nur für den aktuellen Benutzer – keine Administratorrechte nötig.
+#ifndef AppShow
+  #define AppShow "1.0"
+#endif
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
@@ -11,7 +14,7 @@
 AppId={{6E2B9A41-3C7D-4F58-9B1E-7A4D2C8F5E13}
 AppName=Butchies Video Converter AI
 AppVersion={#AppVersion}
-AppVerName=Butchies Video Converter AI {#AppVersion}
+AppVerName=Butchies Video Converter AI {#AppShow}
 AppPublisher=Butchies
 AppPublisherURL=https://butchies-groove.duckdns.org
 DefaultDirName={code:BestInstallDir}

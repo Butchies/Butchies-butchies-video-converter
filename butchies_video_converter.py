@@ -10,7 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.0'
+VERSION = '3.0.1'   # interne Bau-Nummer (nur für den Updater)
+SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -3206,7 +3207,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/info':
                 HW_DONE.wait(20)
                 conf = load_config()
-                return self.send_json(200, {'version': VERSION, 'ffmpeg': bool(FFMPEG and FFPROBE), 'hw': HW, 'filters': FILTERS, 'gpus': GPU, 'workers': WORKERS, 'cores': os.cpu_count() or 4,
+                return self.send_json(200, {'version': VERSION, 'show': SHOW, 'ffmpeg': bool(FFMPEG and FFPROBE), 'hw': HW, 'filters': FILTERS, 'gpus': GPU, 'workers': WORKERS, 'cores': os.cpu_count() or 4,
                                             'disks': disks(), 'outdir': outdir(), 'config': conf, 'native': NATIVE[0],
                                             'minibw': mini_bw(), 'minibatch': mini_opt('mini_batch'), 'minihold': mini_opt('mini_hold'), 'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
             if path == '/api/stats':
@@ -3896,7 +3897,7 @@ def syscheck(client, folder=None):
     L = []
     add = L.append
     add('=== Butchies Video Converter AI – Systemprotokoll ===')
-    add('Erstellt: %s · Version %s' % (time.strftime('%d.%m.%Y %H:%M:%S'), VERSION))
+    add('Erstellt: %s · Version %s (Bau %s)' % (time.strftime('%d.%m.%Y %H:%M:%S'), SHOW, VERSION))
     add('Windows: %s %s (%s)' % (platform.system(), platform.version(), platform.machine()))
     if os.name == 'nt':
         ps = ("$o=[ordered]@{};"
@@ -4910,7 +4911,7 @@ def main():
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.daemon_threads = True
     url = 'http://127.0.0.1:%d/#%s' % (server.server_address[1], TOKEN)
-    print('%s %s läuft: %s' % (APP_NAME, VERSION, url if '--no-window' in sys.argv else url.split('#')[0]), flush=True)
+    print('%s %s (Bau %s) läuft: %s' % (APP_NAME, SHOW, VERSION, url if '--no-window' in sys.argv else url.split('#')[0]), flush=True)
     print('FFmpeg: %s' % (FFMPEG or 'NICHT GEFUNDEN'), flush=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     if '--check-native' in sys.argv:

@@ -2071,19 +2071,19 @@ function netWatch(runs,net){const now=Date.now(),f=n=>(n||0).toLocaleString('de-
     p.querySelector('.netsvg').innerHTML=red+(H.length>1?`<polyline points="0,70 ${pts} ${X(H.length-1)},70" fill="color-mix(in srgb,var(--a) 18%,transparent)" stroke="none"/><polyline points="${pts}" fill="none" stroke="var(--a)" stroke-width="2" vector-effect="non-scaling-stroke"/>`:'')+`<line x1="0" x2="400" y1="${nd}" y2="${nd}" stroke="var(--b)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`;
     const w=p.querySelector('.netwarn');w.hidden=!st.warn;if(st.warn)w.innerHTML=`⚠️ <b>Die NAS liefert zu langsam</b> (seit ${st.since}) – die Grafikkarte wartet auf Daten (${Math.round(j.fps)} fps). Tipp: Netzwerkkabel nutzen, prüfen ob die NAS beschäftigt ist (z. B. Emby-Scan) oder den Film vorher auf den PC kopieren.`})}
 /* 2.7.0: Updates über GitHub – beim Start prüfen, Fenster mit „Jetzt aktualisieren“, Bereich in den Einstellungen */
-function updInfoSet(r){const e=$('#updInfo');if(!e)return;const t=r.error?`Installiert: <b>Version ${esc(r.current||'')}</b> · ⚠️ ${esc(r.error)}`:r.newer?`Installiert: <b>Version ${esc(r.current)}</b> · <b style="color:var(--ok)">Neu: Version ${esc(r.latest)}</b>`:`Installiert: <b>Version ${esc(r.current)}</b> · ✓ aktuell`;
+function updInfoSet(r){const e=$('#updInfo');if(!e)return;const t=r.error?`Installiert: <b>Version 1.0</b> · ⚠️ ${esc(r.error)}`:r.newer?`Installiert: <b>Version 1.0</b> · <b style="color:var(--ok)">Neu: Version 1.0 (neuer Stand)</b>`:`Installiert: <b>Version 1.0</b> · ✓ aktuell`;
   if(e.innerHTML!==t)e.innerHTML=t;const g=$('#updGo');if(g){g.hidden=!r.newer;g.onclick=()=>updAsk(r)}}
 async function updCheck(force,quiet){if(!REAL)return;try{const r=await api('/api/update',{force:!!force});updInfoSet(r);if(r.newer&&quiet&&KV.get('bvc-updinst')!=='0'&&KV.get('bvc-updskip')!==r.latest)updDirect(r);else if(r.newer&&(!quiet||KV.get('bvc-updskip')!==r.latest))updAsk(r,quiet);else if(!quiet)toast(r.error?r.error:'✓ Du hast die neueste Version.');return r}catch(e){if(!quiet)toast('Update-Prüfung fehlgeschlagen: '+e.message)}}
 function updAsk(r,auto){const n=(r.notes||'').replace(/\*\*/g,'').trim();
-  ask(`🔄 Update verfügbar: Version ${esc(r.latest)}`,`<p>Installiert ist Version ${esc(r.current)}. Die neue Version wird direkt von GitHub geladen${r.size?` (${fmtMB(r.size/1048576)})`:''} und installiert – deine Einstellungen, Vorlagen und Ordner bleiben erhalten. Danach startet das Programm von selbst neu.</p>${n?`<div style="margin-top:10px;max-height:40vh;overflow:auto;white-space:pre-wrap;font-size:13px;padding:10px;border-radius:10px;background:var(--inset)">${esc(n)}</div>`:''}`,
+  ask(`🔄 Update verfügbar: Version 1.0 (neuer Stand)`,`<p>Installiert ist Version 1.0. Die neue Version wird direkt von GitHub geladen${r.size?` (${fmtMB(r.size/1048576)})`:''} und installiert – deine Einstellungen, Vorlagen und Ordner bleiben erhalten. Danach startet das Programm von selbst neu.</p>${n?`<div style="margin-top:10px;max-height:40vh;overflow:auto;white-space:pre-wrap;font-size:13px;padding:10px;border-radius:10px;background:var(--inset)">${esc(n)}</div>`:''}`,
     [auto?{t:'Diese Version überspringen',fn:()=>KV.set('bvc-updskip',r.latest)}:null,{t:'Später'},{t:'⬇️ Jetzt aktualisieren',cls:'pri',fn:()=>updRun(r)}].filter(Boolean))}
 /* 2.9.5: Updates direkt von GitHub einspielen – nie während einer Umwandlung, 20 s vorher Hinweis mit „Nicht jetzt“ */
 let UPD_PEND=null,UPD_STOP=false;
 function updDirect(r){UPD_PEND=r;if(window.POWER_PEND&&Date.now()-window.POWER_PEND<10*60000)return; /* PC fährt gleich runter -> beim nächsten Start */
-  if(RUN&&RUN.on){log('ai',`🔄 Update ${esc(r.latest)} liegt bereit – wird nach der Umwandlung eingespielt.`);return}
+  if(RUN&&RUN.on){log('ai',`🔄 Update für 1.0 liegt bereit – wird nach der Umwandlung eingespielt.`);return}
   UPD_STOP=false;let left=10;const tick=()=>{if(UPD_STOP)return;if(RUN&&RUN.on){log('ai','🔄 Update wartet bis die Umwandlung fertig ist.');return}
     if(left<=0){UPD_PEND=null;updRun(r);return}
-    toast(`🔄 Update auf Version ${r.latest} wird in ${left} s direkt von GitHub eingespielt – das Programm startet danach neu.`,'Nicht jetzt',()=>{UPD_STOP=true;UPD_PEND=null;toast('Update verschoben – beim nächsten Start oder über Einstellungen → Updates.')});
+    toast(`🔄 Update auf Version 1.0 (neuer Stand) wird in ${left} s direkt von GitHub eingespielt – das Programm startet danach neu.`,'Nicht jetzt',()=>{UPD_STOP=true;UPD_PEND=null;toast('Update verschoben – beim nächsten Start oder über Einstellungen → Updates.')});
     left-=5;setTimeout(tick,5000)};tick()}
 setInterval(()=>{if(!REAL||!INFO)return;if(UPD_PEND&&!(RUN&&RUN.on)&&!UPD_STOP){updDirect(UPD_PEND);return}
   if(KV.get('bvc-updauto')!=='0'&&!UPD_PEND)updCheck(true,true)},3*3600*1000);
@@ -4203,7 +4203,7 @@ async function realInit(){
   try{INFO=await api('/api/info')}catch(err){RESTORING=false;toast('Programm-Kern nicht erreichbar: '+err.message);return}
   mnApply(INFO.mini);if(MN.conf.on&&MN.conf.host)setTimeout(()=>mnProbe().then(()=>{try{mnDraw()}catch(e){}}),3000);
   GRP_DB=new Set((INFO.groups||[]).map(x=>x.toLowerCase()));
-  VBASE='Version '+INFO.version+(INFO.gpus&&INFO.gpus.length?' · '+INFO.gpus.map(g=>g.name.replace(/\(TM\)|\(R\)|Graphics/gi,'').replace(/\s+/g,' ').trim()).join(' + '):'');
+  VBASE='Version '+(INFO.show||INFO.version)+(INFO.gpus&&INFO.gpus.length?' · '+INFO.gpus.map(g=>g.name.replace(/\(TM\)|\(R\)|Graphics/gi,'').replace(/\s+/g,' ').trim()).join(' + '):'');
   if(!INFO.ffmpeg)toast('FFmpeg fehlt – bitte das Programm neu installieren.');
   if(INFO.config.tmdb)$('#cTmdb').value=INFO.config.tmdb;
   $('#oDir').value=INFO.beside?'':INFO.outdir;

@@ -1,4 +1,5 @@
-**Neu in 3.0.0 – Final**
+**Neu in 1.0 – Final**
+- Die Version heißt jetzt 1.0 – auch alle späteren Updates heißen 1.0.
 - Abschluss-Prüfung in zwei Durchgängen (Code und Sicherheit, dann alles durchgeklickt) – keine offenen Fehler.
 - Helle Designs: Hintergrund weiß, Farbe nur bei Knöpfen und Akzenten.
 - Sicherer: Updates nur von der eigenen GitHub-Seite; Extern-Name/Adresse werden geprüft; Protokoll zeigt Sonderzeichen gefahrlos.
