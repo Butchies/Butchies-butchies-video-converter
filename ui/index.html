@@ -1910,16 +1910,19 @@ function renderQ(){
   if(many&&!QOPEN){const pri=[...Q.filter(q=>q.state==='run'),...Q.filter(q=>q.id===selId),...Q.filter(q=>q.state==='queued'),...Q];const keep=new Set();for(const q of pri){if(keep.size>=2)break;keep.add(q)}show=Q.filter(q=>keep.has(q))}
   const cm=cpMode();
   $('#queue').innerHTML=show.map(q=>{const a=(q.run&&['run','queued','skip','done'].includes(q.state))?q.run:q.a;const [lb,c]=label(a.score),cv=cm?cpView(q,cm):null;
+    const mq=(!cm&&REAL&&!['done','run','queued'].includes(q.state))?(+($('#sMinQ')||{}).value||0):0,lowq=mq&&a.score<mq;
+    const lowTxt=lowq?(q.forceQ?`<span class="samec" title="Wird trotz niedriger Qualität umgewandelt">wird trotzdem umgewandelt</span> <button class="fold" data-fq="${q.id}">rückgängig</button> `:`<span class="samec" style="color:var(--bad)" title="Liegt unter deiner Mindest-Qualität (${mq}) – wird automatisch übersprungen, das Original bleibt">wird übersprungen (unter ${mq})</span> <button class="fold" data-fq="${q.id}" title="Diesen Film trotzdem umwandeln">trotzdem umwandeln</button> `):'';
     const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?'<span class="bad">✕ Fehler</span>':q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ}${q.slot&&REAL?' ('+esc(wName(q.slot))+')':''} – nicht umgewandelt</span>`:'übersprungen'):'';
     return `<div class="qi ${q.off?'off':''} ${q.id===selId?'sel':''} ${q.state} ${q.bad&&!q.force?'isbad':''}" data-id="${q.id}">
       <div class="nm" title="${esc(q.path)}"><input type="checkbox" class="qpick" data-pick="${q.id}" ${q.off?'':'checked'} title="Diese Datei mit umwandeln"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
       <div class="sc"><span style="color:${cv?cv.col:c}">${cv?cv.t:`${a.score} · ${lb}`}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
       <div class="meta">${cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(q.size/1048576)} → ${a.outW}×${a.outH}, ~${fmtMB(a.est)}${a.same?`<span class="samec" title="Die Datei hat schon diesen Codec – die KI prüft, ob sich ein erneutes Umwandeln lohnt">♻️ schon ${a.same}</span>`:''}`}</div>
-      <div class="meta" style="text-align:right">${q.mini&&mnUse()?'<span class="samec" title="Dieser Film läuft auf dem Extern">🖧 Extern</span> ':''}${st}<button class="fold qd" data-det="${q.id}" title="Alle Details zu diesem Film">ⓘ Details</button></div>
+      <div class="meta" style="text-align:right">${lowTxt}${q.mini&&mnUse()?'<span class="samec" title="Dieser Film läuft auf dem Extern">🖧 Extern</span> ':''}${st}<button class="fold qd" data-det="${q.id}" title="Alle Details zu diesem Film">ⓘ Details</button></div>
       <div class="bar"><i style="width:${q.prog*100}%"></i></div></div>`}).join('')
     +(many?`<button class="qmore" id="qMore">${QOPEN?'▴ Liste einklappen':`▾ Alle ${Q.length} Dateien anzeigen (${Q.length-show.length} weitere)`}</button>`:'');
   const qm=$('#qMore');if(qm)qm.onclick=()=>{QOPEN=!QOPEN;KV.set('bvc-qopen',QOPEN?'1':'0');renderQ()};
   $$('#queue [data-pick]').forEach(b=>{b.onclick=e=>e.stopPropagation();b.onchange=()=>{const q=Q.find(x=>x.id==b.dataset.pick);if(q){q.off=!b.checked;renderQ()}}});
+  $$('#queue [data-fq]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.fq);if(q){q.forceQ=!q.forceQ;if(q.state==='skip'&&q.forceQ)q.state='wait';renderQ()}});
   $$('#queue [data-det]').forEach(b=>b.onclick=e=>{e.stopPropagation();openDet(+b.dataset.det)});
   try{qdRender();detRefresh();qBadge();apMini()}catch(e){}
   }
@@ -3466,7 +3469,7 @@ async function realStart0(opts){
   const pl=planJobs(todo);
   if(s.mode==='vmaf'&&!s.yt){if(!await vmSearch(pl,s))return}
   /* Ton-Jobs: nur auf dem Prozessor-Platz, wenn er ausgewählt ist – sonst hinten in die Reihe einer Grafikkarte (läuft danach, nicht gleichzeitig) */
-  if(s.minQ){const low=pl.plan.filter(p=>(p.a.score||0)<s.minQ);
+  if(s.minQ){const low=pl.plan.filter(p=>(p.a.score||0)<s.minQ&&!p.q.forceQ);
     pl.plan.filter(p=>!low.includes(p)).forEach(p=>lowqDel(p.q.path));
     if(low.length){low.forEach(p=>{p.q.state='skip';p.q.skipped=true;p.q.run=p.a;p.q.slot=p.slot;p.q.lowQ=Math.round(p.a.score||0);lowqAdd(p.q.path,p.q.name,p.q.lowQ,s.minQ);
         log('warn',`🛑 Nicht umgewandelt: „${esc(p.q.name)}“ – Qualität wäre mit ${esc(wName(p.slot))} nur ${p.q.lowQ} (deine Mindest-Qualität: ${s.minQ}). Das Original bleibt.`)});

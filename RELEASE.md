@@ -1,3 +1,6 @@
+**Neu in 2.13.6**
+- **Unter Mindest-Qualität:** Filme, deren Note unter deiner eingestellten Mindest-Qualität liegt, zeigen schon in der Liste „wird übersprungen (unter 80)“ – sie werden automatisch nicht umgewandelt. Mit „trotzdem umwandeln“ kannst du einzelne Filme von Hand doch umwandeln lassen („rückgängig“ macht das wieder weg).
+
 **Neu in 2.13.5**
 - Fehler behoben: Beim Knopf „2 Monitore“ wurden immer mehr Bildschirm-Symbole angezeigt. Jetzt steht dort fest ein Symbol.
 
