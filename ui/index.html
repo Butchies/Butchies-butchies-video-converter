@@ -3212,6 +3212,13 @@ function parSlots(){
   if(mode==='fast')return sel.filter(x=>x!=='cpu').length?sel.filter(x=>x!=='cpu'):sel;
   return sel.length?sel:['cpu'];
 }
+/* x265-Befehl -> VAAPI (Grafik des Extern), gleiche Bitrate/Größe */
+function toVaapi(args,a,dev,fam){const A=[...args],drop=new Set(['-preset','-x265-params','-x264-params','-crf','-b:v','-maxrate','-bufsize','-pix_fmt','-profile:v','-tune','-level','-pass','-passlogfile']);
+  const out=[];for(let i=0;i<A.length;i++){const x=A[i];if(drop.has(x)){i++;continue}if(x==='-c:v'||x==='-vcodec'){out.push('-c:v',fam==='h264'?'h264_vaapi':'hevc_vaapi');i++;continue}out.push(x)}
+  const vk=Math.max(300,Math.round(a.vk||3000)),vi=out.indexOf('-vf');
+  if(vi>=0)out[vi+1]=out[vi+1]+',format=nv12,hwupload';else{const ci=out.indexOf('-c:v');out.splice(ci,0,'-vf','format=nv12,hwupload')}
+  const ci=out.indexOf('-c:v');out.splice(ci+2,0,'-rc_mode','VBR','-b:v',vk+'k','-maxrate',Math.round(vk*1.5)+'k','-bufsize',Math.round(vk*2)+'k');
+  const ii=out.indexOf('-i');out.splice(ii,0,'-vaapi_device',dev);return out}
 function settingsFor(slot){
   const s=settings();s.slot=slot;if(slot==='mini'){s.enc=s.fam==='h264'?'libx264':'libx265';s.kind='sw';s.pre='medium';s.twoPass=false;s.tune='–';return s}if(slot==='cpu'){if(s.kind!=='sw'){s.enc=s.fam==='h264'?'libx264':'libx265';s.kind='sw';s.pre='slow'}return s}
   const w=INFO.workers.find(x=>x.slot===slot);let fam=s.fam;if(fam==='h265'&&!w.hevc)fam='h264';
@@ -3457,7 +3464,7 @@ async function realStart0(opts){
   }
   {const mt=todo.filter(q=>q.mini);if(mt.length){todo=todo.filter(q=>!q.mini);
     if(!mnUse()){toast(`${mt.length} Film(e) für Extern warten – Extern ist nicht verbunden.`)}
-    else{const sm=settingsFor('mini'),mp=mt.map(q=>{q.state='wait';return {q,slot:'mini',a:analyze(q,sm)}});
+    else{const sm=settingsFor('mini'),mp=mt.map(q=>{q.state='wait';const a=analyze(q,sm),w=mnWorker(q);if(w){try{a.job=Object.assign({},a.job,{passes:a.job.passes.map(p=>toVaapi(p,a,w.dev,sm.fam))});a.vaapi=true}catch(e){console.error(e)}}q.mw=w?'gpu':'cpu';return {q,slot:'mini',a}});
       const low=s.minQ?mp.filter(p=>(p.a.score||0)<s.minQ&&!p.q.forceQ):[];low.forEach(p=>{p.q.state='skip';p.q.skipped=true;p.q.run=p.a;p.q.lowQ=Math.round(p.a.score||0)});
       const go=mp.filter(p=>!low.includes(p));
       if(go.length){RUN.on=true;RUN.pause=false;$('#bPause').disabled=false;$('#bStop').disabled=false;

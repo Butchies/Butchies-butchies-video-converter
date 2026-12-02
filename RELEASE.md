@@ -1,3 +1,6 @@
+**Neu in 2.14.1**
+- **Extern nutzt die Vega-Grafik auch bei „wie gewohnt“:** Was du im Kasten „Extern-Hardware“ ankreuzt, wird benutzt. Nur Grafik → alle Filme über die Vega (VAAPI, deutlich schneller), nur Prozessor → x265, beides → die KI wählt pro Film. Die Bitrate kommt aus deinem Autopilot (Zielgröße).
+
 **Neu in 2.14.0**
 - **Extern wandelt jetzt auch bei Format „wie gewohnt“ um** (vorher nur mit Echo Show / Alle Geräte). Dabei nutzt Extern seine eigene Hardware: x265 auf dem Prozessor des Extern, Zielgröße/Qualität wie im Autopilot eingestellt, Mindest-Qualität wird beachtet. Die Meldung „Der Extern arbeitet nur mit einem Format“ gibt es nicht mehr.
 

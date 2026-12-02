@@ -93,3 +93,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.13.5: Knopf-Symbol in eigenem `#dualIco` (dataset.v), verMode vergleicht `dataset.v` – nie `firstChild.textContent` auf Text mit Emojis setzen (Symbol-Umwandler vermehrt sonst).
 - 2.13.6: renderQ zeigt bei `a.score < #sMinQ` (nicht im Format-Modus) „wird übersprungen“ + Knopf `[data-fq]` -> `q.forceQ`; realStart0-Mindestqualitäts-Filter überspringt `forceQ`.
 - 2.14.0: `settingsFor('mini')` = x265/x264 sw, preset medium, 1-Pass. `realStart0`: Mini-Filme im Normalmodus -> eigener Plan (slot 'mini', analyze mit settingsFor('mini'), Mindest-Qualität) -> `realRun`; danach Rest normal.
+- 2.14.1: Mini-Normalmodus nutzt `mnWorker(q)` -> bei GPU `toVaapi(pass,a,dev,fam)` (x265-Optionen raus, `hevc_vaapi`/`h264_vaapi`, `-rc_mode VBR -b:v a.vk`, `format=nv12,hwupload`, `-vaapi_device` vor `-i`).
