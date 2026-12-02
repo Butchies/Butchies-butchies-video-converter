@@ -98,3 +98,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.14.3: Python `mini_mounts_check` (je Zuordnung `mountpoint -q` oder nicht leer) -> `/api/mini` `mounts`. JS `extMountOk()` vor Extern-Start (realStart0-Mini-Block + compatStart); bei Fehlen `extMountHelp` (ask-Fenster mit fstab-CIFS-Befehlen, Zugangsdatei /root/.nas-zugang, Kopieren-Knöpfe, Erneut prüfen).
 - 2.14.4: `extMountHelp` nennt Programm (Windows-PowerShell, Schritt 0 `ssh user@host`) und je Schritt die Anmeldung (Extern-Passwort / NAS-Anmeldung wie unter Windows).
 - 2.14.5: fstab-Befehl in `extMountHelp` mit uid=NAME,gid=NAME (in einfachen Anführungszeichen wird $(id) nicht ersetzt -> parse error).
+- 2.14.6: `extVaHelp` (Fehler „No VA display“/vaapi_device bei q.mini): ask-Fenster mit mesa-va-drivers/vainfo/usermod render,video/reboot-Befehlen; öffnet bei Fehler selbst (1×/min) + Knopf `[data-vah]` im Fehlertext der KI-Analyse.

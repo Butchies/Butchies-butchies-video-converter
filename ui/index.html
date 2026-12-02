@@ -1973,7 +1973,7 @@ function update(){
    </div></div>
    <ul class="tips">${a.tips.map(t=>`<li class="${t[0]}">${t[1]}</li>`).join('')}</ul>
    ${a.sugCrf!=null?`<div class="row" style="margin-top:8px"><button class="btn sm" id="applyCrf">KI-Vorschlag übernehmen: CRF ${a.sugCrf}</button></div>`:''}
-   ${q.err?`<div class="tips"><li class="bad" style="white-space:pre-wrap">Fehler beim Umwandeln: ${esc(q.err)}</li></div>`:''}
+   ${q.err?`<div class="tips"><li class="bad" style="white-space:pre-wrap">Fehler beim Umwandeln: ${esc(q.err)}${/VA display|vaapi_device|vaInitialize|Device creation failed/i.test(q.err)?`<br><button class="btn pri" data-vah style="margin-top:8px">Anleitung mit allen Befehlen öffnen</button>`:''}</li></div>`:''}
    ${q.bad&&!q.force?'<div class="row" style="margin-top:8px"><button class="btn sm" id="forceBtn">Trotzdem umwandeln</button></div>':''}
    ${probeHTML(q,a)}
 `;
@@ -3222,6 +3222,20 @@ function toVaapi(args,a,dev,fam){const A=[...args],drop=new Set(['-preset','-x26
 /* Vor dem Start auf Extern: ist das NAS dort eingebunden? Sonst Fenster mit fester Einbindung zum Kopieren */
 async function extMountOk(){let r;try{r=await api('/api/mini',{action:'mounts'})}catch(e){return true}
   const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length)return true;extMountHelp(bad,r.user);return false}
+function extVaHelp(){if(window._vaHelp)return;window._vaHelp=1;setTimeout(()=>window._vaHelp=0,60000);
+  const u=(MN.conf&&MN.conf.user)||'butchies',host=(MN.conf&&MN.conf.host)||'IP-DES-EXTERN';
+  const cmds=[['1. Am Windows-PC: Start drücken, „PowerShell“ tippen, öffnen, das hier einfügen – Passwort vom Extern (Benutzer „'+u+'“) eingeben',`ssh ${u}@${host}`],
+   ['2. Grafik-Treiber installieren (fragt nach dem Passwort vom Extern)','sudo apt update && sudo apt install -y mesa-va-drivers vainfo'],
+   ['3. Grafik für deinen Benutzer freigeben',`sudo usermod -aG render,video ${u}`],
+   ['4. Extern neu starten (Verbindung bricht ab, 1 Minute warten)','sudo reboot'],
+   ['5. Neu verbinden (Passwort vom Extern)',`ssh ${u}@${host}`],
+   ['6. Prüfen: es müssen Zeilen mit HEVC und „VAEntrypointEncSlice“ erscheinen („X server“-Meldung ist egal)','vainfo | grep -i hevc'],
+   ['7. Verbindung schließen – danach im Extern-Fenster Start drücken','exit']];
+  const all=cmds.map(c=>c[1]).join('\n');
+  ask('Grafik vom Extern nicht bereit',`<p>Der Extern kann seine Grafikkarte nicht zum Umwandeln benutzen – der Treiber fehlt.</p><p><b>Programm:</b> Windows-PowerShell. <b>Anmeldung:</b> immer das Passwort vom Extern. Befehle nacheinander einfügen, jeweils Enter.</p>`+cmds.map((c,i)=>`<p class="hint" style="margin:10px 0 4px">${esc(c[0])}</p><div style="display:flex;gap:8px"><input readonly value="${esc(c[1])}" style="flex:1;font-family:monospace"><button class="btn" data-vc="${i}">Kopieren</button></div>`).join(''),
+   [{t:'Alle Befehle kopieren',fn:()=>{try{navigator.clipboard.writeText(all);toast('Befehle kopiert.')}catch(e){}}},{t:'Schließen',cls:'pri'}]);
+  setTimeout(()=>document.querySelectorAll('[data-vc]').forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(cmds[+b.dataset.vc][1]);toast('Kopiert.')}catch(e){}}),50)}
+window.extVaHelp=extVaHelp;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-vah]')){window._vaHelp=0;extVaHelp()}});
 function extMountHelp(bad,user){const m=bad[0],ip=m.ip||m.server||'NAS-ADRESSE',share=m.share||'Public',mp=m.lin,u=user||'butchies';
   const host=(MN.conf&&MN.conf.host)||'IP-DES-EXTERN';
   const cmds=[['0. Am Windows-PC: Start drücken, „PowerShell“ tippen, öffnen und das hier einfügen – dann mit dem Passwort vom Extern (Benutzer „'+u+'“) anmelden',`ssh ${u}@${host}`],['1. Werkzeug installieren (fragt nach dem Passwort vom Extern)','sudo apt install -y cifs-utils'],
@@ -3549,7 +3563,7 @@ async function realRun(pl,s,startMsg){
       if(ns!==q.state){
         if(ns==='run'){log('',(q.run||q.a).compat?`▶ 🌍 ${esc(q.name)}`:(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
         if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;learnJob(q,j)}
-        if(ns==='err'){q.err=j.error;log('bad',`✕ Fehler bei ${esc(q.name)}: ${esc((j.error||'').split('\n')[0])}`)}
+        if(ns==='err'){q.err=j.error;if(q.mini&&/VA display|vaapi_device|vaInitialize|Device creation failed/i.test(j.error||''))extVaHelp();log('bad',`✕ Fehler bei ${esc(q.name)}: ${esc((j.error||'').split('\n')[0])}`)}
         if(ns==='stop')log('bad',`Abgebrochen: ${esc(q.name)}`);
         q.state=ns;renderQ();
       }

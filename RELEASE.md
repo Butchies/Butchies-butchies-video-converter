@@ -1,3 +1,6 @@
+**Neu in 2.14.6**
+- Extern-Grafik-Fehler („No VA display“): Anleitungsfenster mit allen Befehlen und Anmeldungen – öffnet sich von selbst und per Knopf direkt am Fehler.
+
 **Neu in 2.14.5**
 - NAS-Anleitung: fstab-Zeile nutzt jetzt den Benutzernamen (uid=/gid=) statt $(id …) – vorher „parse error“, NAS war nicht dauerhaft eingebunden.
 
