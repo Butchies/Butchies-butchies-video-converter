@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.14.2'
+VERSION = '2.14.3'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1405,6 +1405,24 @@ def host_ip(h):
             _IPC[h] = h
     return _IPC[h]
 
+
+
+def mini_mounts_check():
+    """Prüft auf dem Extern, ob die zugeordneten Ordner (z. B. /mnt/public) da und gefüllt sind."""
+    out = []
+    for win, lin in mini_conf()['map']:
+        lin = str(lin).rstrip('/') or '/'
+        rc, txt = mini_run('if mountpoint -q %s || [ -n "$(ls -A %s 2>/dev/null | head -1)" ]; then echo OK; else echo MISSING; fi' % (shlex_q(lin), shlex_q(lin)), 15)
+        ok = 'OK' in (txt or '')
+        m = re.match(r'^\\\\([^\\]+)\\([^\\]+)', str(win).replace('/', '\\'))
+        out.append({'win': win, 'lin': lin, 'ok': ok, 'server': m.group(1) if m else '', 'share': m.group(2) if m else '',
+                    'ip': host_ip(m.group(1)) if m else ''})
+    return out
+
+
+def shlex_q(x):
+    import shlex
+    return shlex.quote(x)
 
 def mini_path(p):
     """Windows-/UNC-Pfad -> Pfad auf dem Mini-PC (laut Zuordnung)."""
@@ -2965,6 +2983,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
                 if act == 'nas':
                     return self.send_json(200, nas_stats())
+                if act == 'mounts':
+                    return self.send_json(200, {'ok': True, 'mounts': mini_mounts_check(), 'user': mini_conf().get('user') or ''})
                 if act == 'naskey':
                     mini_keygen()
                     cmd, c = nas_setup_cmd()

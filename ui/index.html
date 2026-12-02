@@ -3219,6 +3219,22 @@ function toVaapi(args,a,dev,fam){const A=[...args],drop=new Set(['-preset','-x26
   if(vi>=0)out[vi+1]=out[vi+1]+',format=nv12,hwupload';else{const ci=out.indexOf('-c:v');out.splice(ci,0,'-vf','format=nv12,hwupload')}
   const ci=out.indexOf('-c:v');out.splice(ci+2,0,'-rc_mode','VBR','-b:v',vk+'k','-maxrate',Math.round(vk*1.5)+'k','-bufsize',Math.round(vk*2)+'k');
   const ii=out.indexOf('-i');out.splice(ii,0,'-vaapi_device',dev);return out}
+/* Vor dem Start auf Extern: ist das NAS dort eingebunden? Sonst Fenster mit fester Einbindung zum Kopieren */
+async function extMountOk(){let r;try{r=await api('/api/mini',{action:'mounts'})}catch(e){return true}
+  const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length)return true;extMountHelp(bad,r.user);return false}
+function extMountHelp(bad,user){const m=bad[0],ip=m.ip||m.server||'NAS-ADRESSE',share=m.share||'Public',mp=m.lin,u=user||'butchies';
+  const cmds=[['1. Werkzeug installieren','sudo apt install -y cifs-utils'],
+    ['2. Ordner anlegen',`sudo mkdir -p "${mp}"`],
+    ['3. NAS-Zugang hinterlegen (DEINNAME / DEINPASSWORT selbst ersetzen – das Programm sieht es nie)',`sudo sh -c 'printf "username=DEINNAME\\npassword=DEINPASSWORT\\n" > /root/.nas-zugang && chmod 600 /root/.nas-zugang'`],
+    ['4. Dauerhaft eintragen (bleibt nach jedem Neustart)',`echo '//${ip}/${share} ${mp.replace(/ /g,'\\040')} cifs credentials=/root/.nas-zugang,uid=$(id -u ${u}),gid=$(id -g ${u}),iocharset=utf8,vers=3.0,nofail,_netdev,x-systemd.automount 0 0' | sudo tee -a /etc/fstab`],
+    ['5. Jetzt einbinden','sudo systemctl daemon-reload && sudo mount -a && ls "'+mp+'" | head']];
+  const all=cmds.map(c=>c[1]).join('\n');
+  ask('NAS auf dem Extern nicht eingebunden',`<p>Der Extern findet <b>${esc(mp)}</b> nicht (NAS <b>${esc('\\\\'+(m.server||ip)+'\\'+share)}</b>). Darum wurde für Extern nichts gestartet.</p>
+   <p>Am Extern ein Terminal öffnen und diese Befehle nacheinander einfügen. Danach ist das NAS <b>fest eingebunden</b> – auch nach jedem Neustart.</p>
+   ${cmds.map((c,i)=>`<div style="margin:8px 0"><small style="color:var(--muted)">${esc(c[0])}</small><div class="row" style="gap:6px;align-items:center"><code style="flex:1;display:block;padding:6px 8px;border-radius:8px;background:var(--inset);font-size:12px;word-break:break-all">${esc(c[1])}</code><button class="btn sm" data-cp="${i}">Kopieren</button></div></div>`).join('')}
+   <p class="hint">Falls die Freigabe ohne Passwort geht: in Schritt 3 statt der Zeile einfach <code>printf "username=guest\\npassword=\\n"</code> nehmen.</p>`,
+   [{t:'Alle Befehle kopieren',fn:()=>{try{navigator.clipboard.writeText(all);toast('Befehle kopiert.')}catch(e){}}},{t:'Erneut prüfen',cls:'pri',fn:async()=>{if(await extMountOk())toast('NAS auf Extern gefunden – du kannst starten.')}},{t:'Schließen'}]);
+  setTimeout(()=>$$('#mdB [data-cp]').forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(cmds[+b.dataset.cp][1]);b.textContent='Kopiert'}catch(e){}}),50)}
 function settingsFor(slot){
   const s=settings();s.slot=slot;if(slot==='mini'){s.enc=s.fam==='h264'?'libx264':'libx265';s.kind='sw';s.pre='medium';s.twoPass=false;s.tune='–';return s}if(slot==='cpu'){if(s.kind!=='sw'){s.enc=s.fam==='h264'?'libx264':'libx265';s.kind='sw';s.pre='slow'}return s}
   const w=INFO.workers.find(x=>x.slot===slot);let fam=s.fam;if(fam==='h265'&&!w.hevc)fam='h264';
@@ -3403,6 +3419,7 @@ function cpJob(q,c,m,w){
 const cpGpus=m=>((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&encKind(w.enc[m])!=='sw'&&encKind(w.enc.h264)!=='sw');
 /* Format-Umwandlung: kein eigenes Fenster – die Liste zeigt vorher, was passiert */
 async function compatStart(todo){
+  if(mnUse()&&todo.some(q=>q.mini)&&!(await extMountOk())){todo=todo.filter(q=>!q.mini);if(!todo.length)return}
   const m=cpMode(),dir=settings().out.dir,items=[];
   if(!mnUse()&&todo.some(q=>q.mini)){const n=todo.filter(q=>q.mini).length;todo=todo.filter(q=>!q.mini);toast(`${n} Film(e) für den Extern warten – Extern nicht erreichbar.`);if(!todo.length)return}
   todo.forEach(q=>{q.cpSkip='';q.swap=false;const c=cpCheck(q,m);
@@ -3464,6 +3481,7 @@ async function realStart0(opts){
   }
   {const mt=todo.filter(q=>q.mini);if(mt.length){todo=todo.filter(q=>!q.mini);
     if(!mnUse()){toast(`${mt.length} Film(e) für Extern warten – Extern ist nicht verbunden.`)}
+    else if(!(await extMountOk())){}
     else{const sm=settingsFor('mini'),mp=mt.map(q=>{q.state='wait';const a=analyze(q,sm),w=mnWorker(q);if(w){try{a.job=Object.assign({},a.job,{passes:a.job.passes.map(p=>toVaapi(p,a,w.dev,sm.fam))});a.vaapi=true}catch(e){console.error(e)}}q.mw=w?'gpu':'cpu';return {q,slot:'mini',a}});
       const low=s.minQ?mp.filter(p=>(p.a.score||0)<s.minQ&&!p.q.forceQ):[];low.forEach(p=>{p.q.state='skip';p.q.skipped=true;p.q.run=p.a;p.q.lowQ=Math.round(p.a.score||0)});
       const go=mp.filter(p=>!low.includes(p));
@@ -4621,7 +4639,7 @@ $('#dualGpu').onchange=async e=>{const w=wapi();if(!w||!w.gpu_mode)return;await 
   if(isSpan())ask('Neu starten?','<p>Der neue Zeichen-Modus wirkt nach einem Neustart des Programms.</p>',[{t:'Später'},{t:'🔄 Jetzt neu starten',cls:'pri',fn:()=>w.restart()}]);else toast('Wird beim nächsten Einschalten von „2 Monitore“ benutzt.')};
 window.monSpanTest=g=>{SPAN=g;document.body.classList.add('span');spanVars();spanNodes(true);$('#p2cover').classList.add('off')};
 window.monSet=a=>{MONS=a};window.popGone=popGone;window.popReady=popReady;window.popAct=popAct;
-window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.miniHandover=miniHandover;window.miniStudio=miniStudio;window.realScan=realScan;window.bvcQ=()=>Q;window.showTab=showTab;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
+window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.extMountHelp=extMountHelp;window.miniHandover=miniHandover;window.miniStudio=miniStudio;window.realScan=realScan;window.bvcQ=()=>Q;window.showTab=showTab;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
 bindRows();renderPresets();applyAuto();applyCmpAuto();renderBil();
 if(REAL&&!POP)realInit();
 update();

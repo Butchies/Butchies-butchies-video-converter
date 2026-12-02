@@ -1,3 +1,6 @@
+**Neu in 2.14.3**
+- **Selbstcheck vor dem Start auf Extern:** Ist das NAS auf dem Extern nicht eingebunden, startet nichts und es öffnet sich ein Fenster mit genauer Anleitung und fertigen Befehlen zum Kopieren, die das NAS **dauerhaft** einbinden (bleibt nach jedem Neustart). Mit „Erneut prüfen“ siehst du sofort, ob es geklappt hat.
+
 **Neu in 2.14.2**
 - Fehler behoben: Ordner A und B werden wieder zuverlässig gemerkt und beim nächsten Start geladen. Jede Seite merkt sich ihren zuletzt erfolgreich eingelesenen Ordner einzeln.
 
