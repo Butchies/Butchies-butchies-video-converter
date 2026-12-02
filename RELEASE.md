@@ -1,3 +1,6 @@
+**Neu in 2.17.13**
+- Auto-Nachschub wirkt jetzt richtig: In der Extern-Liste warten nie mehr als die eingestellte Anzahl Filme. Zu viele werden aus der Liste genommen (bleiben im Format-Scan) und kommen nach und nach wieder, sobald der Extern frei ist. Es werden auch nur so viele gestartet.
+
 **Neu in 2.17.12**
 - Extern-Fenster: Die Liste zeigt jetzt immer den echten Stand vom Extern („läuft 93 %“ statt „wartet“, oben „Gerade“ mit dem laufenden Film). Dadurch erkennt auch der Auto-Nachschub richtig, dass der Extern gerade arbeitet.
 

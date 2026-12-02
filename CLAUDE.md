@@ -125,3 +125,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.17.10: #mnMode 34 px hoch (padding 2, Knöpfe 28 px) wie die übrigen Kopfknöpfe.
 - 2.17.11 (Nutzerwunsch): fmtTodo ohne Markierung = erste fmtN() offene in FVIEW-Reihenfolge; .fmtrow nowrap + kurze Texte (#fmtScan „Scannen“, Optionen „Echo Show“/„Alle Geräte (H.264)“).
 - 2.17.12: ieBar (M2-Mini) gleicht Q (q.mini) über src-Pfad mit /api/jobs ab: q.jid, q.state (läuft->run …), q.prog, outPath/outSize; dann renderQ+mnDraw. Vorher blieb nach Neustart/Übergabe alles „wartet“ -> „Gerade läuft nichts“, extAutoTick hielt Extern für frei.
+- 2.17.13 (Nutzerwunsch): extAutoTick kürzt wartende q.mini auf bvc-extauton (Rest aus Q entfernt, extSave), startet nur diese per realStart({only:Set}).

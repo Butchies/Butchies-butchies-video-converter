@@ -2196,8 +2196,11 @@ function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(!isMini2()||M
   if(!mnUse()){if(st)st.textContent='⏸ wartet – Extern ist nicht verbunden.';return}
   if(!cpMode()){if(st)st.textContent='⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).';return}
   const mine=Q.filter(q=>q.mini),busy=mine.some(q=>['run','queued'].includes(q.state)),wait=mine.filter(q=>q.state==='wait'&&!(q.bad&&!q.force));
+  /* 2.17.13: Auto-Nachschub hält die Liste klein – nie mehr als N wartende, der Rest bleibt im Format-Scan und kommt später nach */
+  const kN=Math.max(1,+(KV.get('bvc-extauton')||5));
+  if(wait.length>kN){const drop=new Set(wait.slice(kN).map(q=>q.id));for(let i=Q.length-1;i>=0;i--)if(drop.has(Q[i].id))Q.splice(i,1);try{renderQ()}catch(e){}try{mnDraw()}catch(e){}try{extSave()}catch(e){}log('ai',`Auto-Nachschub: Liste auf ${kN} wartende Filme gekürzt – der Rest kommt nach und nach.`);wait.length=kN}
   if(busy){if(st)st.textContent=`▶ arbeitet · ${wait.length} warten noch`;return}
-  if(wait.length){if(st)st.textContent=`▶ starte ${wait.length} Film(e) …`;realStart({});return}
+  if(wait.length){if(st)st.textContent=`▶ starte ${wait.length} Film(e) …`;realStart({only:new Set(wait.map(q=>q.id))});return}
   let l=[];try{l=fmtTodo(fmtGroups(),[])}catch(e){}
   if(!l.length){if(st)st.textContent='✓ nichts mehr offen – Format-Scan (Ordner B) einmal laufen lassen, falls neue Filme dazukamen.';return}
   const k=Math.max(1,+(KV.get('bvc-extauton')||5));procEntries(l.slice(0,k),false,'mini');if(st)st.textContent=`➕ hole ${Math.min(k,l.length)} Film(e) aus dem Format-Scan …`;log('ai',`Auto-Nachschub Extern: ${Math.min(k,l.length)} Film(e) geholt.`)
