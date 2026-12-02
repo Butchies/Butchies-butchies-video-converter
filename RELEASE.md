@@ -1,3 +1,6 @@
+**Neu in 2.11.26**
+- **Eine Warteliste, ein Auftrag:** Beim Klick auf „Alle … umwandeln“ werden zuerst alle Filme eingelesen (geht jetzt in Sekunden, weil der Format-Scan schon alles kennt), dann startet EIN Auftrag für Haupt-PC und Mini-PC zusammen. Vorher startete nur der erste Schwung, und die übrigen warteten auf „die laufende Liste“.
+
 **Neu in 2.11.25**
 - **Fehler behoben: Mini-PC und Haupt-PC arbeiten jetzt wirklich gleichzeitig.** Bei der Format-Umwandlung waren die Filme für Mini-PC und Grafikkarte als „erst nach allen anderen“ markiert und warteten, bis der Haupt-PC mit allem fertig war. Jetzt starten alle Arbeiter sofort.
 

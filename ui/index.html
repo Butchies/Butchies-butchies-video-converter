@@ -2620,7 +2620,7 @@ function procEntries(list,autoGo){
       toast(`${l.length} Datei(en) an das Studio übergeben${autoGo?' – die Umwandlung startet dort':''}.`);renderCmp()}
     return}
   if(REAL){const l=list.filter(x=>x.full);l.forEach(x=>x.queued=true);
-    if(autoGo&&l.length>3){window.ADD_GO=()=>{const ids=new Set(Q.filter(q=>q.state==='wait'&&l.some(x=>x.full===q.path)).map(q=>q.id));if(ids.size){Q.forEach(q=>{if(ids.has(q.id))q.off=false});goConvert(ids.size,ids)}};toast(`Prüfe ${l.length} Filme – die Umwandlung startet, sobald der erste fertig geprüft ist.`)}
+    if(autoGo&&l.length>3)toast(`Lese ${l.length} Filme ein – danach startet EIN Auftrag für beide PCs.`);
     realAdd(l.map(x=>x.full)).then(fs=>{renderCmp();if(!fs||!fs.length)return;
       const ids=new Set(fs.map(e=>(Q.find(q=>q.fid===e.id)||{}).id).filter(Boolean));Q.forEach(q=>{if(ids.has(q.id))q.off=false});
       {const who=WHO_NOW;WHO_NOW=null;if(mnUse()&&who&&who!=='main'&&cpMode()){aiSplit(Q.filter(q=>ids.has(q.id)));renderQ();try{mnDraw()}catch(e){}}}
@@ -3110,7 +3110,7 @@ async function realAdd(paths,open){
       window.ADDING=true;const {task}=await api('/api/add',{paths,task:true}).catch(e=>{window.ADDING=false;throw e});let lt=0;
       const show=t=>{const p=t.pct||0,tx=`🔍 Prüfe Dateien für den Konverter · ${t.phase||''}`;if($('#v-cmp').classList.contains('on'))prog('cmpProg','cmpProgTxt','cmpProgPct',p,tx);
         bgSet('add',{txt:tx,pct:p,stop:task,show:()=>showTab('conv')});
-        if(t.result){take(t.result.files);const now=Date.now();if(now-lt>1500){lt=now;renderQ();update()}if(window.ADD_GO&&!RUN.on&&n>0){const g=window.ADD_GO;window.ADD_GO=null;g()}}};
+        if(t.result){take(t.result.files);const now=Date.now();if(now-lt>1500){lt=now;renderQ();update()}}};
       try{files=(await waitTask(task,show,true)).files}catch(e){if(!e.abort){window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);throw e}files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
       window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);
     }else files=(await api('/api/add',{paths})).files;
