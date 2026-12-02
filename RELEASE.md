@@ -1,3 +1,6 @@
+**Neu in 2.14.7**
+- NAS-Prüfung am Extern: weckt die feste Einbindung erst auf und prüft bis zu 3-mal – kein falsches „nicht eingebunden“ mehr direkt nach einem Neustart.
+
 **Neu in 2.14.6**
 - Extern-Grafik-Fehler („No VA display“): Anleitungsfenster mit allen Befehlen und Anmeldungen – öffnet sich von selbst und per Knopf direkt am Fehler.
 

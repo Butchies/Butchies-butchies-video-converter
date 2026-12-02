@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.14.6'
+VERSION = '2.14.7'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1412,8 +1412,16 @@ def mini_mounts_check():
     out = []
     for win, lin in mini_conf()['map']:
         lin = str(lin).rstrip('/') or '/'
-        rc, txt = mini_run('if mountpoint -q %s || [ -n "$(ls -A %s 2>/dev/null | head -1)" ]; then echo OK; else echo MISSING; fi' % (shlex_q(lin), shlex_q(lin)), 15)
-        ok = 'OK' in (txt or '')
+        q = shlex_q(lin)
+        # erst hineinschauen (weckt x-systemd.automount), bis zu 3x mit Pause
+        txt = ''
+        for _ in range(3):
+            rc, txt = mini_run('ls -A %s >/dev/null 2>&1; if [ -n "$(ls -A %s 2>/dev/null | head -1)" ]; then echo OK; else echo MISSING; fi' % (q, q), 25)
+            if 'OK' in (txt or ''):
+                break
+            time.sleep(3)
+        # Extern nicht erreichbar (z. B. Neustart) = kein Einhänge-Fehler
+        ok = 'MISSING' not in (txt or '')
         m = re.match(r'^\\\\([^\\]+)\\([^\\]+)', str(win).replace('/', '\\'))
         out.append({'win': win, 'lin': lin, 'ok': ok, 'server': m.group(1) if m else '', 'share': m.group(2) if m else '',
                     'ip': host_ip(m.group(1)) if m else ''})
