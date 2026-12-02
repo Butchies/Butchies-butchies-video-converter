@@ -1,3 +1,6 @@
+**Neu in 2.16.1**
+- Kopier-Bremse für den Extern (Holen und Zurückkopieren), Standard 100 Mbit/s – einstellbar im Kasten „Extern-Hardware“ (50 / 100 / 250 / 500 / ohne).
+
 **Neu in 2.16.0**
 - Kopfleiste in einer Zeile (Fenster-Knöpfe mit drin). Im Design-Fenster wählbar: A (Standard), B nur Symbole, C mit Menü, D mit Fortschrittsbalken, oder wie früher.
 - Fenster „Extern holt Filme auf seine SSD“ / „Extern kopiert fertige Filme aufs NAS“ mit Balken, GB und MB/s.

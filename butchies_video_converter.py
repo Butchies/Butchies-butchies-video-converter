@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.16.0'
+VERSION = '2.16.1'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1599,6 +1599,23 @@ def intern_hold():
                for x in list(JOBS.values()))
 
 
+def mini_bw():
+    """Kopier-Bremse fürs Holen/Zurückkopieren in Mbit/s (0 = ohne Bremse). Standard 100 (Nutzerwunsch)."""
+    try:
+        return max(0, int(load_config().get('mini_bw', 100)))
+    except (TypeError, ValueError):
+        return 100
+
+
+def mini_cp(src, dst):
+    """Shell-Befehl: kopieren mit Bremse (rsync --bwlimit in KB/s), ohne rsync normales cp."""
+    bw = mini_bw()
+    if not bw:
+        return 'cp %s %s' % (src, dst)
+    return ('if command -v rsync >/dev/null 2>&1; then rsync --inplace --bwlimit=%d %s %s; else cp %s %s; fi'
+            % (bw * 125, src, dst, src, dst))
+
+
 def mini_may_start(j):
     """Extern startet nur Filme, die schon auf seiner SSD liegen (oder nicht kopiert werden können),
     und nie während er gerade holt oder zurückkopiert."""
@@ -1618,7 +1635,7 @@ def mini_push(j):
         BATCH['total'] = int((t0 or '0').strip().splitlines()[-1])
     except ValueError:
         BATCH['total'] = 0
-    rc, txt = mini_copy_watch('cp %s %s && rm -f %s && echo PUSHOK' % (lo, shlex.quote(rtmp), lo), shlex.quote(rtmp), BATCH['total'])
+    rc, txt = mini_copy_watch('%s && rm -f %s && echo PUSHOK' % (mini_cp(lo, shlex.quote(rtmp)), lo), shlex.quote(rtmp), BATCH['total'])
     if 'PUSHOK' not in (txt or ''):
         j['pushfail'] = j.get('pushfail', 0) + 1
         if j['pushfail'] >= 3:
@@ -1690,8 +1707,8 @@ def mini_prefetch_loop():
                     need = int((j.get('ssize') or 0) / 1e9) * 2 + MINI_CACHE_FREE_GB
                     sh = ('mkdir -p "$HOME/bvc-cache"; f="%s"; [ -f "$f" ] && echo CACHED && exit 0; '
                           'free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9); [ "${free:-0}" -lt %d ] && echo NOSPACE && exit 0; '
-                          'cp %s "$f.part" && mv "$f.part" "$f" && echo CACHED || { rm -f "$f.part"; echo FAIL; }'
-                          % (cp, need, shlex.quote(rsrc)))
+                          '%s && mv "$f.part" "$f" && echo CACHED || { rm -f "$f.part"; echo FAIL; }'
+                          % (cp, need, mini_cp(shlex.quote(rsrc), '"$f.part"')))
                     j['phase'] = 'wird auf die Extern-SSD geholt …'
                     BATCH.update(i=waiting.index(j) + 1, n=len(waiting), name=j.get('name', ''), done=0, total=j.get('ssize') or 0, mbs=0)
                     rc, txt = mini_copy_watch(sh, '"%s.part"' % cp, j.get('ssize') or 0)
@@ -3167,7 +3184,7 @@ class Handler(BaseHTTPRequestHandler):
                 conf = load_config()
                 return self.send_json(200, {'version': VERSION, 'ffmpeg': bool(FFMPEG and FFPROBE), 'hw': HW, 'filters': FILTERS, 'gpus': GPU, 'workers': WORKERS, 'cores': os.cpu_count() or 4,
                                             'disks': disks(), 'outdir': outdir(), 'config': conf, 'native': NATIVE[0],
-                                            'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
+                                            'minibw': mini_bw(), 'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
             if path == '/api/stats':
                 return self.send_json(200, {'stats': stats_load(), 'bench': load_config().get('bench'), 'plan': plan_conf()})
             if path == '/api/jobs':
@@ -3248,6 +3265,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
                 if act == 'nas':
                     return self.send_json(200, nas_stats())
+                if act == 'bw':
+                    update_config(mini_bw=max(0, int(fnum(d.get('v'), 100))))
+                    return self.send_json(200, {'ok': True, 'bw': mini_bw()})
                 if act == 'autosetup':
                     return self.send_json(200, mini_autosetup(str(d.get('sudo') or ''), str(d.get('nasuser') or '').strip(), str(d.get('naspass') or ''), bool(d.get('va', True))))
                 if act == 'mounts':
