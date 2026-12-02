@@ -1094,7 +1094,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 
 <div class="card real-only" id="fmtCard" style="margin-top:14px">
   <h2>📺 Format-Scan: alt ⇄ neu <span class="sub" id="fmtInfo">Eigener Scan: Welche Filme müssen noch umgewandelt werden?</span></h2>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><select id="fmtMode" style="width:auto"><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC · MP4)</option></select><label class="chk" id="fmtWhoW" hidden title="Die KI verteilt die Filme so, dass beide PCs ungefähr gleichzeitig fertig werden"><input type="checkbox" id="fmtWho"> <span>🖧 Extern mitnutzen – KI verteilt</span></label><button type="button" class="btn pri" id="fmtScan">🔍 Format scannen (Ordner B)</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><select id="fmtMode" style="width:auto"><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC · MP4)</option></select><label class="chk" id="fmtWhoW" hidden title="Die KI verteilt die Filme so, dass beide PCs ungefähr gleichzeitig fertig werden"><input type="checkbox" id="fmtWho"> <span>🖧 Extern mitnutzen – KI verteilt</span></label><button type="button" class="btn pri" id="fmtScan">🔍 Format scannen (Ordner B)</button><span id="fmtMkN" class="btn sm" style="display:inline-flex;gap:5px;align-items:center" title="Markiert die nächsten freien Filme dieses Reiters (nicht schon eingereihte)">Nächste <input id="fmtMkNn" type="number" min="1" value="20" style="width:52px;padding:2px 4px;text-align:center"> markieren</span><button type="button" class="btn sm pri" id="fmtGo" disabled>markierte → Intern</button><button type="button" class="btn sm" id="fmtMini" disabled title="Diese Filme kommen in die Warteschlange der KI-Maschine (Extern) – startet nicht von selbst">markierte → Extern</button></div>
   <div id="fmtOut" hidden>
     <div class="res" id="fmtTabs" style="margin-top:12px"></div>
     <input type="search" id="fmtQ" placeholder="Film suchen …" style="width:100%;margin:10px 0">
@@ -1103,8 +1103,6 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <button type="button" class="btn sm" id="fmtNone">Markierung aufheben</button>
       <button type="button" class="btn sm" id="fmtOld" title="Markiert die alten Dateien, zu denen es schon eine neue Fassung mit gleicher Länge gibt (4K und HDR nie)">✨ Alte mit neuer Fassung markieren</button>
       <span style="flex:1"></span><span id="fmtMk" style="font-size:12px;color:var(--mut)"></span>
-      <button type="button" class="btn sm pri" id="fmtGo">➕ In Warteschlange</button>
-      <button type="button" class="btn sm" id="fmtMini" title="Diese Filme kommen in die Warteschlange der KI-Maschine (Extern) – startet nicht von selbst">🖧 In Extern-Warteschlange</button>
       <button type="button" class="btn sm" id="fmtDel">🗑 Markierte löschen</button>
     </div>
     <div class="tbl" id="fmtTbl"></div>
@@ -1138,7 +1136,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
     <button class="btn sm" id="bAuto" title="Merkt bei doppelten Filmen das große Original vor (Platz schaffen) – nicht, wenn die Kopie unter deiner Mindest-Qualität liegt oder eine andere Länge hat">✨ KI: Originale zum Löschen vormerken</button>
     <button class="btn sm" id="bMarkAll" title="Markiert alle Einträge im gewählten Reiter: Nur in A → Datei in A, Nur in B → Datei in B, doppelte Filme → das große Original">☑ Alle markieren</button>
     <button class="btn sm" id="bMarkNone">Markierung aufheben</button>
-    <span class="btn sm" id="bMkN" style="display:inline-flex;gap:5px;align-items:center" title="Markiert die nächsten freien Filme dieses Reiters (nicht schon eingereihte)">Nächste <input id="bMkNn" type="number" min="1" value="20" style="width:52px;padding:2px 4px;text-align:center"> für Extern markieren</span></div></details>
+    <span class="btn sm" id="bMkN" style="display:inline-flex;gap:5px;align-items:center" title="Markiert die nächsten freien Filme dieses Reiters (nicht schon eingereihte)">Nächste <input id="bMkNn" type="number" min="1" value="20" style="width:52px;padding:2px 4px;text-align:center"> markieren</span></div></details>
     <span style="flex:1"></span>
     <span id="mkInfo" style="font-size:12px;color:var(--mut)"></span>
     <button class="btn sm" id="bDelMk" disabled title="Markierte löschen">🗑</button>
@@ -2198,7 +2196,7 @@ setInterval(extAutoTick,30000);setTimeout(extAutoTick,4000);
 function guide212(){if(!REAL||KV.get('bvc-guide212')==='1'||M2)return;if(document.querySelector('.tour-card')||$('#modal').classList.contains('on')){setTimeout(guide212,3000);return}KV.set('bvc-guide212','1');
   ask('👋 Neu: Intern & Extern – kurze Anleitung',`<ol style="line-height:1.6;padding-left:18px;margin:0">
   <li><b>Intern</b> = dieser PC (Monitor 1, Studio). <b>Extern</b> = die KI-Maschine (Mini-PC). Beide haben <b>eigene Listen</b> und arbeiten <b>gleichzeitig</b>.</li>
-  <li><b>Filme verteilen:</b> Im Ordner-Abgleich oder Format-Scan markieren und auf <b>„🖥 → Intern“</b> oder <b>„🖧 → Extern“</b> drücken. Mit <b>„🖧 Nächste [20] für Extern markieren“</b> nimmst du eine feste Anzahl.</li>
+  <li><b>Filme verteilen:</b> Im Ordner-Abgleich oder Format-Scan markieren und auf <b>„🖥 → Intern“</b> oder <b>„🖧 → Extern“</b> drücken. Mit <b>„Nächste [20] markieren“</b> nimmst du eine feste Anzahl.</li>
   <li>Filme, die schon in einer Liste stehen, sind <b>gesperrt</b> (Schild „schon in …“) – „Alle markieren“ überspringt sie. Nichts landet doppelt.</li>
   <li><b>Nichts startet von selbst:</b> Intern startest du im Studio mit „Umwandlung starten“.</li>
   <li><b>Extern auf Monitor 2</b> hat oben zwei Seiten: <b>✋ Manuell</b> = dein Studio für Extern (hineinziehen, starten, stoppen). <b>🤖 Auto</b> = Übersicht; dort kannst du den <b>Auto-Nachschub</b> anhaken – dann holt sich Extern selbst die offenen Filme aus dem Format-Scan (Ordner B).</li>
@@ -2790,7 +2788,7 @@ $('#bMarkAll').onclick=()=>{if(!CMP)return;const rows=cTab==='all'?(CMP._all||[]
   toast(all?`Markierung von ${l.length} Datei(en) aufgehoben.`:`${l.length} Datei(en) markiert – jetzt „⚙ Markierte verarbeiten“ oder „🗑 Markierte löschen“.`)};
 $('#bDelMk').onclick=()=>askDelete([...MK]);
 $('#bProcMk').onclick=()=>{procEntries([...MK],false,'main');MK.clear();renderCmp()};
-$('#bMkN').onclick=e=>{if(e.target.id==='bMkNn')return;if(!CMP)return;const k=Math.max(1,+$('#bMkNn').value||20),rows=cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(x=>x&&!x.queued&&!MK.has(x)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>MK.add(x));renderCmp();toast(`${l.length} Filme markiert – jetzt „🖧 markierte → Extern“.`)};
+$('#bMkN').onclick=e=>{if(e.target.id==='bMkNn')return;if(!CMP)return;const k=Math.max(1,+$('#bMkNn').value||20),rows=cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(x=>x&&!x.queued&&!MK.has(x)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>MK.add(x));renderCmp();toast(`${l.length} Filme markiert.`)};
 $('#bProcMini').onclick=()=>{procEntries([...MK],false,'mini');MK.clear();renderCmp()};
 $('#bAuto').onclick=()=>{
   /* Ziel: Platz schaffen -> das große Original (bei gleicher Größe das in A) vormerken, die umgewandelte Kopie bleibt.
@@ -2960,6 +2958,7 @@ $('#fmtMode').onchange=()=>{FSEL.clear();FLIM=200;fmtRender()};
 $('#fmtQ').oninput=()=>{FLIM=200;fmtRender()};
 $('#fmtTabs').onclick=e=>{const p=e.target.closest('[data-ft]');if(p){FTAB=p.dataset.ft;FLIM=200;$('#fmtTbl').scrollTop=0;fmtRender()}};
 /* Alle markieren: je Zeile die alte Datei, bei „Nur neues Format“ die neue; nochmal klicken = wieder weg */
+$('#fmtMkN').onclick=e=>{if(e.target.id==='fmtMkNn')return;const k=Math.max(1,+$('#fmtMkNn').value||20),l=FVIEW.map(r=>(r.a||r.b).x).filter(x=>x&&!x.queued&&!FSEL.has(x.full)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>FSEL.add(x.full));fmtRender();toast(l.length+' Filme markiert.')};
 $('#fmtAll').onclick=()=>{const l=FVIEW.map(r=>(r.a||r.b).x.full);if(!l.length)return;const all=l.every(u=>FSEL.has(u));l.forEach(u=>all?FSEL.delete(u):FSEL.add(u));fmtRender()};
 $('#fmtNone').onclick=()=>{FSEL.clear();fmtRender()};
 $('#fmtOld').onclick=()=>{const p=fmtGroups().old.filter(r=>r.have),l=p.filter(r=>!r.q.hdr&&!cpBig(r.q));FSEL.clear();l.forEach(r=>FSEL.add(r.x.full));FTAB='pair';fmtRender();

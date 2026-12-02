@@ -1,3 +1,7 @@
+**Neu in 2.16.7**
+- Format-Scan: „Nächste [20] markieren“, „markierte → Intern“ und „markierte → Extern“ stehen jetzt oben neben „Format scannen“.
+- Text „Nächste [20] für Extern markieren“ heißt jetzt nur noch „Nächste [20] markieren“.
+
 **Neu in 2.16.6**
 - Experimentelle Erweiterung: Häkchen stehen wieder sauber neben ihrem Text.
 
