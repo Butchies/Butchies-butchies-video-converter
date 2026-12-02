@@ -714,7 +714,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
   <button type="button" class="btn ghost" id="statBtn" title="Spar-Statistik, Hardware-Test und was die KI gelernt hat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Statistik</span></button>
   <button type="button" class="btn ghost" id="swapBtn" hidden title="Monitore tauschen: Studio und Ordner-Abgleich wechseln den Bildschirm">⇄<span class="lbl">Monitore tauschen</span></button>
   <button type="button" class="btn ghost" id="bgBtn" hidden title="Programm als lebendiges Hintergrundbild hinter die Desktop-Symbole legen – alles läuft weiter. Zurück: Klick in der Taskleiste oder Strg+Alt+B">🖼<span class="lbl">Hintergrund</span></button>
-  <button type="button" class="btn ghost" id="dualBtn" hidden title="Zwei-Monitor-Ansicht: Ordner-Abgleich + Player auf dem anderen Bildschirm">🖥🖥<span class="lbl" id="dualLbl">2 Monitore</span></button>
+  <button type="button" class="btn ghost" id="dualBtn" hidden title="Zwei-Monitor-Ansicht: Ordner-Abgleich + Player auf dem anderen Bildschirm"><span id="dualIco">🖥🖥</span><span class="lbl" id="dualLbl">2 Monitore</span></button>
   <span id="mnMode" class="seg" style="gap:4px"><button type="button" class="btn sm" data-mm="auto">Auto</button><button type="button" class="btn sm" data-mm="man">Manuell</button></span><button type="button" class="btn ghost" id="cmpBtn" title="Zeigt hier den Ordner-Abgleich">⚖️<span class="lbl">Ordner-Abgleich</span></button>
   <button type="button" class="btn ghost" id="miniBtn" title="Extern: Filme auf dem Linux-Rechner im Netzwerk umwandeln">🖧<span class="lbl">Extern</span><i class="dot" id="mnDot"></i></button>
   <button type="button" class="btn ghost" id="helpBtn" title="Kurzanleitung">❔</button>
@@ -2094,7 +2094,7 @@ setTimeout(()=>{uiSize(KV.get('bvc-uisize')||1);const e=$('#uiSize');if(e)e.onch
 var VBASE=VBASE||'';function verMode(){const b=document.body.classList,v=$('#verBadge');if(!v||!VBASE)return;
   const m=b.contains('span')?'🖥🖥 1 Fenster über 2 Monitore':(b.contains('dual')||b.contains('m2'))?'🖥🖥 2 Fenster':'🖥 1 Monitor';
   let base=VBASE;if(isMini2()){const i=MN.info||{};base=VBASE.split(' · ')[0]+' · Extern: '+(i.name||'nicht verbunden')+(i.gpu?' · '+i.gpu:'')+(i.cores?' · '+i.cores+' Kerne':'')}
-  const t=base+' · '+m;if(v.textContent!==t)v.textContent=t}
+  const t=base+' · '+m;if(v.dataset.v!==t){v.dataset.v=t;v.textContent=t}}
 setInterval(verMode,1000);
 /* ---------- Extern (Linux-Rechner im LAN, Arbeit per SSH) ---------- */
 const MN={ok:false,conf:{},info:{},err:'',st:{},done:[]};
@@ -4285,7 +4285,7 @@ async function animPrev(bye){const id=++APV,d=dDir(),k=AK();const box=$('#anPrev
 $('#anPlay').onclick=()=>animPrev(false);$('#anPlayB').onclick=()=>animPrev(true);
 animUi();
 function dualUi(){if(!M2)return dualUi2();const on=document.body.classList.contains('dual')||M2;
-  $('#dualBtn').hidden=!(M2||DINFO.n>1);$('#dualLbl').textContent=on?'1 Monitor':'2 Monitore';$('#dualBtn').firstChild.textContent=on?'🖥':'🖥🖥';
+  $('#dualBtn').hidden=!(M2||DINFO.n>1);$('#dualLbl').textContent=on?'1 Monitor':'2 Monitore';{const di=$('#dualIco'),t=on?'🖥':'🖥🖥';if(di.dataset.v!==t){di.dataset.v=t;di.textContent=t}};
   $('#swapBtn').hidden=true;if($('#dualDir')&&DINFO.dir)$('#dualDir').value=DINFO.dir}
 function dualMain(on){document.body.classList.toggle('dual',on);
   if(on){if($('#v-cmp').classList.contains('on'))_showTab('conv');_setMode('ab')}else{_setMode(KV.get('bvc-pmode')==='ab'?'ab':'play')}dualUi()}
@@ -4493,7 +4493,7 @@ setInterval(()=>{const c=$('#abCard');if(!c||c.classList.contains('mini'))return
 document.addEventListener('pointermove',e=>{const c=$('#abCard');if(c&&c.contains(e.target))ABLAST=Date.now()},{passive:true});
 function spanNodes(on){const c=$('#v-cmp');if(on){_showTab('conv');$('#p2body').appendChild(c);abSplit(true);stagePlace('p2');try{_setMode('play');$('#mAb').hidden=false;playerMini(true)}catch(e){}}
   else{HOME_CMP.p.insertBefore(c,HOME_CMP.n);c.classList.remove('on');stagePlace('main');abSplit(false)}dualUi2()}
-function dualUi2(){const on=isSpan();$('#dualBtn').hidden=!(DINFO.n>1||on);$('#dualLbl').textContent=on?'1 Monitor':'2 Monitore';$('#dualBtn').firstChild.textContent=on?'🖥':'🖥🖥'}
+function dualUi2(){const on=isSpan();$('#dualBtn').hidden=!(DINFO.n>1||on);$('#dualLbl').textContent=on?'1 Monitor':'2 Monitore';{const di=$('#dualIco'),t=on?'🖥':'🖥🖥';if(di.dataset.v!==t){di.dataset.v=t;di.textContent=t}}}
 async function spanGo(){const w=wapi();document.documentElement.classList.add('spanpre');const sp=$('#splash');if(sp){sp.style.width=innerWidth/ZF()+'px';sp.style.height=innerHeight/ZF()+'px';sp.style.inset='0 auto auto 0'}
   const g=await w.span_set(true).catch(()=>null);if(!g){document.documentElement.classList.remove('spanpre');if(sp){sp.style.width=sp.style.height=sp.style.inset=''}return false}
   SPAN=g;$('#p2cover').classList.remove('off');document.body.classList.add('span');spanVars();spanNodes(true);if(sp){sp.style.width=sp.style.height=sp.style.inset=''}

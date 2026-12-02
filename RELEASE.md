@@ -1,3 +1,6 @@
+**Neu in 2.13.5**
+- Fehler behoben: Beim Knopf „2 Monitore“ wurden immer mehr Bildschirm-Symbole angezeigt. Jetzt steht dort fest ein Symbol.
+
 **Neu in 2.13.4**
 - Versions-Leiste oben wird nicht mehr abgeschnitten; im Extern-Fenster zeigt sie die Extern-Hardware statt der von Intern.
 - **Extern nutzt seine eigene Hardware:** In „Extern · Manuell“ sind die Hardware-Zeilen von Intern (Prozessor & Grafikkarten, Codec & Encoder, Auslastung) ausgeblendet. Stattdessen steht oben der Kasten „Extern-Hardware“ mit den Rechnern des Extern (Prozessor, Vega-Grafik/VAAPI) und dem Knopf „Hardware testen“, der den Extern neu prüft.
