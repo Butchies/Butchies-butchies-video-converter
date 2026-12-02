@@ -1335,6 +1335,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const VID=/\.(mp4|m4v|mkv|mov|avi|ts|m2ts|mts|wmv|webm|flv|mpg|mpeg|vob|3gp|divx|ogv)$/i;
 const fmtMB=mb=>mb>=1024?(mb/1024).toFixed(2).replace('.',',')+' GB':Math.round(mb).toLocaleString('de-DE')+' MB';
 const fmtT=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0')};
+const setT=(e,t)=>{if(e&&e.dataset.v!==t){e.dataset.v=t;e.textContent=t}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
@@ -2194,9 +2195,9 @@ const MINIST=()=>isMini2()&&document.body.classList.contains('ministudio');
 /* Auto-Nachschub für Extern (läuft im Fenster auf Monitor 2) */
 function extAutoUi(){const c=$('#extAuto'),n=$('#extAutoN');if(!c||c.dataset.init)return;c.dataset.init=1;c.checked=KV.get('bvc-extauto')==='1';n.value=KV.get('bvc-extauton')||'5';
   c.onchange=()=>{KV.set('bvc-extauto',c.checked?'1':'0');extAutoTick()};n.onchange=()=>KV.set('bvc-extauton',String(Math.max(1,+n.value||5)))}
-function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(window.EXT_HOLD){if(st)st.textContent='⏸ gestoppt – startet erst wieder, wenn du auf Start drückst';return}if(!isMini2()||MINIST()){if(st&&MINIST())st.textContent='⏸ aus im Manuell-Modus';return}if(KV.get('bvc-extauto')!=='1'){if(st)st.textContent='';return}
-  if(!mnUse()){if(st)st.textContent='⏸ wartet – Extern ist nicht verbunden.';return}
-  if(!cpMode()){if(st)st.textContent='⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).';return}
+function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(window.EXT_HOLD){if(st)setT(st,'⏸ gestoppt – startet erst wieder, wenn du auf Start drückst');return}if(!isMini2()||MINIST()){if(st&&MINIST())setT(st,'⏸ aus im Manuell-Modus');return}if(KV.get('bvc-extauto')!=='1'){if(st)setT(st,'');return}
+  if(!mnUse()){if(st)setT(st,'⏸ wartet – Extern ist nicht verbunden.');return}
+  if(!cpMode()){if(st)setT(st,'⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).');return}
   const mine=Q.filter(q=>q.mini),busy=mine.some(q=>['run','queued'].includes(q.state)),wait=mine.filter(q=>q.state==='wait'&&!(q.bad&&!q.force));
   /* 2.17.13: Auto-Nachschub hält die Liste klein – nie mehr als N wartende, der Rest bleibt im Format-Scan und kommt später nach */
   /* 2.17.14: im Auto-Modus Übersprungene (schon da) und Fertige von selbst aus der Liste nehmen – und merken, damit sie nicht wiederkommen */
@@ -2207,11 +2208,11 @@ function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(window.EXT_HO
   const mine2=Q.filter(q=>q.mini);wait.length=0;mine2.filter(q=>q.state==='wait'&&!(q.bad&&!q.force)).forEach(q=>wait.push(q));
   const kN=Math.max(1,+(KV.get('bvc-extauton')||5));
   if(wait.length>kN){const drop=new Set(wait.slice(kN).map(q=>q.id));for(let i=Q.length-1;i>=0;i--)if(drop.has(Q[i].id))Q.splice(i,1);try{renderQ()}catch(e){}try{mnDraw()}catch(e){}try{extSave()}catch(e){}log('ai',`Auto-Nachschub: Liste auf ${kN} wartende Filme gekürzt – der Rest kommt nach und nach.`);wait.length=kN}
-  if(busy){if(st)st.textContent=`▶ arbeitet · ${wait.length} warten noch`;return}
-  if(wait.length){if(st)st.textContent=`▶ starte ${wait.length} Film(e) …`;realStart({only:new Set(wait.map(q=>q.id))});return}
+  if(busy){if(st)setT(st,`▶ arbeitet · ${wait.length} warten noch`);return}
+  if(wait.length){if(st)setT(st,`▶ starte ${wait.length} Film(e) …`);realStart({only:new Set(wait.map(q=>q.id))});return}
   let l=[];try{l=fmtTodo(fmtGroups(),[])}catch(e){}
-  if(!l.length){if(st)st.textContent='✓ nichts mehr offen – Format-Scan (Ordner B) einmal laufen lassen, falls neue Filme dazukamen.';return}
-  const k=Math.max(1,+(KV.get('bvc-extauton')||5));procEntries(l.slice(0,k),false,'mini');if(st)st.textContent=`➕ hole ${Math.min(k,l.length)} Film(e) aus dem Format-Scan …`;log('ai',`Auto-Nachschub Extern: ${Math.min(k,l.length)} Film(e) geholt.`)
+  if(!l.length){if(st)setT(st,'✓ nichts mehr offen – Format-Scan (Ordner B) einmal laufen lassen, falls neue Filme dazukamen.');return}
+  const k=Math.max(1,+(KV.get('bvc-extauton')||5));procEntries(l.slice(0,k),false,'mini');if(st)setT(st,`➕ hole ${Math.min(k,l.length)} Film(e) aus dem Format-Scan …`);log('ai',`Auto-Nachschub Extern: ${Math.min(k,l.length)} Film(e) geholt.`)
 }catch(e){console.error(e)}}
 setInterval(extAutoTick,30000);setTimeout(extAutoTick,4000);
 /* Einmalige Anleitung nach Installation / Update auf 2.12 */
@@ -2581,13 +2582,13 @@ function pgSync(){if(!$('#progDlg').open)return;
   $('#pgPct').textContent=Math.floor(pct)+' %';pgSeg(pct);
   $('#pgFile').textContent=q?(q.path||q.name):($('#monFile').textContent||'');
   const pass=j&&j.pass&&q.a&&q.a.job&&q.a.job.passes.length>1?`Durchgang ${j.pass}/2 · `:'';
-  $('#pgPhase').textContent=RUN.pause?'⏸ Pausiert':q?pass+(q.slot&&REAL?`${wIcon(q.slot)} ${wName(q.slot)}${doing(q)}`:'Video wird umgewandelt …'):'Wartet …';
+  setT($('#pgPhase'),RUN.pause?'⏸ Pausiert':q?pass+(q.slot&&REAL?`${wIcon(q.slot)} ${wName(q.slot)}${doing(q)}`:'Video wird umgewandelt …'):'Wartet …');
   $('#pgQt').textContent=`Warteschlange: ${Math.min(doneN+1,Math.max(tot,1))} von ${Math.max(tot,1)}`;$('#pgQb').style.width=allP+'%';$('#pgQp').textContent=Math.floor(allP)+' %';
   const a=q&&q.a;$('#pgFmt').textContent=a?`${a.outW}×${a.outH} · ${q.fps?Math.round(q.fps*100)/100+' fps':''} · ${S.fam==='h264'?'H.264':'H.265'}`:'–';
   $('#pgTime').textContent=j&&q.dur?`${fmtT(j.t||0)} / ${fmtT(q.dur)}`:q&&q.dur?`${fmtT(q.dur*pct/100)} / ${fmtT(q.dur)}`:'–';
   $('#pgSpeed').textContent=$('#mSpd').textContent;$('#pgEta').textContent=$('#mEta').textContent;
   const runs=PGX&&PGX.runs||[];$('#pgPar').innerHTML=runs.length>1?runs.map(({q,j})=>`<div>${wIcon(q.slot)} <b>${esc(wName(q.slot))}</b>${doing(q)} · ${esc(q.name)} · ${Math.floor(j.pct)} %</div>`).join(''):'';
-  $('#pgPause').textContent=RUN.pause?'▶ Weiter':'⏸ Pause'}
+  setT($('#pgPause'),RUN.pause?'▶ Weiter':'⏸ Pause')}
 /* nach dem Umwandeln (fertig/Stopp): KI-Analyse wieder aufklappen */
 function pgEnd(...x){const r=pgEnd_(...x);setTimeout(()=>{if(!RUN.on)anaFold(false)},300);return r}
 function pgEnd_(kind){clearInterval(PGT);PGX=null;$('#pgOpen').hidden=true;const d=$('#progDlg');if(!d.open)return;
@@ -3253,7 +3254,7 @@ function pStep(d){pPause();pSeek(pCur()+d/P.fps)}
 (function loop(now){
   if(P.mode==='demo'&&P.play){P.t+=(now-P.last)/1000*(+$('#pRate').value);P.last=now;if(P.t>=P.dur){P.t=P.dur;P.play=false}drawScene(dcx,1280,720,P.t,P.item&&P.item.name)}
   const d=pDur();if(!P.seeking)$('#seek').value=d?pCur()/d*1000:0;
-  $('#pTime').textContent=`${fmtT(pCur())} / ${fmtT(d)}`;$('#pPlay').textContent=pIsPlay()?'⏸':'▶';
+  $('#pTime').textContent=`${fmtT(pCur())} / ${fmtT(d)}`;{const pb=$('#pPlay'),ps=pIsPlay()?'⏸':'▶';if(pb.dataset.v!==ps){pb.dataset.v=ps;pb.textContent=ps}}
   requestAnimationFrame(loop);
 })(performance.now());
 $('#seek').oninput=e=>{P.seeking=true;if(P.mode==='stream'){$('#pTime').textContent=`${fmtT(e.target.value/1000*pDur())} / ${fmtT(pDur())}`;return}pSeek(e.target.value/1000*pDur())};$('#seek').onchange=e=>{if(P.mode==='stream')pSeek(e.target.value/1000*pDur());P.seeking=false};

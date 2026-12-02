@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Player: Der Abspiel-Knopf springt nicht mehr hin und her (auch Pause-Knopf und Statuszeile im Fortschrittsfenster).
 - Stopp (Studio, Warteschlange, Extern): 1 Klick = der laufende Film wird noch fertig, danach startet nichts mehr · Doppelklick = sofort stoppen.
 - Extern (Monitor 2): Name und Verbindung stehen jetzt oben in der Kopfleiste neben der Version – mehr Platz darunter.
 - Die Version heißt jetzt 1.0 – auch alle späteren Updates heißen 1.0.
