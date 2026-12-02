@@ -1,3 +1,12 @@
+**Neu in 2.12.0**
+- **Mini-PC heißt jetzt „Extern“, Monitor 1 heißt „Intern“.**
+- **Extern hat zwei Unterseiten:** „✋ Manuell“ ist eine Kopie des Studios (Autopilot, Dateien & Ordner, eigene Liste, KI-Analyse, KI-Monitor, Netzwerk) nur für den externen Rechner. „🤖 Auto“ ist die bisherige Übersicht.
+- **Ordner-Abgleich und Format-Scan:** Knöpfe „🖥 → Intern“ und „🖧 → Extern“. Neu: „🖧 Nächste [Zahl] für Extern markieren“. Filme, die schon in einer Liste stehen, sind gesperrt und zeigen ein Schild (schon in Intern-/Extern-Liste); „Alle markieren“ überspringt sie, nichts landet doppelt.
+
+- **Zwei getrennte Warteschlangen:** Das Studio (Monitor 1) zeigt nur noch die Filme für den Haupt-PC, die Mini-PC-Seite nur die Filme für die KI-Maschine.
+- **Beide laufen unabhängig:** Du kannst im Studio starten, während der Mini-PC arbeitet, und umgekehrt – keiner wartet auf den anderen. Stopp und Pause im Studio betreffen nur den Haupt-PC, auf der Mini-PC-Seite nur den Mini-PC.
+- Es wird nichts mehr automatisch umverteilt: Wo du einen Film hineinlegst, da bleibt er.
+
 **Neu in 2.11.29**
 - Format-Scan sucht nur noch in **Ordner B** (vorher A + B).
 

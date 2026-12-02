@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.11.29'
+VERSION = '2.12.0'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -2967,6 +2967,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/pause':
                 for j in JOBS.values():
                     if d.get('slot') and j.get('slot') != d.get('slot'):
+                        continue
+                    if d.get('notslot') and j.get('slot') == d.get('notslot'):
                         continue
                     if j['state'] in ('läuft',) and j.get('proc'):
                         if j.get('slot') == 'mini':
