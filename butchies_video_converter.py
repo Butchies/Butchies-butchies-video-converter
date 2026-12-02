@@ -4873,6 +4873,108 @@ def selftest():
     return ok
 
 
+def phone_hardware_snapshot():
+    """Return hardware details without exposing local filesystem paths."""
+    memory = None
+    if os.name == 'nt':
+        import ctypes
+        from ctypes import wintypes
+
+        class MemoryStatus(ctypes.Structure):
+            _fields_ = [
+                ('length', wintypes.DWORD), ('load', wintypes.DWORD),
+                ('total', ctypes.c_ulonglong), ('available', ctypes.c_ulonglong),
+                ('page_total', ctypes.c_ulonglong), ('page_available', ctypes.c_ulonglong),
+                ('virtual_total', ctypes.c_ulonglong), ('virtual_available', ctypes.c_ulonglong),
+                ('extended_available', ctypes.c_ulonglong),
+            ]
+
+        status = MemoryStatus()
+        status.length = ctypes.sizeof(status)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            memory = {'total_bytes': status.total, 'available_bytes': status.available}
+
+    storage = None
+    try:
+        target = Path(outdir())
+        while not target.exists() and target.parent != target:
+            target = target.parent
+        usage = shutil.disk_usage(target)
+        storage = {'total_bytes': usage.total, 'free_bytes': usage.free}
+    except OSError:
+        pass
+
+    return {
+        'memory': memory,
+        'output_storage': storage,
+        'graphics': [
+            {key: card.get(key) for key in ('name', 'vendor', 'vram')}
+            for card in GPU
+        ],
+    }
+
+
+def start_phone_status():
+    """Optional read-only API on the machine's private VPN address."""
+    address = os.environ.get('BUTCHIES_PHONE_VPN_IP', '').strip()
+    if not address:
+        return
+    import ipaddress
+    import hmac
+
+    token = os.environ.get('BUTCHIES_CONVERTER_PHONE_TOKEN', '')
+    if not re.fullmatch(r'[a-fA-F0-9]{64}', token):
+        raise ValueError('BUTCHIES_CONVERTER_PHONE_TOKEN muss aus 64 Hex-Zeichen bestehen.')
+    vpn_range = ipaddress.ip_network('100.64.0.0/10')
+    if ipaddress.ip_address(address) not in vpn_range:
+        raise ValueError('BUTCHIES_PHONE_VPN_IP muss die private VPN-IP (100.64.0.0/10) sein.')
+    expected = ('Bearer ' + token).encode('ascii')
+
+    class PhoneStatusHandler(BaseHTTPRequestHandler):
+        def setup(self):
+            self.request.settimeout(5)
+            super().setup()
+
+        def do_GET(self):
+            authorization = self.headers.get('Authorization', '').encode('latin-1')
+            if not hmac.compare_digest(authorization, expected):
+                self.send_error(401)
+                return
+            if self.path != '/api/v1/status':
+                self.send_error(404)
+                return
+            with QLOCK:
+                jobs = [
+                    {
+                        'id': job['id'], 'state': job['state'], 'percent': job.get('pct'),
+                        'eta': job.get('eta'), 'slot': job.get('slot'),
+                    }
+                    for job in (JOBS[job_id] for job_id in QUEUE if job_id in JOBS)
+                ]
+            with STATS_LOCK:
+                records = [row for row in stats_load() if isinstance(row, dict)]
+            totals = {'count': len(records), 'source_bytes': 0, 'output_bytes': 0}
+            for record in records:
+                for field, key in (('src', 'source_bytes'), ('out', 'output_bytes')):
+                    value = record.get(field)
+                    if isinstance(value, int) and value >= 0:
+                        totals[key] += value
+            data = json.dumps({
+                'version': VERSION, 'jobs': jobs, 'hardware': phone_hardware_snapshot(),
+                'conversion_totals': totals,
+            }).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    phone_server = ThreadingHTTPServer((address, 8765), PhoneStatusHandler)
+    threading.Thread(target=phone_server.serve_forever, daemon=True).start()
+    return phone_server
+
+
 def main():
     if '--selftest' in sys.argv:
         ok = selftest()
@@ -4905,6 +5007,11 @@ def main():
         from webview.dom import DOMEventHandler  # noqa: F401
         print('native ok', flush=True)
         return
+    phone_status = None
+    try:
+        phone_status = start_phone_status()
+    except (OSError, ValueError) as exc:
+        print('Handyzugriff konnte nicht starten: %s' % exc, file=sys.stderr, flush=True)
     try:
         if '--no-window' not in sys.argv:
             if native_window(url):
@@ -4919,6 +5026,9 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        if phone_status is not None:
+            phone_status.shutdown()
+            phone_status.server_close()
         stop_all()
         time.sleep(0.3)
         shutil.rmtree(STAGE, ignore_errors=True)
