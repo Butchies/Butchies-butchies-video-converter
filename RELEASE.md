@@ -1,3 +1,6 @@
+**Neu in 2.17.12**
+- Extern-Fenster: Die Liste zeigt jetzt immer den echten Stand vom Extern („läuft 93 %“ statt „wartet“, oben „Gerade“ mit dem laufenden Film). Dadurch erkennt auch der Auto-Nachschub richtig, dass der Extern gerade arbeitet.
+
 **Neu in 2.17.11**
 - Format-Scan: „N → Intern/Extern“ nimmt ohne Markierung genau die ersten N offenen Filme in der Reihenfolge der Liste – nie mehr alle.
 - Format-Scan-Leiste kompakt in einer Zeile (kürzere Texte: „Scannen“, „Echo Show“, „20 → Intern“).
