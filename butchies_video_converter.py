@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '2.16.2'
+VERSION = '2.16.3'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 UI = BASE / 'ui'
@@ -1601,7 +1601,7 @@ def intern_hold():
 
 def mini_opt(k):
     """Schalter zum Ausprobieren (Standard an): mini_batch = Stapel über die SSD, mini_hold = Intern wartet beim 1. Stapel."""
-    return bool(load_config().get(k, True))
+    return bool(load_config().get(k, False))   # 2.16.3: Experimentell – Standard AUS
 
 
 def mini_bw():

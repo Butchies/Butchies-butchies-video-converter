@@ -1,3 +1,6 @@
+**Neu in 2.16.3**
+- Stapel über die SSD, „Intern wartet“ und Kopier-Bremse stecken jetzt unter „Experimentelle Erweiterung“ (Kasten Extern-Hardware) und sind standardmäßig AUS – der Extern arbeitet normal direkt mit dem NAS.
+
 **Neu in 2.16.2**
 - Zum Ausprobieren im Kasten „Extern-Hardware“: Stapel über die SSD an/aus, Intern wartet beim ersten Stapel an/aus, Kopier-Bremse 50/100/250/500/ohne.
 
