@@ -92,3 +92,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.13.4: Manuell-Studio für Extern blendet par/codec/load-Zeilen aus; `extHwUi` verschiebt `#mnWho2`-Block in `#extHw` (Knopf `#extHwT` -> `mnProbe` + stats, Infozeile `extHwInfo` aus `MN.info`).
 - 2.13.5: Knopf-Symbol in eigenem `#dualIco` (dataset.v), verMode vergleicht `dataset.v` – nie `firstChild.textContent` auf Text mit Emojis setzen (Symbol-Umwandler vermehrt sonst).
 - 2.13.6: renderQ zeigt bei `a.score < #sMinQ` (nicht im Format-Modus) „wird übersprungen“ + Knopf `[data-fq]` -> `q.forceQ`; realStart0-Mindestqualitäts-Filter überspringt `forceQ`.
+- 2.14.0: `settingsFor('mini')` = x265/x264 sw, preset medium, 1-Pass. `realStart0`: Mini-Filme im Normalmodus -> eigener Plan (slot 'mini', analyze mit settingsFor('mini'), Mindest-Qualität) -> `realRun`; danach Rest normal.

@@ -3213,7 +3213,7 @@ function parSlots(){
   return sel.length?sel:['cpu'];
 }
 function settingsFor(slot){
-  const s=settings();s.slot=slot;if(slot==='cpu'){if(s.kind!=='sw'){s.enc=s.fam==='h264'?'libx264':'libx265';s.kind='sw';s.pre='slow'}return s}
+  const s=settings();s.slot=slot;if(slot==='mini'){s.enc=s.fam==='h264'?'libx264':'libx265';s.kind='sw';s.pre='medium';s.twoPass=false;s.tune='–';return s}if(slot==='cpu'){if(s.kind!=='sw'){s.enc=s.fam==='h264'?'libx264':'libx265';s.kind='sw';s.pre='slow'}return s}
   const w=INFO.workers.find(x=>x.slot===slot);let fam=s.fam;if(fam==='h265'&&!w.hevc)fam='h264';
   const enc=w.enc[fam],k=encKind(enc);
   Object.assign(s,{fam,enc,kind:k,pre:k==='sw'?'veryfast':{amf:'quality',nvenc:'p6',qsv:'slow'}[k],twoPass:false,tune:'–'});
@@ -3455,7 +3455,15 @@ async function realStart0(opts){
     const sl=sndSlot(parSlots()),plan=todo.map(q=>({q,slot:sl,a:sndJob(q,c)}));
     return realRun({plan,slots:[sl],single:0,par:0},s,`🎙️ Nur Ton überarbeiten (${sndTxt(c)}) · ${todo.length} Datei(en)`);
   }
-  if(todo.some(q=>q.mini)){toast('Der Extern arbeitet nur mit einem Format (Echo Show / Alle Geräte) – bitte oben im Autopilot „Format“ wählen.');todo=todo.filter(q=>!q.mini);if(!todo.length)return}
+  {const mt=todo.filter(q=>q.mini);if(mt.length){todo=todo.filter(q=>!q.mini);
+    if(!mnUse()){toast(`${mt.length} Film(e) für Extern warten – Extern ist nicht verbunden.`)}
+    else{const sm=settingsFor('mini'),mp=mt.map(q=>{q.state='wait';return {q,slot:'mini',a:analyze(q,sm)}});
+      const low=s.minQ?mp.filter(p=>(p.a.score||0)<s.minQ&&!p.q.forceQ):[];low.forEach(p=>{p.q.state='skip';p.q.skipped=true;p.q.run=p.a;p.q.lowQ=Math.round(p.a.score||0)});
+      const go=mp.filter(p=>!low.includes(p));
+      if(go.length){RUN.on=true;RUN.pause=false;$('#bPause').disabled=false;$('#bStop').disabled=false;
+        await realRun({plan:go,slots:['mini'],single:0,par:0},s,`Extern: ${go.length} Film(e) mit ${sm.enc} (eigene Hardware des Extern)`)}
+      else renderQ()}
+    if(!todo.length)return}}
   await askSwap(todo);
   todo.forEach(q=>{q.sndOnly=false;q.skipped=false;if(q.state==='skip'&&q.lowQ!=null){q.lowQ=null;q.run=null;q.state='wait'}});
   todo=await askSame(todo,s);if(!todo.length){log('ok','Nichts zu tun – alle Dateien übersprungen.');return}

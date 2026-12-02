@@ -1,3 +1,6 @@
+**Neu in 2.14.0**
+- **Extern wandelt jetzt auch bei Format „wie gewohnt“ um** (vorher nur mit Echo Show / Alle Geräte). Dabei nutzt Extern seine eigene Hardware: x265 auf dem Prozessor des Extern, Zielgröße/Qualität wie im Autopilot eingestellt, Mindest-Qualität wird beachtet. Die Meldung „Der Extern arbeitet nur mit einem Format“ gibt es nicht mehr.
+
 **Neu in 2.13.7**
 - Versions-Leiste im Extern-Fenster kurz: nur noch z. B. „Extern: butchies-ki · Radeon Vega · 16 Kerne“ statt des langen Gerätenamens.
 
