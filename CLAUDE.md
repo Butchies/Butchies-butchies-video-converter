@@ -114,3 +114,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 2.16.7 (Nutzerwunsch): #fmtGo/#fmtMini + neu #fmtMkN/#fmtMkNn (nächste N freie in FVIEW -> FSEL) in die obere Zeile der #fmtCard neben #fmtScan; #bMkN-Text nur „markieren“.
 - 2.17.0 (Nutzerwunsch): Designs: CSS `:is([data-theme^=light])` für alle hellen, neu `lightsunset`/`lightgreen`/`lightgold`/`lightgray` (Var-Blöcke vor [data-skin=club]). THEMES: lightblue „Hell Blau · Das Original“ (Standard bvc-theme), light = „Hell Lila“, Neon „Leuchtend“. openThemes: Reihen `.thh` Dunkel/Hell, `.themes` 6 Spalten (≤900 px 3). Helle Design-IDs MÜSSEN mit 'light' beginnen.
 - 2.17.1: Hell-Reihe in gleicher Reihenfolge wie Dunkel (light, lightblue, lightsunset, lightgreen, lightgold, lightgray).
+- 2.17.2 (Nutzerwunsch): Blau jeweils an Stelle 1 (ocean, lightblue), dann gleiche Reihenfolge; applyTheme-Rückfall = lightblue.

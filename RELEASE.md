@@ -1,3 +1,6 @@
+**Neu in 2.17.2**
+- Blau steht in beiden Reihen vorne: Ozean bei den dunklen, Hell Blau (Original) bei den hellen.
+
 **Neu in 2.17.1**
 - Helle Designs stehen wieder in derselben Reihenfolge wie die dunklen (Hell Lila unter Neon Lila, Hell Blau unter Ozean …).
 
