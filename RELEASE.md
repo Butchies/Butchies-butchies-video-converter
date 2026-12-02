@@ -1,3 +1,6 @@
+**Neu in 2.13.3**
+- Fehler behoben: Extern-Filme lagen teils noch im Hauptfenster und tauchten deshalb nur in „Auto“ auf, nicht in „Manuell“. Jetzt gibt das Hauptfenster alle wartenden Extern-Filme automatisch an das Extern-Fenster ab – sie stehen dann in beiden Ansichten (Auto und Manuell) in derselben Liste.
+
 **Neu in 2.13.2**
 - **Professionelle Symbole:** Alle bunten Emoji-Symbole im Programm sind durch schlichte, einfarbige Linien-Symbole ersetzt (Ordner, Papierkorb, Einstellungen, Monitor, Film, Suche …). Sie nehmen die Schriftfarbe des Designs an.
 

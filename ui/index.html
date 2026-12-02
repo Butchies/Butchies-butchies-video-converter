@@ -2241,6 +2241,11 @@ const ICOBS=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterD
 const go=()=>{if(KV.get('bvc-icons')==='color')return;document.body.classList.add('proic');walk(document.body);ICOBS.observe(document.body,{childList:true,subtree:true,characterData:true})};
 setTimeout(go,0);}
 
+/* Extern-Filme gehören ins Extern-Fenster: Hauptfenster gibt wartende Extern-Filme dorthin ab */
+function miniHandover(){if(M2)return;const L=Q.filter(q=>q.mini&&['wait','stop','err','skip'].includes(q.state));if(!L.length)return;const w=wapi();if(!w||!w.send)return;
+  const l=L.map(q=>({full:q.path,name:q.name,size:q.size}));w.send('m2',`procEntries(${JSON.stringify(l)},false,'mini')`);
+  const ids=new Set(L.map(q=>q.id));for(let i=Q.length-1;i>=0;i--)if(ids.has(Q[i].id))Q.splice(i,1);renderQ();update();try{mnPush()}catch(e){}log('ai',`${L.length} Extern-Film(e) an das Extern-Fenster übergeben.`)}
+setInterval(()=>{if(M2&&isMini2()){const w=wapi();if(w&&w.send)w.send('main','miniHandover()')}},4000);
 function m2MiniSwitch(want){if(!M2||MINI2){return}const b=document.body,has=b.classList.contains('mini2'),on=want===undefined?!has:!!want;if(on===has)return;b.classList.toggle('mini2',on);
   if(on){window.dropZone='conv';_showTab('mini');mnOpenNow();try{dFlash()}catch(e){}setTimeout(()=>miniStudio(KV.get('bvc-ministudio')==='1'),50);setTimeout(extResume,3000)}else{document.body.classList.remove('ministudio');_showTab('cmp');clearTimeout(MNT)}
   $('.brand b').innerHTML=on?'Extern <span class="ai-mark">· Monitor 2</span>':'Ordner-Abgleich <span class="ai-mark">· Monitor 2</span>';$('#mnClose').hidden=true}
@@ -4589,7 +4594,7 @@ $('#dualGpu').onchange=async e=>{const w=wapi();if(!w||!w.gpu_mode)return;await 
   if(isSpan())ask('Neu starten?','<p>Der neue Zeichen-Modus wirkt nach einem Neustart des Programms.</p>',[{t:'Später'},{t:'🔄 Jetzt neu starten',cls:'pri',fn:()=>w.restart()}]);else toast('Wird beim nächsten Einschalten von „2 Monitore“ benutzt.')};
 window.monSpanTest=g=>{SPAN=g;document.body.classList.add('span');spanVars();spanNodes(true);$('#p2cover').classList.add('off')};
 window.monSet=a=>{MONS=a};window.popGone=popGone;window.popReady=popReady;window.popAct=popAct;
-window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.miniStudio=miniStudio;window.realScan=realScan;window.bvcQ=()=>Q;window.showTab=showTab;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
+window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.miniHandover=miniHandover;window.miniStudio=miniStudio;window.realScan=realScan;window.bvcQ=()=>Q;window.showTab=showTab;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
 bindRows();renderPresets();applyAuto();applyCmpAuto();renderBil();
 if(REAL&&!POP)realInit();
 update();
