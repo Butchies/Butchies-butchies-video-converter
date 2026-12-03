@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Extern: Fortschrittsfenster zeigt jetzt das Kabel-Netz (LAN) des Extern-PCs statt WLAN; Knopf zum Wieder-Öffnen im KI-Monitor von Extern.
 - Doppelt-/Fehler-/Unsicher-Fenster sind jetzt groß und mit der Ecke unten rechts selbst größer/kleiner ziehbar (Größe wird gemerkt).
 - Design: Auswahl-Punkte in der Design-Farbe.
 - Doppelte bereinigen: Im Fenster „Doppelt vorhanden“ ist je Film schon die größte Datei zum Behalten gewählt, alle anderen Kopien sind markiert. Ein Klick auf „Bereinigen“ + Bestätigen löscht sie (im geschützten Ordner landen sie im „_Papierkorb“, mit Rückgängig).

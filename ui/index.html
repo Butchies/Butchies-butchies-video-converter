@@ -1053,7 +1053,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
         <svg id="mnGraph" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
         <div class="hint" style="margin:6px 0 0"><span id="mnHw"></span> · Linie pink = Grafik, blau = Prozessor</div>
       </div>
-      <div class="card" id="mnMonCard"><h2>👁️ KI-Monitor <span class="sub fname" id="mnMonFile">bereit</span></h2>
+      <div class="card" id="mnMonCard"><h2>👁️ KI-Monitor <span class="sub fname" id="mnMonFile">bereit</span><button class="btn sm" id="pgOpen2" hidden title="Fortschritt groß anzeigen">⤢</button></h2>
         <div class="mon"><div class="kv" style="display:contents"><div><small>Fortschritt Datei</small><b id="mnMP">–</b></div><div><small>Geschwindigkeit</small><b id="mnMS">–</b></div><div><small>Bitrate aktuell</small><b id="mnMB">–</b></div><div><small>Restzeit (echt)</small><b id="mnME">–</b></div></div></div>
         <div class="hint" id="mnMRun" style="margin:8px 0 0"></div>
       </div>
@@ -2252,7 +2252,7 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
       else{const p=Math.floor(j.pct||0),sp=+j.speed||0,rest=j.dur&&sp?Math.max(0,j.dur*(1-(j.pct||0)/100)/sp):0;
         f('mnMonFile',j.name||'');f('mnMP',p+' %');f('mnMS',(j.fps?Math.round(j.fps)+' fps · ':'')+(sp?sp.toFixed(2).replace('.',',')+'×':'–'));f('mnMB',j.kbps?Math.round(j.kbps).toLocaleString('de-DE')+' kbit/s':'–');f('mnME',rest?fmtT(rest):'–');
         f('mnMRun',(j.phase?j.phase:'Extern · wandelt um')+' · '+(j.name||'')+' · '+p+' %'+(j.fps?' · '+Math.round(j.fps)+' fps':''))}}}catch(e){}
-    try{const mi=typeof isMini2==='function'&&isMini2()&&document.body.classList.contains('ministudio'),on=r.jobs.some(j=>j.state==='läuft'&&(mi?j.slot==='mini':j.slot!=='mini')),po=$('#pgOpen');if(po&&!$('#progDlg').open)po.hidden=!(on||RUN.on)}catch(e){}
+    try{const mi=typeof isMini2==='function'&&isMini2()&&document.body.classList.contains('ministudio'),on=r.jobs.some(j=>j.state==='läuft'&&(mi?j.slot==='mini':j.slot!=='mini')),po=$('#pgOpen');if(po&&!$('#progDlg').open)po.hidden=!(on||RUN.on);const p2=$('#pgOpen2');if(p2){const o2=r.jobs.some(j=>j.state==='läuft'&&j.slot==='mini');p2.hidden=!(o2&&!$('#progDlg').open)}}catch(e){}
     /* 7: getrennte Fertig-Meldungen */
     ['i','e'].forEach(k=>{const L=r.jobs.filter(j=>k==='e'?j.slot==='mini':j.slot!=='mini'),act=L.some(j=>['läuft','wartet'].includes(j.state));IEW[k]=IEW[k]||{};
       if(IEW[k].act&&!act&&!M2){const d=L.filter(j=>j.state==='fertig').length,n=k==='e'?'Extern':'Intern';toast(`${n} fertig · ${d} Film(e)`);log('ok',`${n} fertig: ${d} Film(e).`);
@@ -2274,7 +2274,7 @@ function batchWin(b){let w=$('#batchWin');
 
 /* 2.16.0 Extern-Fenster: Netzwerk-Karte = Kabel (LAN) + Auslastung vom Extern statt WLAN dieses PCs */
 function extNetCard(){try{const on=document.body.classList.contains('ministudio');
-  $$('.netp:not(.extnet)').forEach(p=>{if(p.closest('#progDlg'))return;let c=p.parentNode.querySelector('.extnet');
+  $$('.netp:not(.extnet)').forEach(p=>{let c=p.parentNode.querySelector('.extnet');
     if(!on){p.hidden=false;if(c)c.remove();return}
     p.hidden=true;if(!c){c=document.createElement('div');c.className='netp extnet';p.parentNode.insertBefore(c,p.nextSibling)}
     const st=(typeof MN!=='undefined'&&MN.st)||{},f=v=>v==null||v===''?'–':String(Math.round(v*10)/10).replace('.',','),ns=(st.nas||[])[0]||{};
@@ -2603,7 +2603,7 @@ function pgEnd_(kind){clearInterval(PGT);PGX=null;$('#pgOpen').hidden=true;const
   $('#pgTitle').textContent=done?(n===1?'Fertig! Dein Video ist bereit':`Fertig! ${n} Videos sind bereit`):'Abgebrochen';
   if(done){$('#pgPct').textContent='100 %';pgSeg(100);$('#pgBar').classList.add('done');$('#pgQb').style.width='100%';$('#pgQp').textContent='100 %';$('#pgPhase').textContent='Alles umgewandelt'}else $('#pgPhase').textContent='Umwandlung gestoppt';
   ['pgPause','pgHide','pgCancel'].forEach(i=>$('#'+i).hidden=true);$('#pgDone').hidden=false;$('#pgShow').hidden=!(REAL&&done&&Q.some(q=>q.out))}
-$('#pgHide').onclick=pgHide;$('#pgOpen').onclick=pgShow;$('#pgDone').onclick=()=>$('#progDlg').close();
+$('#pgHide').onclick=pgHide;$('#pgOpen').onclick=pgShow;$('#pgOpen2').onclick=pgShow;$('#pgDone').onclick=()=>$('#progDlg').close();
 $('#pgPause').onclick=()=>{$('#bPause').click();pgSync()};
 let PGC=null;$('#pgCancel').onclick=()=>{const b=$('#pgCancel');if(!PGC){b.textContent='Wirklich abbrechen?';b.title='Halb fertige Dateien werden gelöscht, die Originale bleiben.';PGC=setTimeout(()=>{PGC=null;b.textContent='Abbrechen'},4000);return}clearTimeout(PGC);PGC=null;b.textContent='Abbrechen';$('#bStop').click()};
 $('#pgShow').onclick=()=>{const q=[...Q].reverse().find(q=>q.out);if(q)api('/api/show',{path:q.out}).catch(()=>{})};

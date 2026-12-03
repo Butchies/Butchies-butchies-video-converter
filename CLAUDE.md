@@ -143,3 +143,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.10 (Nutzerwunsch Bereinigung): dupScan zeigt je Gruppe Radio-Knöpfe (name dupk<gi>), vorgewählt = größte Datei; Knopf „🗑 Bereinigen“ -> askDelete(alle nicht gewählten, side 'B') -> realDelete (Schutz -> _Papierkorb + Rückgängig).
 - 3.0.11: input[type=radio]{accent-color:var(--a)} (Doppelt-Fenster passend zum Design).
 - 3.0.12 (Nutzerwunsch): `mdBig()` nach ask() -> `#modal .box.big` (resize:both, Größe KV `bvc-mdbig` per ResizeObserver), Listen `.bigl` füllen die Höhe; ask() setzt .big zurück. Genutzt in dupScan/askUnsure/errOpen.
+- 3.0.13: extNetCard gilt auch im #progDlg (Extern = LAN-Werte vom Mini statt WLAN/NAS-Warnung). Knopf `#pgOpen2` in #mnMonCard (sichtbar bei laufendem Mini-Job, ieBar) -> pgShow.
