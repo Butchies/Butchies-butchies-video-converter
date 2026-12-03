@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Design: Auswahl-Punkte in der Design-Farbe.
 - Doppelte bereinigen: Im Fenster „Doppelt vorhanden“ ist je Film schon die größte Datei zum Behalten gewählt, alle anderen Kopien sind markiert. Ein Klick auf „Bereinigen“ + Bestätigen löscht sie (im geschützten Ordner landen sie im „_Papierkorb“, mit Rückgängig).
 - Design: neue Knöpfe und Fenster (Doppelte, Fehler-Liste, Rückfrage) nutzen nur noch die Linien-Symbole des Programms.
 - Format-Scan: Knopf „🔍 Doppelte“ prüft auch fertige Filme und zeigt, welche mehrfach vorhanden sind (mit 📂 zum Ordner, nichts wird gelöscht).
