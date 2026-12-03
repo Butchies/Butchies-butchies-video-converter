@@ -4078,10 +4078,12 @@ function dupGroups(){const g=fmtGroups();
   return groups}
 window.bvcDup=()=>dupGroups().map(gr=>gr.map(r=>r.x.name));
 function dupScan(){let groups;try{groups=dupGroups()}catch(e){return toast('Erst den Format-Scan laufen lassen.')}
-  const html=groups.length?groups.map(gr=>`<div style="border-top:1px solid var(--line);padding:6px 0">${gr.map(r=>`<div class="row" style="gap:8px;flex-wrap:nowrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.x.full)}">${esc(r.x.name)}</span><span class="muted">${fmtMB(r.x.size/1048576)}</span><button class="btn sm" data-dupshow="${esc(r.x.full)}">📂</button></div>`).join('')}</div>`).join(''):'<p>✓ Keine doppelten fertigen Filme gefunden.</p>';
-  const txt=groups.map(gr=>gr.map(r=>r.x.full).join('\n')).join('\n\n');
-  ask(`⚠️ Doppelt vorhanden: ${groups.length}`,`<p class="muted">Diese Filme liegen mehrfach fertig umgewandelt vor (gleicher Titel, gleiche Länge). Nichts wird gelöscht – mit 📂 siehst du die Datei im Ordner.</p><div style="max-height:360px;overflow:auto;margin-top:8px">${html}</div>`,
-    [...(groups.length?[{t:'📋 Liste kopieren',fn:()=>{try{navigator.clipboard.writeText(txt);toast('Liste kopiert.')}catch(e){}}}]:[]),{t:'Schließen',cls:'pri'}]);
+  /* Bereinigung: je Gruppe bleibt genau EINE Datei – vorgewählt die größte (beste Qualität), änderbar */
+  groups.forEach(gr=>gr.sort((a,b)=>(b.x.size||0)-(a.x.size||0)));
+  const html=groups.length?groups.map((gr,gi)=>`<div style="border-top:1px solid var(--line);padding:6px 0">${gr.map((r,ri)=>`<label class="row" style="gap:8px;flex-wrap:nowrap;cursor:pointer"><input type="radio" name="dupk${gi}" data-dg="${gi}" data-dr="${ri}" ${ri?'':'checked'}><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.x.full)}">${esc(r.x.name)}</span><span class="muted">${fmtMB(r.x.size/1048576)}</span><button type="button" class="btn sm" data-dupshow="${esc(r.x.full)}">📂</button></label>`).join('')}</div>`).join(''):'<p>✓ Keine doppelten fertigen Filme gefunden.</p>';
+  const pick=()=>{const del=[];groups.forEach((gr,gi)=>{const k=document.querySelector(`input[name="dupk${gi}"]:checked`);const ki=k?+k.dataset.dr:0;gr.forEach((r,ri)=>{if(ri!==ki)del.push(r.x)})});return del};
+  ask(`⚠️ Doppelt vorhanden: ${groups.length}`,`<p class="muted">Diese Filme liegen mehrfach fertig umgewandelt vor (gleicher Name, gleiche Länge). Pro Film bleibt <b style="color:var(--text)">genau eine Datei</b> – vorgewählt ist die größte. Mit dem Punkt wählst du, welche bleibt.</p><div style="max-height:360px;overflow:auto;margin-top:8px">${html}</div>`,
+    [{t:'Schließen'},...(groups.length?[{t:'🗑 Bereinigen',cls:'pri',fn:()=>{const del=pick();if(!del.length)return;del.forEach(x=>{if(!x.side)x.side='B'});setTimeout(()=>askDelete(del),60)}}]:[])]);
   log(groups.length?'warn':'ok',`Doppelt-Scan: ${groups.length} Film(e) mehrfach vorhanden.`)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dupshow]');if(!b)return;e.preventDefault();e.stopPropagation();api('/api/show',{path:b.dataset.dupshow}).catch(x=>toast(x.message))},true);
 stopBtn('#bStop',()=>MINIST());stopBtn('#mnStop',true);
