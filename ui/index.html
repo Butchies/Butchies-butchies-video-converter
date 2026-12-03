@@ -687,7 +687,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .netg small{display:block;font-size:11px;color:var(--muted)}.netg b{font:800 15px var(--fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .netsvg{width:100%;height:70px;margin-top:8px;border-radius:10px;background:var(--inset);display:block}
 .netwarn{margin-top:8px;padding:9px 11px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-size:13px}
-body.mini2 #hdrExt{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}#hdrExt{display:none}.qerr{cursor:pointer;text-decoration:underline dotted;pointer-events:auto}#hdrExt .mn-state{font-size:11.5px;font-weight:500}body.mini2.hdrext #mnTitle,body.mini2.hdrext #mnState{display:none}
+body.mini2 #hdrExt{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}#hdrExt{display:none}.errbadge{color:var(--bad)!important}.errbadge b{margin-left:3px}.qerr{cursor:pointer;text-decoration:underline dotted;pointer-events:auto}#hdrExt .mn-state{font-size:11.5px;font-weight:500}body.mini2.hdrext #mnTitle,body.mini2.hdrext #mnState{display:none}
 #v-mini .mn-big{padding:6px 2px}.mn-graph{width:100%;height:84px;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 20px,var(--line) 20px 21px),var(--panel2);display:block}.drv .mn-graph{width:100%;height:110px;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 26px,var(--line) 26px 27px),var(--panel2)}.drv .mn-graph polyline{fill:none;stroke-width:2.2;vector-effect:non-scaling-stroke}.mn-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.mn-head h2{margin:0}.mn-now{font-size:20px;font-weight:800;margin:6px 0}.mn-now .big{font-size:44px;font-weight:900;display:block}.mn-now .pr{height:10px;border-radius:8px;background:var(--panel2);overflow:hidden;margin:8px 0}.mn-now .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-graph{display:block;width:100%;height:80px;margin-top:10px;background:var(--panel);border-radius:10px}.mn-graph polyline{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.mn-list{max-height:30vh}.mn-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:4px 2px}.mn-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mn-state{margin-left:10px;font-weight:700;font-size:13px}.mn-state.ok{color:var(--ok)}.mn-state.bad{color:var(--bad)}
 .mn-who{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mn-who button{border-radius:999px}.mn-who button.on{background:linear-gradient(135deg,var(--a),var(--b));color:var(--on,#fff);border-color:transparent}.mn-who button:disabled{opacity:.45}
@@ -1030,7 +1030,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
         </div>
         <div class="hint" style="margin:10px 0 0">Das Format stellst du für den Extern hier eigenständig ein – unabhängig von Monitor 1.</div>
       </div>
-      <div class="card"><h2>📅 Zähler <span class="sub"><button type="button" class="btn sm" id="mnTReset" title="Filme, Gespart und Laufzeit auf 0 setzen">Zurücksetzen</button></span></h2>
+      <div class="card"><h2>📅 Zähler <span class="sub"><button type="button" class="btn sm errbadge" hidden title="Filme mit Fehler ansehen">✕ Fehler <b>0</b></button> <button type="button" class="btn sm" id="mnTReset" title="Filme, Gespart und Laufzeit auf 0 setzen">Zurücksetzen</button></span></h2>
         <div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Laufzeit</small><b id="mnTT">–</b></div></div>
         <div id="mnStudio" style="margin-top:8px;font-size:13px"></div>
         <div style="margin-top:10px"><b style="font-size:13px">✅ Zuletzt erledigt</b></div><div id="mnDone" class="mn-list" style="margin-top:6px"></div>
@@ -1164,7 +1164,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
   <div class="dlg-head"><h2 id="qdTitle">📋 Warteschlange</h2><button type="button" class="x" id="qdClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="qdsum" id="qdSum"></div>
   <div class="qdlist" id="qdList"></div>
-  <div class="qdact"><div class="row" style="gap:8px"><button class="btn sm" id="qdSort" title="Wartende Filme nach Ersparnis sortieren – die größten Platzgewinne zuerst">⇅ Größte Ersparnis zuerst</button><button class="btn sm" id="qdAdd">➕ Dateien hinzufügen</button></div>
+  <div class="qdact"><div class="row" style="gap:8px"><button type="button" class="btn sm errbadge" hidden title="Filme mit Fehler ansehen">✕ Fehler <b>0</b></button> <button class="btn sm" id="qdSort" title="Wartende Filme nach Ersparnis sortieren – die größten Platzgewinne zuerst">⇅ Größte Ersparnis zuerst</button><button class="btn sm" id="qdAdd">➕ Dateien hinzufügen</button></div>
    <div class="row" style="gap:8px"><button class="btn sm" id="qdClear">Liste leeren</button><button class="btn sm" id="qdPause">⏸ Pause</button><button class="btn sm" id="qdStop">⏹ Stopp</button><button class="btn sm pri" id="qdStart">▶ Umwandlung starten</button></div></div>
 </div></dialog>
 
@@ -2203,7 +2203,8 @@ function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(window.EXT_HO
   /* 2.17.14: im Auto-Modus Übersprungene (schon da) und Fertige von selbst aus der Liste nehmen – und merken, damit sie nicht wiederkommen */
   {let S;try{S=new Set(JSON.parse(KV.get('bvc-extskip')||'[]'))}catch(e){S=new Set()}let C;try{C=JSON.parse(KV.get('bvc-extcnt')||'{}')}catch(e){C={}}const ck=new Set(C.k||[]);let n=0;
    for(let i=Q.length-1;i>=0;i--){const q=Q[i];if(!q.mini)continue;const k=String(q.path||q.name);
-     if(q.state==='skip'||q.cpSkip||(q.state==='done'&&ck.has(k))){S.add(k.toLowerCase());Q.splice(i,1);n++}}
+     if(q.state==='skip'||q.cpSkip||(q.state==='done'&&ck.has(k))){S.add(k.toLowerCase());Q.splice(i,1);n++}
+     else if(q.state==='err'){errPark(q);S.add(k.toLowerCase());Q.splice(i,1);n++}}
    if(n){KV.set('bvc-extskip',JSON.stringify([...S].slice(-5000)));try{renderQ()}catch(e){}try{mnDraw()}catch(e){}try{extSave()}catch(e){}}}
   const mine2=Q.filter(q=>q.mini);wait.length=0;mine2.filter(q=>q.state==='wait'&&!(q.bad&&!q.force)).forEach(q=>wait.push(q));
   const kN=Math.max(1,+(KV.get('bvc-extauton')||5));
@@ -2950,7 +2951,7 @@ const fmtBase=n=>n.replace(/\.[^.]+$/,'').replace(CPSUF,'').replace(/-butchies-g
 /* Titel bis zum Jahr bzw. bis zur Folge (S01E02) */
 const fmtTitle=n=>{const m=n.match(/^(.*?[\s._\-(\[])(s\d\d?e\d\d?|(?:19|20)\d\d(?!.*[\s._\-(\[](?:(?:19|20)\d\d|s\d\d?e\d)))(?=$|[\s._\-)\]])/i);return m?(m[1]+m[2]).toLowerCase().replace(/[^a-z0-9äöüß]+/g,''):''};
 let OWN={src:new Set(),names:new Set(),t:0};
-async function ownLoad(){try{const r=await api('/api/own');OWN={src:new Set(r.src||[]),names:new Set(r.names||[]),t:Date.now()}}catch(e){}}
+async function ownLoad(){try{const r=await api('/api/own',{});OWN={src:new Set(r.src||[]),names:new Set(r.names||[]),t:Date.now()}}catch(e){}}
 const fkl=f=>String(f||'').toLowerCase().replace(/\//g,'\\');
 const isOwnOut=x=>/-butchies-groove\.[a-z0-9]+$/i.test(x.name)||OWN.names.has(String(x.name).toLowerCase());
 function fmtGroups(){
@@ -4009,7 +4010,25 @@ function stopBtn(id,mini){const b=$(id);if(!b||b.dataset.st)return;const hard=b.
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qerr]');if(!t)return;e.stopPropagation();e.preventDefault();
   const q=(typeof Q!=='undefined'?Q:[]).find(x=>String(x.id)===t.dataset.qerr);const m=(q&&q.err)||t.title||'Kein Grund gemeldet.';
   ask('✕ Fehler beim Umwandeln',`<p><b style="color:var(--text)">${esc(q?q.name:'')}</b></p><pre style="white-space:pre-wrap;margin-top:8px;font-size:12px;max-height:260px;overflow:auto">${esc(m)}</pre><p class="muted" style="margin-top:8px">Mit „Nochmal versuchen“ kommt der Film wieder auf „wartet“.</p>`,
-    [{t:'Schließen'},{t:'Nochmal versuchen',cls:'pri',fn:()=>{if(q){q.ignJ=q.jid||q.ignJ;q.jid=null;q.state='wait';q.err='';try{renderQ()}catch(_){}try{mnDraw()}catch(_){}}}}])},true);
+    [{t:'📄 Protokoll',fn:()=>api('/api/errlog',{show:1}).catch(e=>toast(e.message))},{t:'✕ Aus Liste nehmen',fn:()=>{if(q){q.ignJ=q.jid||q.ignJ;errPark(q);const i=Q.indexOf(q);if(i>=0)Q.splice(i,1);try{renderQ()}catch(_){}try{mnDraw()}catch(_){}try{extSave()}catch(_){}toast('Aus der Liste genommen – steht in der Fehler-Liste.')}}},{t:'Schließen'},{t:'Nochmal versuchen',cls:'pri',fn:()=>{if(q){q.ignJ=q.jid||q.ignJ;q.jid=null;q.state='wait';q.err='';try{renderQ()}catch(_){}try{mnDraw()}catch(_){}}}}])},true);
+
+/* Fehler-Liste: fehlerhafte Filme rausnehmen, merken (zählen nicht mehr beim Auto-Nachschub), später nochmal versuchen */
+function errList(){try{return JSON.parse(KV.get('bvc-exterr')||'[]')}catch(e){return []}}
+function errPark(q){const L=errList().filter(e=>e.p!==String(q.path||q.name));L.push({p:String(q.path||q.name),n:q.name,e:String(q.err||'').slice(0,600),t:Date.now(),m:q.mini?1:0});KV.set('bvc-exterr',JSON.stringify(L.slice(-500)));try{errBadge()}catch(e){}}
+function errUnpark(path){KV.set('bvc-exterr',JSON.stringify(errList().filter(e=>e.p!==path)));let S;try{S=new Set(JSON.parse(KV.get('bvc-extskip')||'[]'))}catch(e){S=new Set()}S.delete(String(path).toLowerCase());KV.set('bvc-extskip',JSON.stringify([...S]));try{errBadge()}catch(e){}}
+function errBadge(){const n=errList().length;document.querySelectorAll('.errbadge').forEach(b=>{b.hidden=!n;setT(b.querySelector('b')||b,String(n))})}
+function errOpen(){const L=errList();
+  const rows=L.length?L.slice().reverse().map((e,i)=>`<div class="errrow" style="border-top:1px solid var(--line);padding:6px 0"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)" title="${esc(e.p)}">${esc(e.n)}</b>
+    <button class="btn sm" data-erre="${esc(e.p)}" data-m="${e.m}">↻ Nochmal</button><button class="btn sm" data-errx="${esc(e.p)}">✕ Entfernen</button></div>
+    <div class="muted" style="font-size:11.5px;margin-top:2px">${new Date(e.t).toLocaleString('de-DE')} · ${esc(e.e||'Kein Grund gemeldet')}</div></div>`).join(''):'<p class="muted">Keine Filme mit Fehler. 👍</p>';
+  ask('✕ Filme mit Fehler',`<p class="muted">Diese Filme hat das Programm aus der Liste genommen. Sie zählen beim Auto-Nachschub nicht mit und werden nicht wieder geholt. Alles steht auch im Fehler-Protokoll.</p><div style="max-height:360px;overflow:auto;margin-top:8px">${rows}</div>`,
+    [{t:'📄 Protokoll öffnen',fn:()=>api('/api/errlog',{show:1}).catch(e=>toast(e.message))},...(L.length?[{t:'Alle entfernen',fn:()=>{KV.set('bvc-exterr','[]');errBadge();toast('Fehler-Liste geleert – die Filme bleiben ausgelassen.')}}]:[]),{t:'Schließen',cls:'pri'}])}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-erre],[data-errx],.errbadge');if(!a)return;e.preventDefault();e.stopPropagation();
+  if(a.classList.contains('errbadge'))return errOpen();
+  if(a.dataset.errx){KV.set('bvc-exterr',JSON.stringify(errList().filter(x=>x.p!==a.dataset.errx)));errBadge();a.closest('.errrow')?.remove();toast('Entfernt – der Film wird weiter ausgelassen.');return}
+  const p=a.dataset.erre;errUnpark(p);a.closest('.errrow')?.remove();
+  try{procEntries([{full:p,name:p.split(/[\\/]/).pop()}],false,a.dataset.m==='1'?'mini':'main')}catch(_){}toast('Kommt wieder in die Liste.')},true);
+setTimeout(errBadge,1500);
 stopBtn('#bStop',()=>MINIST());stopBtn('#mnStop',true);
 $('#qdStop').onclick=()=>{$('#bStop').click();QDSIG='';qdRender()};
 $('#qdClear').onclick=()=>{$('#bClear').click();QDSIG='';qdRender()};

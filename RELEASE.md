@@ -1,4 +1,6 @@
 **Neu in 1.0 – Final**
+- Fehler-Protokoll: jeder Fehler wird automatisch in „Fehler-Protokoll.txt“ geschrieben (Knopf „📄 Protokoll“).
+- Filme mit Fehler kann man aus der Liste nehmen; bei Extern-Auto passiert das von selbst. Sie zählen beim Auto-Nachschub nicht mit und werden nicht wieder geholt. Knopf „✕ Fehler N“ (Zähler-Karte + Warteschlange) zeigt sie mit „Nochmal“/„Entfernen“.
 - Fehler in der Liste kann man anklicken: zeigt den Grund + „Nochmal versuchen“.
 - Format-Scan erkennt schon umgewandelte Filme sicherer: eigene Ergebnisse (…-Butchies-Groove) werden nie erneut umgewandelt, das Programm merkt sich zu jedem Ergebnis die Quelle, Längen-Toleranz größer.
 - Player: Der Abspiel-Knopf springt nicht mehr hin und her (auch Pause-Knopf und Statuszeile im Fortschrittsfenster).

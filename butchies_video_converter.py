@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.5'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.6'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1122,6 +1122,8 @@ def worker(slot='cpu'):
         except Exception as e:  # noqa: BLE001
             j['state'], j['error'] = 'fehler', str(e)
         j['proc'] = None
+        if j.get('state') == 'fehler' and not j.get('cancel'):
+            err_log(j)
         if j.get('rpid'):
             mini_run('rm -f %s' % j['rpid'], 10)
             j['rpid'] = ''
@@ -1135,6 +1137,25 @@ def worker(slot='cpu'):
                     jj.update(state='wartet', error='', pct=0, phase='')
                     QEVENT.set()
             threading.Timer(60, again).start()
+
+
+ERR_LOG = HOME / 'protokolle' / 'Fehler-Protokoll.txt'
+
+
+def err_log(j):
+    """Jeder Umwandlungs-Fehler kommt automatisch ins Protokoll (Datum · Arbeiter · Datei · Grund)."""
+    try:
+        ERR_LOG.parent.mkdir(parents=True, exist_ok=True)
+        who = {'mini': 'Extern', 'cpu': 'Intern/Prozessor', 'gpu1': 'Intern/Grafik 1', 'gpu2': 'Intern/Grafik 2'}.get(j.get('slot'), j.get('slot') or '?')
+        line = '%s · %s · %s\n    Grund: %s\n' % (time.strftime('%d.%m.%Y %H:%M:%S'), who, j.get('src') or j.get('name'),
+                                                  ' '.join(str(j.get('error') or 'unbekannt').split())[:800])
+        with open(ERR_LOG, 'a', encoding='utf-8') as f:
+            f.write(line)
+        if ERR_LOG.stat().st_size > 2_000_000:          # nicht endlos wachsen lassen
+            t = ERR_LOG.read_text(encoding='utf-8', errors='replace')
+            ERR_LOG.write_text(t[-1_000_000:], encoding='utf-8')
+    except OSError:
+        pass
 
 
 # ---------- Mini-PC (Linux-Rechner im Kabelnetz; Arbeit per SSH, Filme liegen auf dem NAS) ----------
@@ -3461,6 +3482,18 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/config':
                 update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'monoff', 'load', 'plan', 'beside') if k in d})
                 return self.send_json(200, {'ok': True, 'outdir': outdir()})
+            if path == '/api/errlog':          # Fehler-Protokoll lesen bzw. im Explorer zeigen
+                if d.get('show'):
+                    ERR_LOG.parent.mkdir(parents=True, exist_ok=True)
+                    if not ERR_LOG.exists():
+                        ERR_LOG.write_text('', encoding='utf-8')
+                    show_in_folder(str(ERR_LOG))
+                    return self.send_json(200, {'ok': True})
+                try:
+                    t = ERR_LOG.read_text(encoding='utf-8', errors='replace')[-20000:]
+                except OSError:
+                    t = ''
+                return self.send_json(200, {'text': t, 'path': str(ERR_LOG)})
             if path == '/api/show':
                 target = d.get('path') or outdir()
                 Path(target if not Path(target).suffix else Path(target).parent).mkdir(parents=True, exist_ok=True)
