@@ -1835,7 +1835,7 @@ function buildCmd(f,s,w,h,srcW,vk,aK,fps){
     else V.push('-b:v',vk+'k','-maxrate',mx+'k','-bufsize',bf+'k');
   }
   const vf=[];
-  if(s.hdr==='sdr')vf.push('zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p');
+  if(s.hdr==='sdr')vf.push(tmChain(s.det&&s.det.trc||f.trc));
   if(w!==srcW)vf.push(`scale=${w}:${h}:flags=lanczos`); if(s.fps)vf.push(`fps=${s.fps}`);
   if(vf.length)V.push('-vf',vf.join(','));
   if(s.hdr==='keep'){V.push('-color_primaries','bt2020','-color_trc','smpte2084','-colorspace','bt2020nc');if(s.enc==='libx265')x265.push('hdr10-opt=1','repeat-headers=1')}
@@ -3562,6 +3562,10 @@ function cpRate(q,fam){let v=cpKbps(q);if(!v)return 0;if(fam==='h264'&&/hevc|h26
   if(cpBig(q)){const [w,h]=cpDim(q);v*=Math.pow(w*h/(q.w*q.h),.75)}return Math.max(150,Math.round(v))}
 const cpFam=(q,m)=>m==='h264'||String(q.vcodec).toLowerCase()==='h264'?'h264':'h265';
 /* Auflösung bleibt (außer 4K → Full HD). 8 Bit (bei HDR: normale Farben), Datenmenge wie im Original. */
+/* HDR -> SDR. Eingangs-Farbraum immer fest angeben: fehlen der Datei die Farbangaben (Matrix/Primärfarben),
+   bricht zscale sonst mit „no path between colorspaces“ ab (3.0.14, Extern-Fehler). */
+function tmChain(trc){const tin=/arib-std-b67/.test(trc||'')?'arib-std-b67':'smpte2084';
+  return `zscale=tin=${tin}:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100:p=bt2020,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p`}
 function cpVideo(q,c,m,w){
   if(!c.video)return ['-c:v','copy'];
   const fam=cpFam(q,m),enc=w?w.enc[fam]:fam==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc],v=cpRate(q,fam);
@@ -3575,7 +3579,7 @@ function cpVideo(q,c,m,w){
   V.push('-profile:v',fam==='h264'?'high':'main',...(k==='vaapi'?[]:['-pix_fmt',k==='sw'?'yuv420p':'nv12']));
   const vf=[];
   if(cpBig(q)){const [ow,oh]=cpDim(q);vf.push(`scale=${ow}:${oh}:flags=lanczos`)}
-  if(q.hdr)vf.push('zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p');
+  if(q.hdr)vf.push(tmChain(q.trc));
   if(k==='vaapi'){vf.push('format=nv12','hwupload')}
   if(vf.length)V.push('-vf',vf.join(','));
   if(q.hdr)V.push('-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709');

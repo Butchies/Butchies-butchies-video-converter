@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.13'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.14'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -44,7 +44,7 @@ LANG3 = {'ger': 'de', 'deu': 'de', 'de': 'de', 'eng': 'en', 'en': 'en', 'ita': '
          'spa': 'es', 'es': 'es', 'tur': 'tr', 'pol': 'pl', 'rus': 'ru', 'jpn': 'ja', 'dut': 'nl', 'nld': 'nl', 'por': 'pt'}
 TEXT_SUBS = {'subrip', 'srt', 'ass', 'ssa', 'mov_text', 'webvtt', 'text'}
 HW_ENCODERS = ('h264_amf', 'hevc_amf', 'h264_nvenc', 'hevc_nvenc', 'h264_qsv', 'hevc_qsv')
-TONEMAP = 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p'
+TONEMAP = 'zscale=tin=smpte2084:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100:p=bt2020,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p'
 
 
 # ---------- Hilfsfunktionen ----------

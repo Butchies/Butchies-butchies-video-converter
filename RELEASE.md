@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Fehler behoben: HDR-Filme brachen beim Umwandeln in normales Bild ab („no path between colorspaces“), wenn der Datei Farbangaben fehlten. Der Farbraum wird jetzt fest angegeben.
 - Extern: Fortschrittsfenster zeigt jetzt das Kabel-Netz (LAN) des Extern-PCs statt WLAN; Knopf zum Wieder-Öffnen im KI-Monitor von Extern.
 - Doppelt-/Fehler-/Unsicher-Fenster sind jetzt groß und mit der Ecke unten rechts selbst größer/kleiner ziehbar (Größe wird gemerkt).
 - Design: Auswahl-Punkte in der Design-Farbe.

@@ -144,3 +144,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.11: input[type=radio]{accent-color:var(--a)} (Doppelt-Fenster passend zum Design).
 - 3.0.12 (Nutzerwunsch): `mdBig()` nach ask() -> `#modal .box.big` (resize:both, Größe KV `bvc-mdbig` per ResizeObserver), Listen `.bigl` füllen die Höhe; ask() setzt .big zurück. Genutzt in dupScan/askUnsure/errOpen.
 - 3.0.13: extNetCard gilt auch im #progDlg (Extern = LAN-Werte vom Mini statt WLAN/NAS-Warnung). Knopf `#pgOpen2` in #mnMonCard (sichtbar bei laufendem Mini-Job, ieBar) -> pgShow.
+- 3.0.14: HDR->SDR: zscale bekommt Eingang fest (`tmChain(trc)` in JS, `TONEMAP` in Py: tin=PQ/HLG, min=bt2020nc, pin=bt2020, rin=tv, p=bt2020) – sonst bei fehlenden Farb-Tags „code 3074: no path between colorspaces“ (Extern-Fehlerliste 03.12.).
