@@ -1,4 +1,6 @@
 **Neu in 1.0 – Final**
+- Fehler in der Liste kann man anklicken: zeigt den Grund + „Nochmal versuchen“.
+- Format-Scan erkennt schon umgewandelte Filme sicherer: eigene Ergebnisse (…-Butchies-Groove) werden nie erneut umgewandelt, das Programm merkt sich zu jedem Ergebnis die Quelle, Längen-Toleranz größer.
 - Player: Der Abspiel-Knopf springt nicht mehr hin und her (auch Pause-Knopf und Statuszeile im Fortschrittsfenster).
 - Stopp (Studio, Warteschlange, Extern): 1 Klick = der laufende Film wird noch fertig, danach startet nichts mehr · Doppelklick = sofort stoppen.
 - Extern (Monitor 2): Name und Verbindung stehen jetzt oben in der Kopfleiste neben der Version – mehr Platz darunter.

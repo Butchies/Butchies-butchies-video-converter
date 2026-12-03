@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.4'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.5'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1070,7 +1070,7 @@ def run_job(j):
     shutil.rmtree(work, ignore_errors=True)
     if j.get('kind') != 'compat':        # keine Spar-Statistik: Geräte-Kopien dienen nicht dem Platzsparen
         stats_add(j)
-    own_add(final)
+    own_add(final, j.get('src'))
 
 
 # ---------- Spar-Statistik ----------
@@ -1662,7 +1662,7 @@ def mini_push(j):
         shutil.rmtree(j.get('work') or '', ignore_errors=True)
         if j.get('kind') != 'compat':
             stats_add(j)
-        own_add(final)
+        own_add(final, j.get('src'))
     except OSError as e:
         j.update(state='fehler', error='Ergebnis liegt auf dem NAS als .teil-Datei, Umbenennen ging nicht: %s' % e)
 
@@ -2497,10 +2497,12 @@ def own_save(d):
     os.replace(tmp, OWN_FILE)
 
 
-def own_add(path):
+def own_add(path, src=None):
     try:
         st = os.stat(path)
         rec = {'p': str(path), 'n': Path(path).name, 's': st.st_size, 'h': head_hash(path), 't': int(time.time())}
+        if src:
+            rec['src'] = str(src)
     except OSError:
         return
     with OWN_LOCK:
@@ -3256,6 +3258,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {'task': start_task(task_add, [p for p in d.get('paths', []) if p])})
             if path == '/api/add':
                 return self.send_json(200, {'files': add_files([p for p in d.get('paths', []) if p])})
+            if path == '/api/own':             # eigene Ergebnisse: Quellen + Namen (Format-Scan erkennt Fertiges sicher)
+                d0 = own_load()
+                return self.send_json(200, {'src': [str(x.get('src', '')).lower().replace('/', '\\') for x in d0 if x.get('src')],
+                                            'names': [str(x.get('n', '')).lower() for x in d0]})
             if path == '/api/fmt':
                 return self.send_json(200, {'task': start_task(task_fmt, [str(p) for p in d.get('paths', []) if p])})
             if path == '/api/exists':

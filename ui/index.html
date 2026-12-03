@@ -687,7 +687,7 @@ body.twowin #bgBtn,body.m2 #bgBtn{display:none!important}
 .netg small{display:block;font-size:11px;color:var(--muted)}.netg b{font:800 15px var(--fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .netsvg{width:100%;height:70px;margin-top:8px;border-radius:10px;background:var(--inset);display:block}
 .netwarn{margin-top:8px;padding:9px 11px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-size:13px}
-body.mini2 #hdrExt{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}#hdrExt{display:none}#hdrExt .mn-state{font-size:11.5px;font-weight:500}body.mini2.hdrext #mnTitle,body.mini2.hdrext #mnState{display:none}
+body.mini2 #hdrExt{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}#hdrExt{display:none}.qerr{cursor:pointer;text-decoration:underline dotted;pointer-events:auto}#hdrExt .mn-state{font-size:11.5px;font-weight:500}body.mini2.hdrext #mnTitle,body.mini2.hdrext #mnState{display:none}
 #v-mini .mn-big{padding:6px 2px}.mn-graph{width:100%;height:84px;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 20px,var(--line) 20px 21px),var(--panel2);display:block}.drv .mn-graph{width:100%;height:110px;border-radius:10px;background:repeating-linear-gradient(to bottom,transparent 0 26px,var(--line) 26px 27px),var(--panel2)}.drv .mn-graph polyline{fill:none;stroke-width:2.2;vector-effect:non-scaling-stroke}.mn-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.mn-head h2{margin:0}.mn-now{font-size:20px;font-weight:800;margin:6px 0}.mn-now .big{font-size:44px;font-weight:900;display:block}.mn-now .pr{height:10px;border-radius:8px;background:var(--panel2);overflow:hidden;margin:8px 0}.mn-now .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-graph{display:block;width:100%;height:80px;margin-top:10px;background:var(--panel);border-radius:10px}.mn-graph polyline{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.mn-list{max-height:30vh}.mn-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:4px 2px}.mn-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mn-state{margin-left:10px;font-weight:700;font-size:13px}.mn-state.ok{color:var(--ok)}.mn-state.bad{color:var(--bad)}
 .mn-who{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mn-who button{border-radius:999px}.mn-who button.on{background:linear-gradient(135deg,var(--a),var(--b));color:var(--on,#fff);border-color:transparent}.mn-who button:disabled{opacity:.45}
@@ -1956,7 +1956,7 @@ function renderQ(){
   $('#queue').innerHTML=show.map(q=>{const a=(q.run&&['run','queued','skip','done'].includes(q.state))?q.run:q.a;const [lb,c]=label(a.score),cv=cm?cpView(q,cm):null;
     const mq=(!cm&&REAL&&!['done','run','queued'].includes(q.state))?(+($('#sMinQ')||{}).value||0):0,lowq=mq&&a.score<mq;
     const lowTxt=lowq?(q.forceQ?`<span class="samec" title="Wird trotz niedriger Qualität umgewandelt">wird trotzdem umgewandelt</span> <button class="fold" data-fq="${q.id}">rückgängig</button> `:`<span class="samec" style="color:var(--bad)" title="Liegt unter deiner Mindest-Qualität (${mq}) – wird automatisch übersprungen, das Original bleibt">wird übersprungen (unter ${mq})</span> <button class="fold" data-fq="${q.id}" title="Diesen Film trotzdem umwandeln">trotzdem umwandeln</button> `):'';
-    const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?'<span class="bad">✕ Fehler</span>':q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ}${q.slot&&REAL?' ('+esc(wName(q.slot))+')':''} – nicht umgewandelt</span>`:'übersprungen'):'';
+    const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?`<span class="bad qerr" data-qerr="${q.id}" title="${esc(q.err||'Fehler – klicken für Details')}">✕ Fehler</span>`:q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ}${q.slot&&REAL?' ('+esc(wName(q.slot))+')':''} – nicht umgewandelt</span>`:'übersprungen'):'';
     return `<div class="qi ${q.off?'off':''} ${q.id===selId?'sel':''} ${q.state} ${q.bad&&!q.force?'isbad':''}" data-id="${q.id}">
       <div class="nm" title="${esc(q.path)}"><input type="checkbox" class="qpick" data-pick="${q.id}" ${q.off?'':'checked'} title="Diese Datei mit umwandeln"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
       <div class="sc"><span style="color:${cv?cv.col:c}">${cv?cv.t:`${a.score} · ${lb}`}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
@@ -2236,7 +2236,7 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     /* 2.17.12: Extern-Liste mit dem echten Stand vom Server abgleichen (auch nach Neustart / wenn Jobs ohne Verknüpfung laufen) */
     try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
       r.jobs.filter(j=>j.slot==='mini').forEach(j=>by.set(String(j.src||'').toLowerCase(),j));let ch=false;
-      Q.forEach(q=>{if(!q.mini)return;const j=by.get(String(q.path||'').toLowerCase());if(!j)return;const s=SM[j.state]||q.state,p=(j.pct||0)/100;
+      Q.forEach(q=>{if(!q.mini)return;const j=by.get(String(q.path||'').toLowerCase());if(!j||(q.ignJ&&q.ignJ===j.id))return;const s=SM[j.state]||q.state,p=(j.pct||0)/100;if(s==='err'&&j.error&&q.err!==j.error){q.err=j.error;ch=true}
         if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;const el=document.querySelector(`.qi[data-id="${q.id}"] .bar i`);if(el)el.style.width=p*100+'%';else ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size}});
       if(ch){try{renderQ()}catch(e){}try{mnDraw()}catch(e){}}}}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2())mnModeMark(r.jobs.some(j=>j.slot==='mini'&&['läuft','wartet','fertig-lokal','wartet-neu'].includes(j.state)))}catch(e){}
@@ -2428,7 +2428,7 @@ function mnRow(q){const o={id:q.id,name:q.name,state:q.state,prog:q.prog||0,path
     o.line=cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(mb)} → ~${fmtMB(est||0)}`;
     o.sav=mb&&est!=null&&est<mb?Math.round((1-est/mb)*100):0;o.eta=a.encTime?Math.max(0,Math.round(a.encTime*(1-(q.prog||0)))):0}catch(e){}
   return o}
-function mnRowHtml(r){const st={run:'läuft '+Math.floor((r.prog||0)*100)+' %',queued:'wartet',wait:'wartet',done:'✓ fertig',err:'<span class="bad">✕ Fehler</span>',stop:'abgebrochen',skip:'übersprungen'}[r.state]||'';
+function mnRowHtml(r){const st={run:'läuft '+Math.floor((r.prog||0)*100)+' %',queued:'wartet',wait:'wartet',done:'✓ fertig',err:`<span class="bad qerr" data-qerr="${r.id}" title="${esc(r.err||'Fehler – klicken für Details')}">✕ Fehler</span>`,stop:'abgebrochen',skip:'übersprungen'}[r.state]||'';
   return `<div class="qi ${r.state}" style="cursor:default" title="${esc(r.path||r.name)}"><div class="nm">${esc(r.name)}</div><div class="sc"><span style="color:${r.col||'inherit'}">${r.sc||''}</span></div><div class="meta">${r.line||''}</div><div class="meta" style="text-align:right">${r.w?`<span class="samec">${r.w==='gpu'?'🎮 Grafikkarte':'🖥 Prozessor'}</span> `:''}${r.sav>0?`<span style="color:var(--ok);font-weight:700">−${r.sav} %</span> · `:''}${st}${r.eta&&r.state!=='done'?` · ⏱ ${r.state==='run'?'noch ':'ca. '}${r.eta>=3600?Math.floor(r.eta/3600)+' Std '+Math.round(r.eta%3600/60)+' Min':Math.max(1,Math.round(r.eta/60))+' Min'}`:''}</div><div class="bar"><i style="width:${(r.prog||0)*100}%"></i></div></div>`}
 if(!('html' in Element.prototype))Object.defineProperty(Element.prototype,'html',{configurable:true,set(v){if(this._h!==v){this._h=v;this.innerHTML=v}}});
 /* 2.17.6: Liste Zeile für Zeile aktualisieren statt alles neu zu zeichnen (kein Flackern, Scrollstelle bleibt) */
@@ -2949,22 +2949,29 @@ const fmtFiles=()=>{const seen=new Set();return [...DIR.B].filter(x=>x.full&&VID
 const fmtBase=n=>n.replace(/\.[^.]+$/,'').replace(CPSUF,'').replace(/-butchies-groove$/i,'').replace(/((?:19|20)\d\d.*|\d{3,4}p.*|s\d\de\d\d.*)-[A-Za-z0-9&_]+$/i,'$1').replace(/(x26[45]|h\.?26[45]|hevc|\bavc|10.?bit|8.?bit|2160p|1080p|\b4k\b|\buhd\b)/ig,'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'').slice(0,160);
 /* Titel bis zum Jahr bzw. bis zur Folge (S01E02) */
 const fmtTitle=n=>{const m=n.match(/^(.*?[\s._\-(\[])(s\d\d?e\d\d?|(?:19|20)\d\d(?!.*[\s._\-(\[](?:(?:19|20)\d\d|s\d\d?e\d)))(?=$|[\s._\-)\]])/i);return m?(m[1]+m[2]).toLowerCase().replace(/[^a-z0-9äöüß]+/g,''):''};
+let OWN={src:new Set(),names:new Set(),t:0};
+async function ownLoad(){try{const r=await api('/api/own');OWN={src:new Set(r.src||[]),names:new Set(r.names||[]),t:Date.now()}}catch(e){}}
+const fkl=f=>String(f||'').toLowerCase().replace(/\//g,'\\');
+const isOwnOut=x=>/-butchies-groove\.[a-z0-9]+$/i.test(x.name)||OWN.names.has(String(x.name).toLowerCase());
 function fmtGroups(){
+  if(REAL&&Date.now()-OWN.t>120000){OWN.t=Date.now();ownLoad().then(()=>{try{fmtRender()}catch(e){}})}
   const m=$('#fmtMode').value,old=[],neu=[],bad=[];let open=0;
   for(const x of fmtFiles()){const v=FMT.get(x.full);if(!v||v.size!==x.size){open++;continue}
     if(v.i.err){bad.push({x,why:v.i.err});continue}
     const q={...v.i,name:x.name,size:x.size},c=cpCheck(q,m);
-    if(!c.need)neu.push({x,q,c});else if(c.skip)bad.push({x,q,why:c.skip});else old.push({x,q,c})}
+    if(!c.need||isOwnOut(x))neu.push({x,q,c});else if(c.skip)bad.push({x,q,why:c.skip});else old.push({x,q,c})}
   /* gleicher Film in neuer Fassung: gleicher Name bzw. Titel + Jahr, gleiche Länge */
   const idx=new Map(),keys=x=>{const k=['n:'+fmtBase(x.name)],t=fmtTitle(x.name);if(t)k.push('t:'+t);return k};
   neu.forEach(r=>keys(r.x).forEach(k=>{if(!idx.has(k))idx.set(k,[]);idx.get(k).push(r)}));
   const used=new Set();
-  old.forEach(r=>{r.have=null;for(const k of keys(r.x)){r.have=(idx.get(k)||[]).find(n=>r.q.dur&&Math.abs(n.q.dur-r.q.dur)<=3);if(r.have)break}if(r.have)used.add(r.have)});
+  old.forEach(r=>{r.have=null;const tol=Math.max(5,(r.q.dur||0)*.01);for(const k of keys(r.x)){r.have=(idx.get(k)||[]).find(n=>r.q.dur&&Math.abs(n.q.dur-r.q.dur)<=tol);if(r.have)break}
+    if(!r.have&&OWN.src.has(fkl(r.x.full))){const ks=keys(r.x);r.have=neu.find(n=>keys(n.x).some(k=>ks.includes(k)))||null;if(!r.have)r.done=1}
+    if(r.have)used.add(r.have)});
   return {old,neu,bad,open,solo:neu.filter(n=>!used.has(n))};
 }
 /* Zeilen je Reiter: links alt, rechts neu */
 function fmtRows(g){
-  const todo=g.old.filter(r=>!r.have).map(r=>({a:r,k:'todo'})),pair=g.old.filter(r=>r.have).map(r=>({a:r,b:r.have,k:'pair'})),
+  const todo=g.old.filter(r=>!r.have&&!r.done).map(r=>({a:r,k:'todo'})),pair=g.old.filter(r=>r.have).map(r=>({a:r,b:r.have,k:'pair'})),
     solo=g.solo.map(r=>({b:r,k:'neu'})),bad=g.bad.map(r=>({a:r,k:'bad'}));
   const nm=r=>(r.a||r.b).x.name,ord=l=>l.sort((p,q)=>COLL.compare(nm(p),nm(q)));
   return {todo:ord(todo),pair:ord(pair),neu:ord(solo),bad:ord(bad),all:ord([...todo,...pair,...solo,...bad])};
@@ -2998,12 +3005,12 @@ function fmtRender(){
 /* Was wird umgewandelt? Markierte im alten Format, sonst alle ohne neue Fassung */
 const fmtN=()=>Math.max(1,+($('#fmtMkNn')&&$('#fmtMkNn').value)||20);
 /* 2.17.5: nie schon fertige (neue Fassung vorhanden) einreihen; ohne Markierung nur die Anzahl aus „Nächste [N]“ */
-function fmtTodo(g,sel){let SK;try{SK=new Set(JSON.parse(KV.get('bvc-extskip')||'[]'))}catch(e){SK=new Set()}const ok=new Map(g.old.filter(r=>!r.have&&!r.x.queued&&!SK.has(String(r.x.full).toLowerCase())&&(!sel.length||FSEL.has(r.x.full))).map(r=>[r.x.full,r.x]));if(sel.length)return [...ok.values()];
+function fmtTodo(g,sel){let SK;try{SK=new Set(JSON.parse(KV.get('bvc-extskip')||'[]'))}catch(e){SK=new Set()}const ok=new Map(g.old.filter(r=>!r.have&&!r.done&&!r.x.queued&&!SK.has(String(r.x.full).toLowerCase())&&(!sel.length||FSEL.has(r.x.full))).map(r=>[r.x.full,r.x]));if(sel.length)return [...ok.values()];
   /* ohne Markierung: die ersten N in der Reihenfolge, wie sie in der Liste stehen (Rest egal) */
   const seen=new Set(),out=[];for(const r of (FVIEW||[])){const x=(r.a||r.b||{}).x;if(x&&ok.has(x.full)&&!seen.has(x.full)){seen.add(x.full);out.push(x);if(out.length>=fmtN())return out}}
   for(const x of ok.values()){if(out.length>=fmtN())break;if(!seen.has(x.full)){seen.add(x.full);out.push(x)}}return out}
 async function fmtScan(){
-  if(!REAL||FRUN)return;const files=fmtFiles();if(!files.length)return toast('Zuerst Ordner B laden.');
+  if(!REAL||FRUN)return;await ownLoad();const files=fmtFiles();if(!files.length)return toast('Zuerst Ordner B laden.');
   FRUN=true;FSHOWN=true;$('#fmtScan').disabled=true;fmtRender();
   const take=res=>{for(const x of files){const i=res&&res[x.full];if(i)FMT.set(x.full,{size:x.size,i})}};
   const go=()=>{showTab('cmp');$('#fmtCard').scrollIntoView({behavior:'smooth'})};
@@ -3012,7 +3019,7 @@ async function fmtScan(){
         if(Date.now()-lt>2500){lt=Date.now();take(t.result);fmtRender()}})}
     catch(e){if(!e.abort)throw e;res=e.partial;toast('Prüfen abgebrochen – bis dahin Geprüftes bleibt gemerkt.')}
     take(res);fmtRender();const g=fmtGroups();
-    bgSet('fmt',{txt:`✅ Format-Scan fertig: ${g.old.filter(r=>!r.have).length} noch umzuwandeln.`,pct:100,show:go})
+    bgSet('fmt',{txt:`✅ Format-Scan fertig: ${g.old.filter(r=>!r.have&&!r.done).length} noch umzuwandeln.`,pct:100,show:go})
   }catch(e){bgSet('fmt',null);toast('Format-Scan: '+e.message)}
   finally{FRUN=false;$('#fmtScan').disabled=false;$('#fmtScan').textContent='🔍 Scannen';fmtRender()}
 }
@@ -3027,7 +3034,7 @@ $('#fmtQ').oninput=()=>{FLIM=200;fmtRender()};
 $('#fmtTabs').onclick=e=>{const p=e.target.closest('[data-ft]');if(p){FTAB=p.dataset.ft;FLIM=200;$('#fmtTbl').scrollTop=0;fmtRender()}};
 /* Alle markieren: je Zeile die alte Datei, bei „Nur neues Format“ die neue; nochmal klicken = wieder weg */
 $('#fmtMkNn').oninput=()=>fmtRender();
-$('#fmtMkN').onclick=e=>{if(e.target.id==='fmtMkNn')return;const k=fmtN(),ok=new Set(fmtGroups().old.filter(r=>!r.have).map(r=>r.x.full)),l=FVIEW.map(r=>(r.a||r.b).x).filter(x=>x&&ok.has(x.full)&&!x.queued&&!FSEL.has(x.full)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>FSEL.add(x.full));fmtRender();toast(l.length+' Filme markiert.')};
+$('#fmtMkN').onclick=e=>{if(e.target.id==='fmtMkNn')return;const k=fmtN(),ok=new Set(fmtGroups().old.filter(r=>!r.have&&!r.done).map(r=>r.x.full)),l=FVIEW.map(r=>(r.a||r.b).x).filter(x=>x&&ok.has(x.full)&&!x.queued&&!FSEL.has(x.full)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>FSEL.add(x.full));fmtRender();toast(l.length+' Filme markiert.')};
 $('#fmtAll').onclick=()=>{const l=FVIEW.map(r=>(r.a||r.b).x.full);if(!l.length)return;const all=l.every(u=>FSEL.has(u));l.forEach(u=>all?FSEL.delete(u):FSEL.add(u));fmtRender()};
 $('#fmtNone').onclick=()=>{FSEL.clear();fmtRender()};
 $('#fmtOld').onclick=()=>{const p=fmtGroups().old.filter(r=>r.have),l=p.filter(r=>!r.q.hdr&&!cpBig(r.q));FSEL.clear();l.forEach(r=>FSEL.add(r.x.full));FTAB='pair';fmtRender();
@@ -3999,6 +4006,10 @@ function stopBtn(id,mini){const b=$(id);if(!b||b.dataset.st)return;const hard=b.
   b.onclick=e=>{if(t){clearTimeout(t);t=null;hard&&hard.call(b,e);return}t=setTimeout(()=>{t=null;softStop(typeof mini==='function'?mini():mini)},330)};
   b.title='1 Klick: laufender Film wird fertig, danach Stopp · Doppelklick: sofort stoppen'}
 ['#bStart','#mnStart','#qdStart'].forEach(s=>{const b=$(s);if(b)b.addEventListener('click',()=>{window.EXT_HOLD=0;window.INT_HOLD=0},true)});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qerr]');if(!t)return;e.stopPropagation();e.preventDefault();
+  const q=(typeof Q!=='undefined'?Q:[]).find(x=>String(x.id)===t.dataset.qerr);const m=(q&&q.err)||t.title||'Kein Grund gemeldet.';
+  ask('✕ Fehler beim Umwandeln',`<p><b style="color:var(--text)">${esc(q?q.name:'')}</b></p><pre style="white-space:pre-wrap;margin-top:8px;font-size:12px;max-height:260px;overflow:auto">${esc(m)}</pre><p class="muted" style="margin-top:8px">Mit „Nochmal versuchen“ kommt der Film wieder auf „wartet“.</p>`,
+    [{t:'Schließen'},{t:'Nochmal versuchen',cls:'pri',fn:()=>{if(q){q.ignJ=q.jid||q.ignJ;q.jid=null;q.state='wait';q.err='';try{renderQ()}catch(_){}try{mnDraw()}catch(_){}}}}])},true);
 stopBtn('#bStop',()=>MINIST());stopBtn('#mnStop',true);
 $('#qdStop').onclick=()=>{$('#bStop').click();QDSIG='';qdRender()};
 $('#qdClear').onclick=()=>{$('#bClear').click();QDSIG='';qdRender()};
@@ -4839,7 +4850,7 @@ $('#dualGpu').onchange=async e=>{const w=wapi();if(!w||!w.gpu_mode)return;await 
   if(isSpan())ask('Neu starten?','<p>Der neue Zeichen-Modus wirkt nach einem Neustart des Programms.</p>',[{t:'Später'},{t:'🔄 Jetzt neu starten',cls:'pri',fn:()=>w.restart()}]);else toast('Wird beim nächsten Einschalten von „2 Monitore“ benutzt.')};
 window.monSpanTest=g=>{SPAN=g;document.body.classList.add('span');spanVars();spanNodes(true);$('#p2cover').classList.add('off')};
 window.monSet=a=>{MONS=a};window.popGone=popGone;window.popReady=popReady;window.popAct=popAct;
-window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.extMountHelp=extMountHelp;window.miniHandover=miniHandover;window.miniStudio=miniStudio;window.realScan=realScan;window.bvcQ=()=>Q;window.showTab=showTab;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
+window.flyIn=flyIn;window.procEntries=procEntries;window.fmtRemote=fmtRemote;window.extMountHelp=extMountHelp;window.miniHandover=miniHandover;window.miniStudio=miniStudio;window.realScan=realScan;window.bvcQ=()=>Q;window.bvcRender=()=>{renderQ()};window.showTab=showTab;window.goConvert=goConvert;window.m2MiniSwitch=m2MiniSwitch;window.miniBtnMain=miniBtnMain;window.mnSync=mnSync;window.miniStartMain=miniStartMain;window.mnTake0=mnTake0;window.mnBack0=mnBack0;window.flyOut=flyOut;window.m2Play=m2Play;window.m2Arrive=m2Arrive;window.m2Bye=m2Bye;window.m2Info=m2Info;window.m2Ready=m2Ready;window.dualToggle=dualToggle;window.dualInfo=dualInfo;window.applyTheme=applyTheme;window.realAdd=(...a)=>realAdd(...a);
 bindRows();renderPresets();applyAuto();applyCmpAuto();renderBil();
 if(REAL&&!POP)realInit();
 update();
