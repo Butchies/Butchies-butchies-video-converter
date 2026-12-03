@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.6'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.7'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -429,7 +429,7 @@ def probe(path):
     direct = (vcodec in ('h264', 'vp9', 'av1') and (v.get('pix_fmt') or '') in ('yuv420p', 'yuvj420p') and ext in ('.mp4', '.m4v', '.mov', '.webm')
               and acodecs <= {'aac', 'mp3', 'opus', 'vorbis'})
     return {'w': w, 'h': h, 'dur': round(dur, 3), 'fps': fps, 'hdr': hdr, 'vcodec': vcodec, 'pix': v.get('pix_fmt') or '',
-            'bits': 10 if '10' in (v.get('pix_fmt') or '') else 8, 'direct': direct, 'trc': trc, 'vkbps': stream_kbps(v, 0),
+            'bits': 10 if '10' in (v.get('pix_fmt') or '') else 8, 'direct': direct, 'trc': trc, 'vkbps': stream_kbps(v, 0), 'vprof': str(v.get('profile') or ''), 'vlevel': int(v.get('level') or 0) if str(v.get('level') or '').lstrip('-').isdigit() else 0,
             'akbps': sum(a['kbps'] for a in audio),
             'tracks': {'audio': audio, 'subs': subs, 'chapters': len(d.get('chapters') or [])}}
 
@@ -471,7 +471,7 @@ def probe_cached(path):
     except OSError:
         return probe(path)
     e = PROBE_C.get(k)
-    if e:
+    if e and 'vlevel' in e:            # 3.0.7: alte Einträge ohne Profil/Level neu lesen
         return dict(e)
     e = fmt_as_probe(k)
     if e:
@@ -497,7 +497,7 @@ def fmt_as_probe(k):
         except (OSError, ValueError, NameError):
             FMT_MEM = {}
     i = FMT_MEM.get(k) if isinstance(FMT_MEM, dict) else None
-    if not i or i.get('err') or not i.get('w'):
+    if not i or i.get('err') or not i.get('w') or 'vlevel' not in i:
         return None
     pix = i.get('pix') or ''
     tr = i.get('tracks') or {}
@@ -505,7 +505,7 @@ def fmt_as_probe(k):
           for n, a in enumerate(tr.get('audio') or [])]
     su = [{'lang': '', 'codec': x.get('codec') or '?', 'forced': False, 'sdh': False, 'title': ''} for x in (tr.get('subs') or [])]
     return {'w': i['w'], 'h': i.get('h') or 0, 'dur': i.get('dur') or 0, 'fps': 0, 'hdr': i.get('hdr'), 'vcodec': i.get('vcodec') or '', 'pix': pix,
-            'bits': 10 if '10' in pix else 8, 'direct': False, 'trc': i.get('trc') or '', 'vkbps': i.get('vkbps') or 0,
+            'bits': 10 if '10' in pix else 8, 'direct': False, 'trc': i.get('trc') or '', 'vkbps': i.get('vkbps') or 0, 'vprof': i.get('vprof') or '', 'vlevel': i.get('vlevel') or 0,
             'akbps': i.get('akbps') or sum(a['kbps'] for a in au), 'tracks': {'audio': au, 'subs': su, 'chapters': 0}}
 
 
@@ -625,6 +625,8 @@ def task_fmt(tid, paths):
         try:
             k = net_retry(fkey, p, T=T)
             info = cache.get(k)
+            if info and not info.get('err') and 'vlevel' not in info:   # 3.0.7: ältere Einträge ohne Profil/Level neu lesen
+                info = None
             if not info:
                 try:
                     e = probe_cached(p)
@@ -632,7 +634,7 @@ def task_fmt(tid, paths):
                     os.stat(p)                   # Datei noch erreichbar? Dann ist sie wirklich nicht lesbar
                     info = {'err': str(ex) if isinstance(ex, ValueError) else 'Prüfung dauerte zu lange'}
                 else:
-                    info = {x: e[x] for x in ('w', 'h', 'dur', 'hdr', 'trc', 'vcodec', 'pix', 'vkbps', 'akbps')}
+                    info = {x: e.get(x) for x in ('w', 'h', 'dur', 'hdr', 'trc', 'vcodec', 'pix', 'vkbps', 'akbps', 'vprof', 'vlevel')}
                     info['tracks'] = {'audio': [{x: a.get(x) for x in ('codec', 'ch', 'kbps')} for a in e['tracks']['audio']],
                                       'subs': [{'codec': s.get('codec')} for s in e['tracks']['subs']]}
                     with FMT_LOCK:

@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Echo Show: Profil und Level werden jetzt geprüft. H.265 über Level 4.1 (bzw. H.264 über 4.2) oder ungewöhnliches Profil wird in 8 Bit Main/Level 4.1 umgewandelt statt 1:1 durchgereicht. Ältere Scan-Ergebnisse werden dafür einmal neu gelesen.
 - Fehler-Protokoll: jeder Fehler wird automatisch in „Fehler-Protokoll.txt“ geschrieben (Knopf „📄 Protokoll“).
 - Filme mit Fehler kann man aus der Liste nehmen; bei Extern-Auto passiert das von selbst. Sie zählen beim Auto-Nachschub nicht mit und werden nicht wieder geholt. Knopf „✕ Fehler N“ (Zähler-Karte + Warteschlange) zeigt sie mit „Nochmal“/„Entfernen“.
 - Fehler in der Liste kann man anklicken: zeigt den Grund + „Nochmal versuchen“.

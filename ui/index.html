@@ -3465,7 +3465,7 @@ function renderPar(){
 /* ================= ECHTES PROGRAMM: Anbindung an den Kern (ffmpeg) ================= */
 var INFO=null;
 function eToQ(e){return {id:++uid,fid:e.id,name:e.name,path:e.path,size:e.size,w:e.w||0,h:e.h||0,dur:e.dur||0,fps:e.fps||25,hdr:e.hdr,
-  tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,pix:e.pix||'',trc:e.trc||'',vkbps:e.vkbps||0,state:'wait',prog:0}}
+  tracks:e.tracks,akbps:e.akbps||0,bad:e.bad||'',direct:e.direct,vcodec:e.vcodec,pix:e.pix||'',trc:e.trc||'',vkbps:e.vkbps||0,vprof:e.vprof||'',vlevel:e.vlevel||0,state:'wait',prog:0}}
 async function realAdd(paths,open){
   if(!paths||!paths.length)return;
   if(window.ADDING&&paths.length>3){toast('Es werden gerade schon Dateien geprüft – bitte kurz warten, bis der Balken fertig ist.');return []}
@@ -3522,6 +3522,10 @@ function cpCheck(q,m){
   if(!/^yuvj?420p$/.test(q.pix||''))why.push('nicht 8 Bit');
   if(q.hdr)why.push('HDR');
   if(cpBig(q))why.push('4K → Full HD');
+  /* Profil/Level: Echo Show spielt H.265 Main bis Level 4.1 bzw. H.264 bis Level 4.2 sicher (ffprobe: HEVC-Level ×30, H.264 ×10) */
+  if(!why.length&&q.vlevel>0){const lv=vc==='hevc'?q.vlevel/30:q.vlevel/10,mx=vc==='hevc'?4.1:4.2;if(lv>mx+.001)why.push('Level '+lv.toFixed(1)+' zu hoch (max. '+mx+')')}
+  if(!why.length&&q.vprof&&vc==='hevc'&&!/^main$/i.test(q.vprof))why.push('Profil '+q.vprof);
+  if(!why.length&&q.vprof&&vc==='h264'&&!/^(constrained baseline|baseline|main|high)$/i.test(q.vprof))why.push('Profil '+q.vprof);
   const video=why.length>0,bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
   if(audio)why.push('Ton '+bad.codec+(f.stereo&&cpMulti(bad)?' '+bad.ch:'')+' → '+f.aud+(f.stereo?' Stereo':''));
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
@@ -3552,6 +3556,7 @@ function cpVideo(q,c,m,w){
   else if(k==='vaapi')V.push(...(v?['-rc_mode','VBR',...rate]:['-qp','20']));
   else if(k==='qsv')V.push('-preset','slow',...(v?[...rate,...buf]:['-global_quality','19']));
   else V.push('-preset','medium',...(v?[...rate,...buf]:['-crf','18']));
+  if(k==='sw')V.push(...(fam==='h264'?['-level:v','4.1']:['-x265-params','level-idc=4.1']));else if(k==='nvenc')V.push('-level:v','4.1');
   V.push('-profile:v',fam==='h264'?'high':'main',...(k==='vaapi'?[]:['-pix_fmt',k==='sw'?'yuv420p':'nv12']));
   const vf=[];
   if(cpBig(q)){const [ow,oh]=cpDim(q);vf.push(`scale=${ow}:${oh}:flags=lanczos`)}
