@@ -1,5 +1,6 @@
 **Neu in 1.0 – Final**
-- Format-Scan: Knopf „⧉ Doppelte“ prüft auch fertige Filme und zeigt, welche mehrfach vorhanden sind (mit 📂 zum Ordner, nichts wird gelöscht).
+- Design: neue Knöpfe und Fenster (Doppelte, Fehler-Liste, Rückfrage) nutzen nur noch die Linien-Symbole des Programms.
+- Format-Scan: Knopf „🔍 Doppelte“ prüft auch fertige Filme und zeigt, welche mehrfach vorhanden sind (mit 📂 zum Ordner, nichts wird gelöscht).
 - Strenger: Filme, die es vielleicht schon gibt (gleicher Name, Länge passt nicht genau), kommen nie mehr einfach in die Liste – das Programm fragt. Ohne Antwort in 60 s werden sie übersprungen und als „keine Nutzer-Anweisung“ markiert.
 - Vergleich nur noch über den Filmnamen: Technik wie 804p, HEVC, German, BluRay und die Gruppe zählen nicht mehr; ä/ae usw. gelten als gleich.
 - Echo Show: Profil und Level werden jetzt geprüft. H.265 über Level 4.1 (bzw. H.264 über 4.2) oder ungewöhnliches Profil wird in 8 Bit Main/Level 4.1 umgewandelt statt 1:1 durchgereicht. Ältere Scan-Ergebnisse werden dafür einmal neu gelesen.
