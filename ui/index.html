@@ -383,6 +383,9 @@ body.m2 #cmpTbl{max-height:calc(var(--vh,calc(100vh*var(--iz,1))) - 300px);min-h
 .abTag.l{left:10px}.abTag.r{right:10px;text-align:right}.abTag b{color:#fff;letter-spacing:0;background:linear-gradient(110deg,var(--a),var(--b));padding:1px 6px;border-radius:6px}
 .modal{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:50;padding:16px}
 .modal.on{display:grid}
+.modal .box.big{max-width:none;width:min(var(--bw,980px),96vw);height:min(var(--bh,640px),92vh);min-width:440px;min-height:300px;resize:both;overflow:hidden;display:flex;flex-direction:column}
+.modal .box.big #mdB{max-height:none!important;flex:1;min-height:0;display:flex;flex-direction:column}.modal .box.big #mdB .bigl{flex:1;min-height:0;max-height:none!important}
+.modal .box.big::after{content:'';position:absolute;right:4px;bottom:4px;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);opacity:.5;pointer-events:none}.modal .box.big{position:relative}
 .modal .box{max-width:480px;width:100%;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 10%,var(--bg2)),var(--bg));box-shadow:0 24px 60px rgba(0,0,0,.45);border:1px solid var(--line);border-radius:14px;padding:16px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);border-radius:14px;padding:11px 16px;display:none;gap:10px;align-items:center;z-index:60;box-shadow:0 6px 30px rgba(0,0,0,.55);max-width:92vw;font-size:13px}
 .toast.on{display:flex}
@@ -1597,6 +1600,7 @@ function applyPreset(p){
 
 /* ---------- Dialog ---------- */
 function ask(title,html,btns){
+  {const bx=$('#modal .box');bx.classList.remove('big');bx.style.removeProperty('--bw');bx.style.removeProperty('--bh')}
   $('#mdT').innerHTML=title;$('#mdB').innerHTML=html;
   $('#mdBtns').innerHTML='';btns.forEach(b=>{const e=document.createElement('button');e.className='btn '+(b.cls||'');e.innerHTML=b.t;if(b.style)e.style.cssText=b.style;e.onclick=()=>{$('#modal').classList.remove('on');b.fn&&b.fn()};$('#mdBtns').appendChild(e)});
   const dl=[...document.querySelectorAll('dialog[open]')].pop(),md=$('#modal');(dl||document.body).appendChild(md);
@@ -4037,8 +4041,8 @@ function errOpen(){const L=errList();
   const rows=L.length?L.slice().reverse().map((e,i)=>`<div class="errrow" style="border-top:1px solid var(--line);padding:6px 0"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)" title="${esc(e.p)}">${esc(e.n)}</b>
     <button class="btn sm" data-erre="${esc(e.p)}" data-m="${e.m}">🔁 Nochmal</button><button class="btn sm" data-errx="${esc(e.p)}">✕ Entfernen</button></div>
     <div class="muted" style="font-size:11.5px;margin-top:2px">${new Date(e.t).toLocaleString('de-DE')} · ${esc(e.e||'Kein Grund gemeldet')}</div></div>`).join(''):'<p class="muted">Keine Filme mit Fehler.</p>';
-  ask('✕ Filme mit Fehler',`<p class="muted">Diese Filme hat das Programm aus der Liste genommen. Sie zählen beim Auto-Nachschub nicht mit und werden nicht wieder geholt. Alles steht auch im Fehler-Protokoll.</p><div style="max-height:360px;overflow:auto;margin-top:8px">${rows}</div>`,
-    [{t:'📄 Protokoll öffnen',fn:()=>api('/api/errlog',{show:1}).catch(e=>toast(e.message))},...(L.length?[{t:'Alle entfernen',fn:()=>{KV.set('bvc-exterr','[]');errBadge();toast('Fehler-Liste geleert – die Filme bleiben ausgelassen.')}}]:[]),{t:'Schließen',cls:'pri'}])}
+  ask('✕ Filme mit Fehler',`<p class="muted">Diese Filme hat das Programm aus der Liste genommen. Sie zählen beim Auto-Nachschub nicht mit und werden nicht wieder geholt. Alles steht auch im Fehler-Protokoll.</p><div class="bigl" style="max-height:360px;overflow:auto;margin-top:8px">${rows}</div>`,
+    [{t:'📄 Protokoll öffnen',fn:()=>api('/api/errlog',{show:1}).catch(e=>toast(e.message))},...(L.length?[{t:'Alle entfernen',fn:()=>{KV.set('bvc-exterr','[]');errBadge();toast('Fehler-Liste geleert – die Filme bleiben ausgelassen.')}}]:[]),{t:'Schließen',cls:'pri'}]);mdBig()}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-erre],[data-errx],.errbadge');if(!a)return;e.preventDefault();e.stopPropagation();
   if(a.classList.contains('errbadge'))return errOpen();
   if(a.dataset.errx){KV.set('bvc-exterr',JSON.stringify(errList().filter(x=>x.p!==a.dataset.errx)));errBadge();a.closest('.errrow')?.remove();toast('Entfernt – der Film wird weiter ausgelassen.');return}
@@ -4047,6 +4051,11 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 setTimeout(errBadge,1500);
 
 /* ---------- Unsichere Fälle: fragen, ohne Antwort überspringen (3.0.8) ---------- */
+
+/* Großes, selbst ziehbares Fenster für Listen (Größe wird gemerkt) */
+function mdBig(){const bx=$('#modal .box');let s;try{s=JSON.parse(KV.get('bvc-mdbig')||'{}')}catch(e){s={}}
+  if(s.w)bx.style.setProperty('--bw',s.w+'px');if(s.h)bx.style.setProperty('--bh',s.h+'px');bx.classList.add('big');
+  if(!bx._ro){bx._ro=new ResizeObserver(()=>{if(!bx.classList.contains('big'))return;clearTimeout(bx._rt);bx._rt=setTimeout(()=>{const r=bx.getBoundingClientRect(),z=(typeof ZF==='function'?ZF():1)||1;KV.set('bvc-mdbig',JSON.stringify({w:Math.round(r.width/z),h:Math.round(r.height/z)}))},400)});bx._ro.observe(bx)}}
 function unsureMap(){try{return JSON.parse(KV.get('bvc-unsure')||'{}')}catch(e){return {}}}
 function unsureSet(paths,v){const U=unsureMap();paths.forEach(p=>U[fkl(p)]=v);KV.set('bvc-unsure',JSON.stringify(U));try{fmtRender()}catch(e){}}
 let UNSURE_OPEN=false;
@@ -4062,8 +4071,9 @@ function askUnsure(who,after){if(UNSURE_OPEN)return false;let g;try{g=fmtGroups(
     if(pick.length)unsureSet(pick,'yes');if(rest.length)unsureSet(rest,yes===null?'noans':'no');
     log('ai',`Unsichere Filme: ${pick.length} umwandeln, ${rest.length} übersprungen${yes===null?' (keine Nutzer-Anweisung)':''}.`);
     if(after)setTimeout(after,50)};
-  ask('❓ Gibt es diese Filme vielleicht schon?',`<p class="muted">Gleicher Name bzw. Titel ist schon vorhanden, aber die Länge passt nicht genau. Hake nur an, was trotzdem umgewandelt werden soll.<br><b id="unT" style="color:var(--text)">Ohne Antwort in 60 s werden alle übersprungen und als „keine Nutzer-Anweisung“ markiert.</b></p><div style="max-height:340px;overflow:auto;margin-top:8px">${rows}</div>`,
+  ask('❓ Gibt es diese Filme vielleicht schon?',`<p class="muted">Gleicher Name bzw. Titel ist schon vorhanden, aber die Länge passt nicht genau. Hake nur an, was trotzdem umgewandelt werden soll.<br><b id="unT" style="color:var(--text)">Ohne Antwort in 60 s werden alle übersprungen und als „keine Nutzer-Anweisung“ markiert.</b></p><div class="bigl" style="max-height:340px;overflow:auto;margin-top:8px">${rows}</div>`,
     [{t:'Alle überspringen',fn:()=>fin(false)},{t:'Angehakte umwandeln',cls:'pri',fn:()=>fin(true)}]);
+  mdBig();
   const tm=setInterval(()=>{left--;const e=$('#unT');if(e)setT(e,`Ohne Antwort in ${left} s werden alle übersprungen und als „keine Nutzer-Anweisung“ markiert.`);
     if(left<=0){$('#modal').classList.remove('on');fin(null)}},1000);
   return true}
@@ -4082,8 +4092,9 @@ function dupScan(){let groups;try{groups=dupGroups()}catch(e){return toast('Erst
   groups.forEach(gr=>gr.sort((a,b)=>(b.x.size||0)-(a.x.size||0)));
   const html=groups.length?groups.map((gr,gi)=>`<div style="border-top:1px solid var(--line);padding:6px 0">${gr.map((r,ri)=>`<label class="row" style="gap:8px;flex-wrap:nowrap;cursor:pointer"><input type="radio" name="dupk${gi}" data-dg="${gi}" data-dr="${ri}" ${ri?'':'checked'}><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.x.full)}">${esc(r.x.name)}</span><span class="muted">${fmtMB(r.x.size/1048576)}</span><button type="button" class="btn sm" data-dupshow="${esc(r.x.full)}">📂</button></label>`).join('')}</div>`).join(''):'<p>✓ Keine doppelten fertigen Filme gefunden.</p>';
   const pick=()=>{const del=[];groups.forEach((gr,gi)=>{const k=document.querySelector(`input[name="dupk${gi}"]:checked`);const ki=k?+k.dataset.dr:0;gr.forEach((r,ri)=>{if(ri!==ki)del.push(r.x)})});return del};
-  ask(`⚠️ Doppelt vorhanden: ${groups.length}`,`<p class="muted">Diese Filme liegen mehrfach fertig umgewandelt vor (gleicher Name, gleiche Länge). Pro Film bleibt <b style="color:var(--text)">genau eine Datei</b> – vorgewählt ist die größte. Mit dem Punkt wählst du, welche bleibt.</p><div style="max-height:360px;overflow:auto;margin-top:8px">${html}</div>`,
+  ask(`⚠️ Doppelt vorhanden: ${groups.length}`,`<p class="muted">Diese Filme liegen mehrfach fertig umgewandelt vor (gleicher Name, gleiche Länge). Pro Film bleibt <b style="color:var(--text)">genau eine Datei</b> – vorgewählt ist die größte. Mit dem Punkt wählst du, welche bleibt.</p><div class="bigl" style="max-height:360px;overflow:auto;margin-top:8px">${html}</div>`,
     [{t:'Schließen'},...(groups.length?[{t:'🗑 Bereinigen',cls:'pri',fn:()=>{const del=pick();if(!del.length)return;del.forEach(x=>{if(!x.side)x.side='B'});setTimeout(()=>askDelete(del),60)}}]:[])]);
+  mdBig();
   log(groups.length?'warn':'ok',`Doppelt-Scan: ${groups.length} Film(e) mehrfach vorhanden.`)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dupshow]');if(!b)return;e.preventDefault();e.stopPropagation();api('/api/show',{path:b.dataset.dupshow}).catch(x=>toast(x.message))},true);
 stopBtn('#bStop',()=>MINIST());stopBtn('#mnStop',true);
