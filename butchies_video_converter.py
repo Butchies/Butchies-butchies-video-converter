@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.14'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.15'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -992,6 +992,114 @@ def throttle_loop():
             time.sleep(1)
 
 
+NET_RX = re.compile(r'input/output error|i/o error|network|netzwerk|connection (reset|refused|timed out)|timed out|broken pipe|'
+                    r'host is down|no route to host|stale file handle|winerror (53|59|64|67|121|1231|1232)|'
+                    r'semaphore timeout|resource temporarily unavailable|end of file|ssh: |could not resolve|'
+                    r'error reading header|invalid data found when processing input', re.I)
+
+
+def log_line(msg):
+    """Netz-Ereignisse kurz mitschreiben (HOME/protokolle/Netz-Protokoll.txt, max. ~1 MB)."""
+    try:
+        f = HOME / 'protokolle' / 'Netz-Protokoll.txt'
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if f.exists() and f.stat().st_size > 1_000_000:
+            f.write_text('', encoding='utf-8')
+        with f.open('a', encoding='utf-8') as fh:
+            fh.write(time.strftime('%d.%m.%Y %H:%M:%S') + ' · ' + msg + '\n')
+    except OSError:
+        pass
+    print(msg, flush=True)
+
+
+def _reach(path, t=8):
+    """Ordner erreichbar? (mit Zeitlimit – ein weggebrochenes NAS hängt sonst lange)"""
+    box = {}
+
+    def go():
+        try:
+            box['ok'] = os.path.isdir(path)
+        except OSError:
+            box['ok'] = False
+    th = threading.Thread(target=go, daemon=True)
+    th.start()
+    th.join(t)
+    return bool(box.get('ok'))
+
+
+def net_ok(j):
+    """Sind Quelle, Ziel (und bei Extern der Extern-PC) erreichbar?"""
+    try:
+        if not _reach(str(Path(j['src']).parent)) or not _reach(str(Path(j['folder']))):
+            return False
+    except (KeyError, TypeError, ValueError):
+        return True
+    if j.get('slot') == 'mini':
+        return mini_run('true', 12)[0] == 0
+    return True
+
+
+def net_watch(j, p):
+    """Wächter während der Umwandlung: bricht das Netz weg, wird FFmpeg angehalten und wartet, bis alles wieder da ist."""
+    while p.poll() is None and not j.get('cancel'):
+        time.sleep(5)
+        if p.poll() is not None or j.get('cancel') or j.get('paused') or net_ok(j):
+            continue
+        j['netseen'] = True
+        sus = j.get('slot') != 'mini' and not j.get('thr')
+        if sus:
+            suspend(p, True)
+        else:
+            if j.get('slot') == 'mini':
+                try:
+                    mini_signal(j, 'STOP')
+                except Exception:  # noqa: BLE001
+                    pass
+        j['state'], j['hold'] = 'wartet-netz', '📡 Netz/NAS weg – angehalten, wartet auf Verbindung'
+        log_line('Netz weg – %s angehalten, warte auf Verbindung' % j.get('name'))
+        while not j.get('cancel') and p.poll() is None and not net_ok(j):
+            time.sleep(5)
+        if sus:
+            suspend(p, False)
+        elif j.get('slot') == 'mini' and p.poll() is None:
+            try:
+                mini_signal(j, 'CONT')
+            except Exception:  # noqa: BLE001
+                pass
+        if j.get('state') == 'wartet-netz':
+            j['state'], j['hold'] = 'läuft', ''
+        log_line('Netz wieder da – %s läuft weiter' % j.get('name'))
+
+
+def net_wait_restart(j):
+    """Nach einem Abbruch durch Netzausfall: warten bis Netz/NAS wieder da sind, dann den Film von vorn neu starten (ohne Grenze)."""
+    j['state'], j['error'], j['proc'] = 'wartet-netz', '', None
+    j['hold'] = '📡 Netz/NAS weg – startet neu, sobald die Verbindung wieder da ist'
+    j['netn'] = j.get('netn', 0) + 1
+
+    def loop(jj=j):
+        time.sleep(10)
+        while not jj.get('cancel') and not net_ok(jj):
+            time.sleep(10)
+        if jj.get('cancel'):
+            jj['state'], jj['hold'] = 'abgebrochen', ''
+            return
+        jj.update(state='wartet', pct=0, hold='', phase='', netseen=False)
+        log_line('Netz wieder da – %s startet neu' % jj.get('name'))
+        QEVENT.set()
+    threading.Thread(target=loop, daemon=True).start()
+
+
+def net_failed(j, txt=''):
+    """War der Fehler (wahrscheinlich) ein Netzausfall? Dann nicht als Fehler werten, sondern warten + neu starten."""
+    if j.get('cancel'):
+        return False
+    if j.get('netseen') or not net_ok(j):
+        return True
+    # Netz ist gerade wieder da, Fehlertext klingt aber nach Netz: höchstens 3× ohne gesehenen Ausfall wiederholen
+    return bool(NET_RX.search(txt or '')) and j.get('netn', 0) < 3
+
+
 def run_job(j):
     folder = Path(j['folder'])
     folder.mkdir(parents=True, exist_ok=True)
@@ -1025,6 +1133,7 @@ def run_job(j):
             p = popen(cmd, cwd=str(work))
         j['proc'] = p
         apply_limit(p, slot=j.get('slot', 'cpu'))
+        threading.Thread(target=net_watch, args=(j, p), daemon=True).start()
         errbuf = []
         threading.Thread(target=lambda: errbuf.extend(p.stderr.read().decode('utf-8', 'replace').splitlines()[-40:]), daemon=True).start()
         cur = {}
@@ -1055,8 +1164,15 @@ def run_job(j):
             j['state'] = 'abgebrochen'
             return
         if p.returncode != 0:
-            tmp.unlink(missing_ok=True)
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
             txt = '\n'.join(log[-12:])
+            if net_failed(j, txt):
+                log_line('Abbruch durch Netzausfall bei %s – warte und starte neu' % j.get('name'))
+                net_wait_restart(j)
+                return
             hw = any(a in HW_ENCODERS for a in args) and j.get('slot') != 'mini'
             j['error'] = ('Die Grafikkarte konnte dieses Video nicht kodieren – bitte beim Encoder „Software“ wählen.\n' if hw else '') + txt
             j['state'] = 'fehler'
@@ -1122,7 +1238,10 @@ def worker(slot='cpu'):
         try:
             run_job(j)
         except Exception as e:  # noqa: BLE001
-            j['state'], j['error'] = 'fehler', str(e)
+            if isinstance(e, OSError) and net_failed(j, str(e)):
+                net_wait_restart(j)
+            else:
+                j['state'], j['error'] = 'fehler', str(e)
         j['proc'] = None
         if j.get('state') == 'fehler' and not j.get('cancel'):
             err_log(j)
@@ -1792,7 +1911,7 @@ def cancel_job(jid):
 
 
 def busy():
-    return any(j['state'] in ('läuft', 'wartet') for j in JOBS.values())
+    return any(j['state'] in ('läuft', 'wartet', 'wartet-netz') for j in JOBS.values())
 
 
 AWAKE = {'state': None, 'off_at': 0, 'info': 'aus'}

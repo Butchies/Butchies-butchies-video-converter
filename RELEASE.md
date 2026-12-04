@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Netzausfall (Router/NAS weg): Umwandlung wird angehalten und wartet, bis die Verbindung wieder da ist, dann geht es weiter. Bricht FFmpeg trotzdem ab, startet der Film nach der Rückkehr des Netzes von selbst neu – ohne Fehler, ohne Grenze. Protokoll: Netz-Protokoll.txt.
 - Fehler behoben: HDR-Filme brachen beim Umwandeln in normales Bild ab („no path between colorspaces“), wenn der Datei Farbangaben fehlten. Der Farbraum wird jetzt fest angegeben.
 - Extern: Fortschrittsfenster zeigt jetzt das Kabel-Netz (LAN) des Extern-PCs statt WLAN; Knopf zum Wieder-Öffnen im KI-Monitor von Extern.
 - Doppelt-/Fehler-/Unsicher-Fenster sind jetzt groß und mit der Ecke unten rechts selbst größer/kleiner ziehbar (Größe wird gemerkt).

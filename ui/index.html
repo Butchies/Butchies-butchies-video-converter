@@ -2234,18 +2234,18 @@ setTimeout(guide212,7000);
 
 /* 5: Kopfzeile Intern/Extern */
 function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBtn');if(!q)return;b=document.createElement('span');b.id='ieBar';b.className='iebar';q.parentNode.insertBefore(b,q.nextSibling)}
-  api('/api/jobs').then(r=>{const f=s=>{const L=r.jobs.filter(j=>s?j.slot==='mini':j.slot!=='mini'),d=L.filter(j=>j.state==='fertig').length,run=L.filter(j=>j.state==='läuft'),open=L.filter(j=>['läuft','wartet','fertig'].includes(j.state)).length;
+  api('/api/jobs').then(r=>{const f=s=>{const L=r.jobs.filter(j=>s?j.slot==='mini':j.slot!=='mini'),d=L.filter(j=>j.state==='fertig').length,run=L.filter(j=>j.state==='läuft'||j.state==='wartet-netz'),open=L.filter(j=>['läuft','wartet','fertig','wartet-netz'].includes(j.state)).length;
       const p=run.length?Math.floor(run.reduce((a,j)=>a+(j.pct||0),0)/run.length):0;f.p=p;return open?`${d}/${open}${run.length?' · '+p+' %':''}`:'–'};
     const ti=f(false),pi=f.p,te=f(true),pe=f.p;const t=`<span class="btn sm" data-ie="i" title="Intern (dieser PC): ${ti}"><span class="iet">Intern ${ti}</span><i class="iep"><i style="width:${pi}%"></i></i></span><span class="btn sm" data-ie="e" title="Extern (KI-Maschine): ${te}"><span class="iet">Extern ${te}</span><i class="iep"><i style="width:${pe}%"></i></i></span>`;
     if(b._h!==t){b._h=t;b.innerHTML=t;b.querySelector('[data-ie=i]').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main',"showTab('conv')")}else showTab('conv')};b.querySelector('[data-ie=e]').onclick=()=>{if(M2)m2MiniSwitch(true);else{const w=wapi();if(w&&w.send)w.send('m2','m2MiniSwitch(true)')}}}
     try{batchWin(r.batch||{})}catch(e){}
     /* 2.17.12: Extern-Liste mit dem echten Stand vom Server abgleichen (auch nach Neustart / wenn Jobs ohne Verknüpfung laufen) */
-    try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
+    try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet-netz':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
       r.jobs.filter(j=>j.slot==='mini').forEach(j=>by.set(String(j.src||'').toLowerCase(),j));let ch=false;
       Q.forEach(q=>{if(!q.mini)return;const j=by.get(String(q.path||'').toLowerCase());if(!j||(q.ignJ&&q.ignJ===j.id))return;const s=SM[j.state]||q.state,p=(j.pct||0)/100;if(s==='err'&&j.error&&q.err!==j.error){q.err=j.error;ch=true}
         if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;const el=document.querySelector(`.qi[data-id="${q.id}"] .bar i`);if(el)el.style.width=p*100+'%';else ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size}});
       if(ch){try{renderQ()}catch(e){}try{mnDraw()}catch(e){}}}}catch(e){}
-    try{if(typeof isMini2==='function'&&isMini2())mnModeMark(r.jobs.some(j=>j.slot==='mini'&&['läuft','wartet','fertig-lokal','wartet-neu'].includes(j.state)))}catch(e){}
+    try{if(typeof isMini2==='function'&&isMini2())mnModeMark(r.jobs.some(j=>j.slot==='mini'&&['läuft','wartet','fertig-lokal','wartet-neu','wartet-netz'].includes(j.state)))}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2()&&$('#mnMonCard')){const j=r.jobs.find(x=>x.slot==='mini'&&x.state==='läuft');
       const f=(id,v)=>{const e=$('#'+id);if(e&&e.textContent!==v)e.textContent=v};
       if(!j){f('mnMonFile','bereit');['mnMP','mnMS','mnMB','mnME'].forEach(k=>f(k,'–'));f('mnMRun','')}
@@ -3761,7 +3761,7 @@ async function realRun(pl,s,startMsg){
     const byId={};r.jobs.forEach(j=>byId[j.id]=j);
     let running=null;const runs=[];
     for(const q of Q){const j=q.jid&&byId[q.jid];if(!j)continue;
-      const ns={läuft:'run',wartet:'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
+      const ns={läuft:'run','wartet-netz':'run',wartet:'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
       if(ns!==q.state){
         if(ns==='run'){log('',(q.run||q.a).compat?`▶ 🌍 ${esc(q.name)}`:(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
         if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;learnJob(q,j)}
