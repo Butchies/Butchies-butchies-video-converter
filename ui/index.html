@@ -189,8 +189,10 @@ body:not(.real) .real-only{display:none!important}
 .brand #verBadge{display:inline-block;margin-top:4px;padding:2px 9px;font-size:11px;width:max-content;max-width:none;white-space:nowrap;overflow:visible}
 .mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--on);background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 6px 20px var(--glow)}
 .mark svg{width:20px;height:20px}
-.ai-mark{display:inline-block;background:linear-gradient(110deg,var(--a) 0%,var(--b) 45%,#fff6dc 50%,var(--b) 55%,var(--a) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aishine 1.8s ease-in-out infinite;padding:0 .04em;font-weight:800}
+.ai-mark{display:inline-block;background:linear-gradient(110deg,var(--a) 0%,var(--b) 45%,#fff6dc 50%,var(--b) 55%,var(--a) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .04em;font-weight:800}
 @keyframes aishine{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
+/* 3.0.38: Kopfzeile schimmert nur kurz alle 10 s (Klasse .go per Skript), Start/Abschied wie vorher dauernd */
+.sp-title .ai-mark,.g-tag .ai-mark{animation:aishine 1.8s ease-in-out infinite}.ai-mark.go{animation:aishine 1.8s ease-in-out 1}
 .badge{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--a) 14%,transparent);color:color-mix(in srgb,var(--a) 75%,var(--text));border:1px solid color-mix(in srgb,var(--a) 35%,transparent)}
 .tabs{display:flex;gap:4px;padding:4px;border-radius:13px;background:var(--panel);border:1px solid var(--line)}
 .tab{min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:700;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;gap:6px}
@@ -3303,6 +3305,7 @@ function pPause(){if(P.mode==='video'||P.mode==='stream')vid.pause();P.play=fals
 function pToggle(){pIsPlay()?pPause():pPlay()}
 function pSeek(t){t=clamp(t,0,pDur());if(P.mode==='stream'){const pl=!vid.paused;P.off=t;vid.src=streamUrl(t);if(pl)vid.play().catch(()=>{});return}if(P.mode==='video')vid.currentTime=t;else if(P.mode==='demo'){P.t=t;drawScene(dcx,1280,720,t,P.item&&P.item.name)}}
 function pStep(d){pPause();pSeek(pCur()+d/P.fps)}
+setInterval(()=>{if(document.hidden)return;const m=document.querySelector('.top .ai-mark');if(!m)return;m.classList.add('go');setTimeout(()=>m.classList.remove('go'),1900)},10000);
 const LOOPC={};
 (function loop(now){
   if(P.mode==='demo'&&P.play){P.t+=(now-P.last)/1000*(+$('#pRate').value);P.last=now;if(P.t>=P.dur){P.t=P.dur;P.play=false}drawScene(dcx,1280,720,P.t,P.item&&P.item.name)}
