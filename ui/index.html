@@ -2159,7 +2159,7 @@ var VBASE=VBASE||'';function verMode(){const b=document.body.classList,v=$('#ver
   const m=b.contains('span')?'🖥🖥 1 Fenster über 2 Monitore':(b.contains('dual')||b.contains('m2'))?'🖥🖥 2 Fenster':'🖥 1 Monitor';
   let base=VBASE;if(isMini2()){const i=MN.info||{};base=VBASE.split(' · ')[0]+' · Extern: '+(i.name||'nicht verbunden')+(i.gpu?' · '+gpuShort(i.gpu):'')+(i.cores?' · '+i.cores+' Kerne':'')}
   const t=base+' · '+m;if(v.dataset.v!==t){v.dataset.v=t;v.textContent=t}}
-setInterval(verMode,1000);
+setInterval(()=>{if(!document.hidden)verMode()},1000);
 /* ---------- Extern (Linux-Rechner im LAN, Arbeit per SSH) ---------- */
 const MN={ok:false,conf:{},info:{},err:'',st:{},done:[]};
 const mnUse=()=>!!(MN.conf&&MN.conf.on&&MN.ok);
@@ -2319,7 +2319,7 @@ function hdrExt(){if(!document.body.classList.contains('mini2'))return;const b=d
   if(!c){c=document.createElement('span');c.id='hdrExt';b.after(c);document.body.classList.add('hdrext')}
   const n=(document.getElementById('mnName')||{}).textContent||'',s=document.getElementById('mnState'),t=n+'|'+(s?s.innerHTML+s.className:'');if(c.dataset.v===t)return;c.dataset.v=t;
   c.innerHTML='<span>'+esc(n)+'</span>'+(s?'<span class="'+esc(s.className)+'" style="color:'+esc(getComputedStyle(s).color)+'">'+s.innerHTML+'</span>':'')}
-setInterval(hdrExt,1500);
+setInterval(()=>{if(!document.hidden)hdrExt()},1500);
 function extBig(){const h=$('.mn-head'),c=$('#extAuto');if(!h||!c||$('#extBig'))return;const l=c.closest('label');const big=document.createElement('label');big.id='extBig';big.className='extbig';big.title=l?l.textContent.trim():'';
   big.innerHTML='<span>Auto-Nachschub</span>';big.prepend(c);const n=$('#extAutoN');if(n){n.style.width='48px';big.append(n,document.createTextNode(' Filme'))}
   const stp=h.querySelector('#mnPause');h.insertBefore(big,stp);const f=l&&l.closest('.f');if(f)f.style.display='none';const st=$('#extAutoSt');if(st){st.style.cssText='font-size:12px;margin-left:6px';h.insertBefore(st,stp)}}
@@ -2357,7 +2357,7 @@ function viewOpts(){document.body.classList.toggle('apcompact',KV.get('bvc-apcom
 function ptopMove(){const p=$('.ptop'),f=$('#fmtCard');if(!p||!f||$('#fmtHead'))return;const c=document.createElement('div');c.className='card real-only';c.id='fmtHead';c.style.marginTop='14px';
   const h2=f.querySelector(':scope>h2'),row=f.querySelector(':scope>.row');if(!h2||!row)return;c.append(h2,row);p.appendChild(c);if(!f.querySelector('#fmtOut:not([hidden])'))f.style.display='';}
 setTimeout(ptopMove,800);
-setTimeout(viewOpts,1500);setInterval(viewOpts,5000);
+setTimeout(viewOpts,1500);setInterval(()=>{if(!document.hidden)viewOpts()},5000);
 document.addEventListener('click',e=>{const w=e.target.closest('body.cmpcompact #cmpTbl .qwrap');if(w)w.classList.toggle('open');const m=document.querySelector('.mkmenu[open]');if(m&&!e.target.closest('.mkmenu'))m.open=false});
 /* Professionelle Symbole: bunte Emojis -> schlichte Linien-Symbole (Farbe = Schriftfarbe) */
 {const C=(r)=>`<circle cx="12" cy="12" r="${r}"/>`,P={
@@ -2416,7 +2416,7 @@ function m2MiniSwitch(want){if(!M2||MINI2){return}const b=document.body,has=b.cl
 function mnPush(){if(M2)return;const w=wapi();if(!w||!w.send||!(MINIWIN||(document.body.classList.contains('dual')&&DOPEN)))return;
   const items=Q.filter(q=>q.mini).map(mnRow);
   const sig=JSON.stringify(items);if(sig===MN.psig)return;MN.psig=sig;w.send('m2',`mnSync(${JSON.stringify(sig)})`)}
-setInterval(()=>{try{mnPush()}catch(e){}},1500);
+setInterval(()=>{if(document.hidden)return;try{mnPush()}catch(e){}},1500);
 function mnSync(j){try{MN.remote=JSON.parse(j)}catch(e){MN.remote=[]}if(mnOn())mnDraw()}
 function miniStartMain(){const L=mnQ().filter(q=>['wait','stop','err'].includes(q.state));if(!L.length)return;L.forEach(q=>{q.state='wait'});goConvert(L.length,new Set(L.map(q=>q.id)))}
 function mnOpenNow(){mnDraw();mnPoll()}
@@ -2976,7 +2976,7 @@ function bgDraw(){
   $('#bgShowBtn').hidden=!e.show;$('#bgX').hidden=!!e.keep;$('#bgX').title=e.stop?'Abbrechen':'Ausblenden'}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#bgShowBtn,#bgX');if(!b||!BGCUR)return;
   const c=BGCUR;if(b.id==='bgShowBtn'){if(!c.stop)bgSet(c.k,null);c.show&&c.show()}else{if(c.stop)api('/api/task-cancel',{id:c.stop}).catch(()=>{});bgSet(c.k,null)}});
-setInterval(()=>{try{bgDraw()}catch(e){}},700);
+setInterval(()=>{if(document.hidden)return;try{bgDraw()}catch(e){}},700);
 /* ---------- Format-Scan: eigener Vergleich alt/neu (eigene Markierung, getrennt vom Ordner-Abgleich) ---------- */
 const FMT=new Map(),FSEL=new Set();let FRUN=false,FTAB='all',FLIM=200,FSHOWN=false;
 const fmtFiles=()=>{const seen=new Set();return [...DIR.B].filter(x=>x.full&&VID.test(x.name)&&!seen.has(x.full)&&seen.add(x.full))};
@@ -3068,7 +3068,7 @@ async function fmtScan(){
   finally{FRUN=false;$('#fmtScan').disabled=false;$('#fmtScan').textContent='🔍 Scannen';fmtRender()}
 }
 function fmtWhoUi(){const e=$('#fmtWho');if(!e)return;$('#fmtWhoW').hidden=true;if(!e.dataset.init){e.dataset.init=1;e.checked=KV.get('bvc-fmtwho')!=='0';e.onchange=()=>KV.set('bvc-fmtwho',e.checked?'1':'0')}}
-setInterval(()=>{try{fmtWhoUi()}catch(e){}},2000);
+setInterval(()=>{if(document.hidden)return;try{fmtWhoUi()}catch(e){}},2000);
 function fmtConvert(l,who){if(!l.length)return;
   cpSet($('#fmtMode').value);FMT_NOW=$('#fmtMode').value;bgSet('fmt',null);FSEL.clear();fmtRender();WHO_NOW=null;procEntries(l,false,who||'main')}
 $('#fmtScan').onclick=fmtScan;
@@ -3093,7 +3093,7 @@ $('#fmtTbl').onclick=e=>{const t=e.target;
   const b=t.closest('[data-fplay],[data-fdel],[data-fproc]');if(!b)return;const d=b.dataset,x=entry(d.fplay||d.fdel||d.fproc);if(!x)return;
   d.fplay?playEntry(x):d.fdel?askDelete([x],'Format-Scan · Löschen'):fmtConvert([x])};
 /* nach Löschen/Neu-Einlesen die Liste auffrischen */
-setInterval(()=>{if(FSHOWN&&!FRUN&&fmtSig()!==FSIG)fmtRender()},1500);
+setInterval(()=>{if(!document.hidden&&FSHOWN&&!FRUN&&fmtSig()!==FSIG)fmtRender()},1500);
 
 /* Toast */
 let tsTimer=null;
@@ -4052,7 +4052,7 @@ function detRefresh(){if(!$('#detDlg').open)return;const q=Q.find(x=>x.id===DET)
   const sig=[q.state,Math.floor((q.prog||0)*100),q.slot,q.err,q.out,!!PROBE[pkey(q,q.a)],probeRun&&probeRun.key].join('|');if(sig!==DETSIG){DETSIG=sig;detRender()}}
 function openDet(id){DET=id;DETSIG='';detRender();const d=$('#detDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}}
 $('#detDlg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const b=$('#detBox [data-dnav="'+(e.key==='ArrowRight'?1:-1)+'"]');if(b&&!b.disabled)b.click()}});
-setInterval(()=>{try{detRefresh();if($('#queueDlg').open)qdRender()}catch(e){}},1500);
+setInterval(()=>{if(document.hidden)return;try{detRefresh();if($('#queueDlg').open)qdRender()}catch(e){}},1500);
 
 /* ---------- Warteschlangen-Fenster (Knopf oben in der Kopfzeile) ---------- */
 /* Die laufende Umwandlung steht oben bei der Warteschlange (keine Leiste unten mehr) */
@@ -4061,7 +4061,7 @@ function qRunInfo(){const done=Q.filter(x=>x.state==='done').length,tot=Q.filter
 function qBadge(){const b=$('#qBadge');if(!b)return;const run=Q.some(x=>x.state==='run');b.hidden=!Q.length;
   b.textContent=run?Math.max(0,Math.floor(parseFloat($('#pAllT').textContent)||0))+' %':Q.length;b.classList.toggle('run',run);
   const t=RUN.on?qRunInfo():'Warteschlange öffnen';if($('#queueBtn').title!==t)$('#queueBtn').title=t}
-setInterval(()=>{try{qBadge()}catch(e){}},1000);
+setInterval(()=>{if(document.hidden)return;try{qBadge()}catch(e){}},1000);
 let QDSIG='';
 function qdRender(){const d=$('#queueDlg');if(!d||!d.open)return;
   const sig=Q.map(q=>[q.id,q.state,Math.floor((q.prog||0)*100),q.a&&q.a.score,q.slot].join(':')).join('|')+RUN.on+RUN.pause+(RUN.on?qRunInfo():'');if(sig===QDSIG)return;QDSIG=sig;
@@ -4551,7 +4551,7 @@ async function toggleFull(){const w=window.pywebview&&window.pywebview.api;let o
 $('#winFull').onclick=toggleFull;
 $('#winMon').onclick=async()=>{const w=window.pywebview&&window.pywebview.api;if(w&&w.next_monitor)await w.next_monitor()};
 async function monUi(){const w=window.pywebview&&window.pywebview.api;if(!w||!w.monitor_count)return;const n=await w.monitor_count().catch(()=>1);$('#winMon').hidden=!(n>1)}
-addEventListener('pywebviewready',()=>{setTimeout(monUi,600);setInterval(monUi,5000)});
+addEventListener('pywebviewready',()=>{setTimeout(monUi,600);setInterval(()=>{if(!document.hidden)monUi()},20000)});
 addEventListener('resize',()=>{const w=window.pywebview&&window.pywebview.api;if(document.body.classList.contains('full')&&w&&w.fit_full)w.fit_full()});
 addEventListener('keydown',e=>{if(e.key==='F11'){e.preventDefault();toggleFull()}else if(e.key==='Escape'&&document.body.classList.contains('full'))toggleFull()});
 $('#oPick').onclick=async()=>{try{const r=await api('/api/pick',{kind:'folder',start:$('#oDir').value});if(r.paths[0]){$('#oDir').value=r.paths[0];api('/api/config',{outdir:r.paths[0],beside:false}).then(x=>{if(INFO)INFO.outdir=x.outdir});update()}}catch(e){toast(e.message)}};
@@ -4919,7 +4919,7 @@ function pstDraw(){if(!PST.on)return;const q=P.item||{},row=(n,v)=>`${n}: <b>${v
   if(k.includes('sharp'))h+=row('KI-Schärfe',UPN[+$('#pUp').value]);
   if(k.includes('clock'))h+=row('Uhrzeit',new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
   $('#pStats').innerHTML=h||'Nichts ausgewählt – ⚙ zum Einstellen'}
-setInterval(pstDraw,500);pstCfg();pstToggle(PST.on);
+setInterval(()=>{if(!document.hidden)pstDraw()},500);pstCfg();pstToggle(PST.on);
 $('#pStatBtn').onclick=()=>pstToggle();$('#fsStatBtn').onclick=e=>{e.stopPropagation();pstToggle()};
 $('#fsStatCfg').onclick=e=>{e.stopPropagation();$('#pStatCfg').hidden=!$('#pStatCfg').hidden};
 $('#pStatBtn').oncontextmenu=e=>{e.preventDefault();$('#pStatCfg').hidden=!$('#pStatCfg').hidden};

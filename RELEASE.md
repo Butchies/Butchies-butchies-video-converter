@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Sparsamer im Hintergrund (nichts sieht anders aus):** Anzeigen, die sich nur auffrischen, pausieren, solange das Fenster minimiert oder verdeckt ist (weniger Prozessor/Akku). Die Monitor-Abfrage läuft alle 20 statt alle 5 Sekunden. Fertige Hintergrund-Aufgaben (große Dateilisten vom Einlesen) bleiben nicht mehr unbegrenzt im Speicher.
 - **NAS einrichten ohne Tipparbeit:** Knopf „PowerShell öffnen & einrichten“ startet ein PowerShell-Fenster mit allem fertig (Benutzer und NAS-Adresse stehen schon drin) – nur das NAS-Passwort eintippen. Die Einrichtung bleibt dauerhaft, auch nach einem NAS-Neustart (Schlüssel wird auf dem Datenlaufwerk gesichert und beim Start wiederhergestellt).
 - Format-Fenster (Extern): Option „Für heute merken“ entfernt – das Fenster kommt jetzt immer (vorher konnte man danach nicht mehr auswählen).
 - Extern-Liste im Modus Automatisch zeigt die Qualität jetzt auch rechts oben („verkleinern · ~85 · Sehr gut“) – ohne vorher auf Manuell zu wechseln.

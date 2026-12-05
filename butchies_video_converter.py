@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.36'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.37'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -2527,6 +2527,12 @@ def task_update(tid):
 
 def start_task(fn, *args):
     tid = secrets.token_hex(6)
+    try:   # fertige Aufgaben (große Dateilisten!) nicht ewig im Speicher halten: nur die letzten 8 behalten
+        done = [k for k, v in TASKS.items() if v.get('state') != 'läuft']
+        for k in done[:-8]:
+            TASKS.pop(k, None)
+    except Exception:  # noqa: BLE001
+        pass
     TASKS[tid] = {'id': tid, 'state': 'läuft', 'pct': 0, 'phase': 'Starte …'}
 
     def go():
