@@ -4251,7 +4251,7 @@ $('#bMissing').onclick=async()=>{
     try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
     finally{b.disabled=false}}
   missOpen()};
-window.bvcCp={realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
+window.bvcCp={cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){
@@ -4645,6 +4645,8 @@ function drawStats(){
   <div class="stsec real-only"><h3>🩺 Systemprüfung<span class="sp"></span><button class="btn sm pri" id="stSys">Protokoll erstellen</button></h3>
     <p class="hint" style="margin:0">Sammelt alles für die Fehlersuche (Windows, Grafikkarten, Monitore, Anzeige, Encoder, letzte Meldungen) in eine Textdatei auf deinem <b>Desktop</b>. Die Datei einfach an Claude schicken. Tipp: vorher die Situation herstellen, in der etwas hängt (z. B. 2 Monitore in der „falschen“ Richtung) und ca. 30 s normal klicken.</p>
     <div class="hint" id="stSysP" style="margin:8px 0 0"></div></div>
+  <div class="stsec"><h3>⚙️ Meine Einstellungen<span class="sp"></span><button class="btn sm pri" id="stCfg">Anzeigen &amp; kopieren</button></h3>
+    <p class="hint" style="margin:0">Zeigt, was bei dir im Hauptfenster (Normal) eingestellt ist – Text kopieren und an Claude schicken, dann kann er genau damit rechnen.</p></div>
   <div class="stsec"><h3>🧠 Die KI lernt mit<span class="sp"></span><button class="btn sm" id="stLearnReset">Gelerntes zurücksetzen</button></h3>
     <div class="kpi"><div><small>Filme gelernt</small><b>${LEARN.n||0}</b></div><div><small>Restzeit-Genauigkeit</small><b>${LEARN.eta!=null?'± '+Math.round(LEARN.eta*100)+' %':'–'}</b></div>
     <div><small>Note-Korrektur</small><b>${LEARN.qn>=2?(LEARN.qOff>=0?'+':'')+LEARN.qOff.toFixed(1).replace('.',','):'–'}</b><small>${LEARN.qn||0} Messungen</small></div><div><small>Qualitätsstufen gemerkt</small><b>${Object.keys(LEARN.crf||{}).length}</b></div></div>
@@ -4653,6 +4655,7 @@ function drawStats(){
   $('#stLearnReset').onclick=()=>ask('Gelerntes zurücksetzen?','<p>Die KI fängt wieder bei den Standardwerten an (Hardware-Test bleibt).</p>',[{t:'Abbrechen'},{t:'Zurücksetzen',cls:'pri',fn:()=>{LEARN={spd:{},sn:{},n:0,eta:null,qOff:0,qn:0,crf:{}};benchLearn(STD.bench);saveLearn();drawStats();update()}}]);
   const bb=$('#stBench');if(bb)bb.onclick=()=>runBench(false);
   const sy=$('#stSys');if(sy)sy.onclick=sysCheck;
+  const sc=$('#stCfg');if(sc)sc.onclick=cfgShow;
 }
 let BENCHING=false;
 async function runBench(quiet){
@@ -5098,6 +5101,28 @@ function diagToggle(){if(DIAG){DIAG.remove();DIAG=null;$$('.dtest').forEach(x=>x
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='d'||e.key==='D')){e.preventDefault();diagToggle()}});
 
 /* ---------- Systemprüfung: Protokoll für die Fehlersuche ---------- */
+/* 3.0.30: Einstellungen als Text (Hauptfenster Normal) zum Weitergeben */
+function cfgText(){
+  const L=[],st=settings(),o=st.out;let ps=[];try{ps=parSlots()}catch(e){}
+  L.push('Butchies Video Converter AI – Einstellungen '+new Date().toLocaleString('de-DE'));
+  L.push('Version: '+((INFO&&(INFO.show||INFO.version))||'?')+' ('+((INFO&&INFO.version)||'')+')');
+  L.push('Fenster: '+(typeof isMini2==='function'&&isMini2()?'Extern (Monitor 2)':'Intern (Haupt)'));
+  L.push('Modus: '+(AUTO&&AUTO.on!==undefined?(AUTO.on?'Autopilot':'Manuell'):(S.mode||'?'))+' · Format-Zeile: '+(cpMode()||'Normal'));
+  L.push('');L.push('— Bild —');
+  L.push('Codec/Encoder: '+st.fam+' / '+st.enc+' ('+st.kind+') · Profil '+st.profName+' · '+st.bits+' Bit · Preset '+st.pre+' · Tune '+st.tune+' · Level '+st.lvl);
+  L.push('Modus: '+st.mode+' · CRF '+st.crf+' · Ziel-Note '+st.vm+' · Mindest-Note '+st.minQ+' · 2-Pass '+st.twoPass+' · Zielgröße Auto '+st.autoSz);
+  L.push('Auflösung max.: '+(st.maxH||'Original')+' · FPS '+(st.fps||'Original')+' · HDR: '+st.hdrMode+' · Container '+st.cont);
+  L.push('— Ton —');L.push('Codec '+st.aud+' · '+st.abr+' kbit/s · Kanäle '+(st.ch||'Original'));
+  L.push('— Arbeiter —');L.push('Aktiv: '+(ps.join(', ')||'?'));
+  try{ps.forEach(sl=>{const x=settingsFor(sl);L.push('  '+sl+': '+x.enc+' · Preset '+x.pre+' · '+(x.twoPass?'2-Pass':'1-Pass')+' · CRF '+x.crf)})}catch(e){}
+  try{((INFO&&INFO.workers)||[]).forEach(w=>L.push('  Gerät '+w.slot+': '+(w.name||'')+(w.ok?'':' (aus)')+' · '+Object.entries(w.enc||{}).map(([k,v])=>k+'='+v).join(' ')))}catch(e){}
+  try{const lo=$('#ldSteps .on,#ldSteps .act');L.push('Auslastung: '+(typeof LOAD!=='undefined'?LOAD:'?')+' %')}catch(e){}
+  L.push('— Ausgabe —');L.push('Ordner: '+(o.dir||'neben der Quelle')+' · Name: '+o.name+' · Gruppe: '+o.grp+' · Start: '+o.start+' · danach: '+o.after);
+  try{L.push('Lernen: '+(LEARN.n||0)+' Filme, Note-Korrektur '+(LEARN.qOff!=null?LEARN.qOff:'–'))}catch(e){}
+  return L.join('\n');
+}
+async function cfgShow(){const t=cfgText();let ok=false;try{ok=await copyTxt(t)}catch(e){}
+  ask('⚙️ Meine Einstellungen',`<p class="hint" style="margin:0 0 8px">${ok?'✓ Schon kopiert – einfach bei Claude einfügen.':'Bitte markieren und kopieren.'}</p><textarea readonly style="width:100%;height:320px;font:12px monospace">${esc(t)}</textarea>`,[{t:'Nochmal kopieren',cls:'pri',fn:()=>copyTxt(t)},{t:'Schließen'}])}
 async function sysCheck(){const p=$('#stSysP');if(p)p.textContent='⏳ Prüfe System … (ca. 10 s)';
   const client={Fenster:`${innerWidth}×${innerHeight} · Pixel-Faktor ${devicePixelRatio}`,'2 Monitore aktiv':isSpan(),'Studio-Seite':KV.get('bvc-spanswap')==='1'?'getauscht':'normal',
     Aufteilung:SPAN,'Bild-Lücken (ms, Uhrzeit)':DGAP,'Lange Aufgaben (ms, Uhrzeit)':DLT,'Letzte Klicks':DCLK,Design:document.body.dataset.theme,

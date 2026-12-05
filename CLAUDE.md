@@ -162,3 +162,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.28: `extDoneAdd`/`extDoneList` (KV `bvc-extdone`, letzte 5 fertige Extern-Filme {k,n,t}); `mnDraw` zeigt daraus `#mnDone`, `extAutoTick` merkt vor dem Entfernen.
 - 3.0.29 (Fehler): `cpGpus(m)` bildet 'auto' auf 'h265' ab (`w.enc['auto']` war undefined -> `encKind` startsWith-Fehler beim Start). Neue Format-Kennungen immer gegen ALLE `X[m]`-Zugriffe prüfen (CP, cpGpus, w.enc).
 - 3.0.30 (Nutzerwunsch maximale Ersparnis): Format-Gate in `realStart0` für reine Mini-Starts in BEIDEN Fenstern (`miniStartMain` startet im Hauptfenster!), `compatStart(todo,forced)`. Auto: `cpFam`=h265, `cpAutoK(q)` = kleinste kbit/s für Note `AUTO_T`=72 (Modell hevc_amf), `cpCheck` setzt `shrink` bei ≥ `AUTO_SAVE` 15 % Ersparnis (nicht HDR, nicht eigene Ausgabe).
+- 3.0.31: `cfgText()`/`cfgShow()` (Knopf `#stCfg` im Statistik-Fenster, kopiert Einstellungen Intern/Normal als Text; Test-Export in `bvcCp`).
