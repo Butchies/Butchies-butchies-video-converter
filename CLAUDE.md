@@ -153,3 +153,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.20 (Nutzerwunsch „nur das Poster“): `missScan` zählt nur `*-poster.jpg/png` und `poster|folder|cover|movie` im Filmordner, ein Eintrag je `fmtName` (Name+Jahr), Film da = Video mit gleichem Schlüssel in A oder B. KV jetzt `bvc-missing2` (alte Liste verworfen).
 - 3.0.21: `#bMissing` liest A/B erst per `realScan(side,path,false,true)` neu ein (Nutzer: „muss neu scannen“), dann `missOpen`.
 - 3.0.22 (Nutzer: A war nicht betroffen): `missScan` sucht Poster nur in `DIR.B`; Videos aus A und B zählen als „Film da“ (A wird weiter neu eingelesen).
+- 3.0.23 (Nutzerwunsch): Fehlende Filme: Klick auf `[data-cp]` (Namen) kopiert `missTitle(n)` (Titel bis Jahr/Technik-Wort, Punkte->Leerzeichen) per `copyTxt`; „Liste kopieren“ ebenfalls nur Titel.

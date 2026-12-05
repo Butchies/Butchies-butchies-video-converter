@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Fehlende Filme: Klick auf den Namen kopiert den Filmtitel** (ohne Jahr/Technik-Angaben), zum schnellen Suchen. „Liste kopieren“ gibt jetzt auch nur die Titel.
 - **Fehlende Filme sucht nur noch in Ordner B** (Ordner A wird nur gebraucht, um zu sehen, ob ein Film dort noch liegt).
 - **Fehlende Filme liest die Ordner jetzt vorher neu ein** (wie „Neu abgleichen“), damit die Liste wirklich stimmt.
 - **Fehlende Filme: nur noch das Poster.** Je Film ein Eintrag (Name + Jahr), Logo/Fanart/Info/Untertitel zählen nicht mehr; ein Film gilt als da, wenn er in A oder B liegt.
