@@ -1032,11 +1032,11 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <div class="card"><h2>⚙️ Einstellungen Extern <span class="sub"><button type="button" class="btn sm" id="mnHelp" title="Anleitung: Wie funktioniert der Extern?">❔ Anleitung</button></span></h2>
         <div class="f" style="margin-bottom:10px"><label>🤖 Auto-Nachschub</label><label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12px"><input type="checkbox" id="extAuto"> <span>Extern holt sich selbst je <input type="number" id="extAutoN" min="1" value="5" style="width:48px;padding:1px 4px"> offene Filme aus dem Format-Scan (Ordner B) und startet sie. Wenn die fertig sind, kommen die nächsten. Filme, die schon in einer Liste stehen, nimmt er nie.</span></label><div class="hint" id="extAutoSt"></div></div><div class="f" style="margin-bottom:10px"><label>Wer arbeitet mit?</label><div id="mnWho2" class="trk"></div></div><div class="f" style="margin-bottom:10px"><label>Verteilung</label><select id="mnDist"><option value="auto">KI: wählt pro Film Grafikkarte oder Prozessor</option><option value="fast">So schnell wie möglich (Grafikkarte)</option><option value="quality">Beste Qualität (nur Prozessor, x265)</option></select></div><div class="hint" id="mnWhoInfo2" style="margin:0 0 12px"></div>
         <div class="arows">
-          <div class="arow"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div><select id="mnFmtSel" style="width:auto;max-width:210px"><option value="auto">Automatisch (KI entscheidet)</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC)</option><option value="">wie gewohnt</option></select></div></div>
+          <div class="arow" style="display:none"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div><select id="mnFmtSel" style="width:auto;max-width:210px"><option value="auto">Automatisch (KI entscheidet)</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC)</option><option value="">wie gewohnt</option></select></div></div>
           <div class="arow"><div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ordner-Zuordnung</b><small id="mnMapSum">–</small></div><button type="button" class="btn sm pri" id="mnMapBtn">📁 Ordner ändern</button></div></div>
           <div class="arow"><div class="ahead"><span class="aic">🔌</span><div class="atx"><b>Extern &amp; Zugang</b><small id="mnHostSum">–</small></div><button type="button" class="btn sm pri" id="mnSet">⚙ Zugang ändern</button></div></div>
         </div>
-        <div class="hint" style="margin:10px 0 0">Das Format stellst du für den Extern hier eigenständig ein – unabhängig von Monitor 1.</div>
+        <div class="hint" style="margin:10px 0 0">Das Format fragt der Extern vor jedem Start selbst (Fenster mit 60 Sekunden, Standard: Automatisch).</div>
       </div>
       <div class="card"><h2>📅 Zähler <span class="sub"><button type="button" class="btn sm errbadge" hidden title="Filme mit Fehler ansehen">✕ Fehler <b>0</b></button> <button type="button" class="btn sm" id="mnTReset" title="Filme, Gespart und Laufzeit auf 0 setzen">Zurücksetzen</button></span></h2>
         <div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="mnTF">0</b></div><div><small>Gespart</small><b id="mnTS">–</b></div><div><small>Laufzeit</small><b id="mnTT">–</b></div></div>
@@ -2213,13 +2213,12 @@ function extAutoUi(){const c=$('#extAuto'),n=$('#extAutoN');if(!c||c.dataset.ini
   c.onchange=()=>{KV.set('bvc-extauto',c.checked?'1':'0');extAutoTick()};n.onchange=()=>KV.set('bvc-extauton',String(Math.max(1,+n.value||5)))}
 function extAutoTick(){try{if(window.EXT_ASKING)return;extAutoUi();const st=$('#extAutoSt');if(window.EXT_HOLD){if(st)setT(st,'⏸ gestoppt – startet erst wieder, wenn du auf Start drückst');return}if(!isMini2()||MINIST()){if(st&&MINIST())setT(st,'⏸ aus im Manuell-Modus');return}if(KV.get('bvc-extauto')!=='1'){if(st)setT(st,'');return}
   if(!mnUse()){if(st)setT(st,'⏸ wartet – Extern ist nicht verbunden.');return}
-  if(!cpMode()){if(st)setT(st,'⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).');return}
   const mine=Q.filter(q=>q.mini),busy=mine.some(q=>['run','queued'].includes(q.state)),wait=mine.filter(q=>q.state==='wait'&&!(q.bad&&!q.force));
   /* 2.17.13: Auto-Nachschub hält die Liste klein – nie mehr als N wartende, der Rest bleibt im Format-Scan und kommt später nach */
   /* 2.17.14: im Auto-Modus Übersprungene (schon da) und Fertige von selbst aus der Liste nehmen – und merken, damit sie nicht wiederkommen */
   {let S;try{S=new Set(JSON.parse(KV.get('bvc-extskip')||'[]'))}catch(e){S=new Set()}let C;try{C=JSON.parse(KV.get('bvc-extcnt')||'{}')}catch(e){C={}}const ck=new Set(C.k||[]);let n=0;
    for(let i=Q.length-1;i>=0;i--){const q=Q[i];if(!q.mini)continue;const k=String(q.path||q.name);
-     if(q.state==='skip'||q.cpSkip||(q.state==='done'&&ck.has(k))){S.add(k.toLowerCase());Q.splice(i,1);n++}
+     if(q.state==='done')extDoneAdd(q);if(q.state==='skip'||q.cpSkip||(q.state==='done'&&ck.has(k))){S.add(k.toLowerCase());Q.splice(i,1);n++}
      else if(q.state==='err'){errPark(q);S.add(k.toLowerCase());Q.splice(i,1);n++}}
    if(n){KV.set('bvc-extskip',JSON.stringify([...S].slice(-5000)));try{renderQ()}catch(e){}try{mnDraw()}catch(e){}try{extSave()}catch(e){}}}
   const mine2=Q.filter(q=>q.mini);wait.length=0;mine2.filter(q=>q.state==='wait'&&!(q.bad&&!q.force)).forEach(q=>wait.push(q));
@@ -2330,6 +2329,9 @@ function extFoot(){const card=$('#mnQCard');if(!card||$('#mnFoot'))return;const 
   ['mnStart','mnPause','mnStop'].forEach(id=>{const b=$('#'+id);if(b)f.appendChild(b)});const sp=document.createElement('span');sp.style.flex='1';f.appendChild(sp);
   ['extBig','extAutoSt'].forEach(id=>{const e=$('#'+id);if(e)f.appendChild(e)});card.appendChild(f)}
 setTimeout(extFoot,1600);
+/* 3.0.28: die letzten 5 fertigen Extern-Filme dauerhaft merken (Auto-Aufräumen nimmt Fertige sonst aus der Liste) */
+function extDoneAdd(q){try{let L=JSON.parse(KV.get('bvc-extdone')||'[]');const k=String(q.path||q.name);if(L.some(x=>x.k===k))return;L.push({k,n:q.name,t:Date.now()});KV.set('bvc-extdone',JSON.stringify(L.slice(-5)))}catch(e){}}
+function extDoneList(){try{return JSON.parse(KV.get('bvc-extdone')||'[]')}catch(e){return []}}
 /* 8: Extern-Liste merken */
 function extSave(){if(!isMini2()||!window.EXT_RESTORED)return;const L=Q.filter(q=>q.mini&&['wait','run','queued','stop','err'].includes(q.state)).map(q=>({full:q.path,name:q.name,size:q.size}));KV.set('bvc-extq',JSON.stringify(L))}
 setInterval(extSave,10000);
@@ -2476,7 +2478,7 @@ function mnDraw(){if(!mnOn())return;if(isMini2()){mnFmtApply()}
   const L=(M2?[...Q.filter(q=>q.mini).map(mnRow),...(MN.remote||[])]:mnQ().map(mnRow)),ico={run:'⏳',queued:'🕒',done:'✅',err:'⚠️',stop:'⏹',wait:'🎬',skip:'⏭'};
   $('#mnCount').textContent=L.length?L.length+' Film(e)':'';
   listPatch($('#mnList'),L,mnRowHtml);
-  const dn=L.filter(q=>q.state==='done').slice(-5).reverse();$('#mnDone').html=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr"><span>✅</span><span class="nm">${esc(q.name)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
+  L.filter(q=>q.state==='done').forEach(extDoneAdd);const dn=extDoneList().reverse();$('#mnDone').html=dn.length?dn.map(q=>`<div class="mn-it" style="grid-template-columns:22px 1fr" title="${new Date(q.t).toLocaleString('de-DE')}"><span>✅</span><span class="nm">${esc(q.n)}</span></div>`).join(''):'<small style="color:var(--muted)">–</small>';
   /* Netzwerk + NAS */
   {const rx=st.net,tx=st.up;if(MN.ok&&MN.st&&MN.nlast!==MN.st){MN.nlast=MN.st;MN.nh=MN.nh||[];MN.nh.push([rx||0,tx||0]);if(MN.nh.length>60)MN.nh.shift();MN.totRx=(MN.totRx||0)+(rx||0)*3;MN.totTx=(MN.totTx||0)+(tx||0)*3;MN.pk=Math.max(MN.pk||0,rx||0,tx||0)}
     const H=MN.nh||[],mx=Math.max(1,...H.map(v=>Math.max(v[0],v[1]))),pl=k=>H.map((v,x)=>`${(x/59)*300},${68-v[k]/mx*64}`).join(' ');
@@ -2521,7 +2523,7 @@ function mnTake0(){const w=Q.filter(q=>q.state==='wait'&&!q.off);if(!w.length){t
 $('#mnTake').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main','mnTake0()')}else mnTake0()};
 function mnBack0(){Q.forEach(q=>{if(q.state==='wait')q.mini=false});renderQ();mnDraw()}
 $('#mnBack').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main','mnBack0()')}else mnBack0()};
-$('#mnStart').onclick=()=>{if(M2&&(MN.remote||[]).some(q=>['wait','stop','err'].includes(q.state))){const w=wapi();if(w)w.send('main','miniStartMain()');return}const ids=new Set(mnQ().filter(q=>['wait','stop','err'].includes(q.state)).map(q=>{if(q.state!=='wait')q.state='wait';return q.id}));if(ids.size)goConvert(ids.size,ids);setTimeout(mnDraw,600)};
+$('#mnStart').onclick=()=>{window.EXT_FMT_OK=false;if(M2&&(MN.remote||[]).some(q=>['wait','stop','err'].includes(q.state))){const w=wapi();if(w)w.send('main','miniStartMain()');return}const ids=new Set(mnQ().filter(q=>['wait','stop','err'].includes(q.state)).map(q=>{if(q.state!=='wait')q.state='wait';return q.id}));if(ids.size)goConvert(ids.size,ids);setTimeout(mnDraw,600)};
 $('#mnPause').onclick=async()=>{MN.paused=!MN.paused;await api('/api/pause',{on:MN.paused,slot:'mini'});$('#mnPause').textContent=MN.paused?'▶ Weiter':'⏸ Pause'};
 $('#mnStop').onclick=async()=>{try{const r=await api('/api/jobs');const ids=r.jobs.filter(j=>j.slot==='mini'&&['läuft','wartet'].includes(j.state)).map(j=>j.id);if(ids.length)await api('/api/cancel',{ids})}catch(e){toast(e.message)}};
 /* NAS-Freigaben aus den Ordnern, die das Programm schon kennt (\\\\HOST\\Freigabe\\…) */
@@ -3675,7 +3677,7 @@ function extFmtAsk(n){
   return new Promise(res=>{
     const day=new Date().toISOString().slice(0,10);let mem=null;try{mem=JSON.parse(KV.get('bvc-extask')||'null')}catch(e){}
     if(mem&&mem.d===day&&mem.rem){return res(mem.v)}
-    const cur=EXTFMT();let i=Math.max(0,EXTASK.findIndex(o=>o.v===cur)),left=60,done=false,t;
+    let i=0,left=60,done=false,t;
     const draw=()=>{const o=EXTASK[i];$('#eaCard').innerHTML=`<span class="eaic">${o.ic}</span><b>${o.n}</b><small>${o.d}</small>`;$('#eaCard').classList.remove('eapop');void $('#eaCard').offsetWidth;$('#eaCard').classList.add('eapop');
       $('#eaDots').innerHTML=EXTASK.map((_,k)=>`<i class="${k===i?'on':''}" data-k="${k}"></i>`).join('');$$('#eaDots i').forEach(d=>d.onclick=()=>{i=+d.dataset.k;left=60;draw()})};
     const fin=(v)=>{if(done)return;done=true;clearInterval(t);const rem=$('#eaRem')&&$('#eaRem').checked;$('#modal').classList.remove('on');window.EXT_ASKING=false;
@@ -3693,7 +3695,6 @@ function extFmtAsk(n){
 /* Format-Umwandlung: kein eigenes Fenster – die Liste zeigt vorher, was passiert */
 async function compatStart(todo){
   if(window.EXT_ASKING)return;
-  if(M2&&todo.some(q=>q.mini)&&!window.EXT_ASKED_NOW){const v=await extFmtAsk(todo.filter(q=>q.mini).length);if(v===null)return;try{mnFmtApply()}catch(e){}}
   if(mnUse()&&todo.some(q=>q.mini)&&!(await extMountOk())){todo=todo.filter(q=>!q.mini);if(!todo.length)return}
   const m=cpMode(),dir=settings().out.dir,items=[];
   if(!mnUse()&&todo.some(q=>q.mini)){const n=todo.filter(q=>q.mini).length;todo=todo.filter(q=>!q.mini);toast(`${n} Film(e) für den Extern warten – Extern nicht erreichbar.`);if(!todo.length)return}
@@ -3746,6 +3747,8 @@ async function realStart0(opts){
   const side=opts.only?null:(isMini2()?'mini':'main');
   let todo=Q.filter(q=>(side==='main'?!q.mini:side==='mini'?q.mini:true)&&(opts.snd?!['run','queued'].includes(q.state):!['done','run','queued'].includes(q.state))&&!(q.bad&&!q.force)&&(opts.only?opts.only.has(q.id):!q.off));
   if(!todo.length){const ob=opts.only?Q.filter(q=>opts.only.has(q.id)):[],nd=ob.filter(q=>q.state==='done').length,nb=ob.filter(q=>q.bad&&!q.force).length;const t=opts.snd?'Keine Datei ausgewählt.':ob.length?`Nichts zu tun – ${nd} schon fertig, ${nb} defekt/nicht lesbar.`:'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
+  if(M2&&!opts.snd&&todo.some(q=>q.mini)&&!window.EXT_FMT_OK){ /* 3.0.27: Extern fragt IMMER erst nach dem Format (auch bei „wie gewohnt“) */
+    if(window.EXT_ASKING)return;const v=await extFmtAsk(todo.filter(q=>q.mini).length);if(v===null)return;window.EXT_FMT_OK=true;try{mnFmtApply()}catch(e){}}
   if(!opts.snd&&cpMode())return compatStart(todo);
   const s=settings();
   if(opts.snd){

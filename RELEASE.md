@@ -1,4 +1,6 @@
 **Neu in 1.0 – Final**
+- **Extern: „Zuletzt erledigt“ behält jetzt die letzten 5 fertigen Filme** (auch nach Neustart, vorher waren sie weg, weil Fertige automatisch aus der Liste genommen werden).
+- **Extern: Format-Frage kommt jetzt wirklich vor jedem Start** (auch beim Auto-Nachschub und wenn vorher „wie gewohnt“ stand). Vorgewählt ist immer „Automatisch“. Die Zeile „Format“ in den Extern-Einstellungen ist weg.
 - **Extern fragt vor dem Start nach dem Format:** Fenster mit Karten zum Blättern (Automatisch, Echo Show, Alle Geräte, Normal), 60 Sekunden Zeit. Sagst du nichts, startet Extern mit der vorgewählten Karte. „Für heute merken“ und „Nicht starten“ gibt es auch.
 - **Neues Format „Automatisch“ (jetzt der Standard für Extern):** Die KI prüft jeden Film einzeln. Läuft er schon auf dem Echo Show, bleibt er wie er ist. Sonst wird nur das Nötige umgewandelt (Bild in 8 Bit, Codec, Ton). Die Qualität bleibt mindestens bei 70, und wenn die Datei dafür viel zu groß würde, wird übersprungen („lohnt sich nicht“).
 - **Extern-Liste geht nicht mehr verloren:** Nach einem Neustart oder Neu-Laden kommen die unfertigen Filme von selbst zurück (fertige bleiben draußen). Dann kommt die 60-Sekunden-Frage und danach geht es weiter.
