@@ -3303,11 +3303,13 @@ function pPause(){if(P.mode==='video'||P.mode==='stream')vid.pause();P.play=fals
 function pToggle(){pIsPlay()?pPause():pPlay()}
 function pSeek(t){t=clamp(t,0,pDur());if(P.mode==='stream'){const pl=!vid.paused;P.off=t;vid.src=streamUrl(t);if(pl)vid.play().catch(()=>{});return}if(P.mode==='video')vid.currentTime=t;else if(P.mode==='demo'){P.t=t;drawScene(dcx,1280,720,t,P.item&&P.item.name)}}
 function pStep(d){pPause();pSeek(pCur()+d/P.fps)}
+const LOOPC={};
 (function loop(now){
   if(P.mode==='demo'&&P.play){P.t+=(now-P.last)/1000*(+$('#pRate').value);P.last=now;if(P.t>=P.dur){P.t=P.dur;P.play=false}drawScene(dcx,1280,720,P.t,P.item&&P.item.name)}
-  const d=pDur();if(!P.seeking)$('#seek').value=d?pCur()/d*1000:0;
-  $('#pTime').textContent=`${fmtT(pCur())} / ${fmtT(d)}`;{const pb=$('#pPlay'),ps=pIsPlay()?'⏸':'▶';if(pb.dataset.v!==ps){pb.dataset.v=ps;pb.textContent=ps}}
-  requestAnimationFrame(loop);
+  const d=pDur();const sv=d?pCur()/d*1000:0;if(!P.seeking&&LOOPC.sv!==sv){LOOPC.sv=sv;$('#seek').value=sv}
+  {const tt=`${fmtT(pCur())} / ${fmtT(d)}`;if(LOOPC.tt!==tt){LOOPC.tt=tt;$('#pTime').textContent=tt}}{const pb=$('#pPlay'),ps=pIsPlay()?'⏸':'▶';if(pb.dataset.v!==ps){pb.dataset.v=ps;pb.textContent=ps}}
+  /* 3.0.38: nur beim Abspielen jedes Bild, sonst 4× pro Sekunde (vorher 60× pro Sekunde Layout im Leerlauf) */
+  if(document.hidden||!(pIsPlay()||P.seeking))setTimeout(()=>requestAnimationFrame(loop),250);else requestAnimationFrame(loop);
 })(performance.now());
 $('#seek').oninput=e=>{P.seeking=true;if(P.mode==='stream'){$('#pTime').textContent=`${fmtT(e.target.value/1000*pDur())} / ${fmtT(pDur())}`;return}pSeek(e.target.value/1000*pDur())};$('#seek').onchange=e=>{if(P.mode==='stream')pSeek(e.target.value/1000*pDur());P.seeking=false};
 $('#pPlay').onclick=pToggle;$('#pBack').onclick=()=>pSeek(pCur()-10);$('#pFwd').onclick=()=>pSeek(pCur()+10);
@@ -5095,7 +5097,7 @@ document.addEventListener('pointerdown',e=>{DCLK.unshift(`${Math.round(e.clientX
 /* Hänger messen: lange JS-Aufgaben (Programm-Code) und Bild-Lücken (Zeichnen/Grafikkarte) */
 let DLT=[],DGAP=[],DLAST=performance.now();
 try{new PerformanceObserver(l=>{l.getEntries().forEach(e=>{DLT.unshift([Math.round(e.duration),new Date().toLocaleTimeString('de-DE')]);DLT.length=Math.min(DLT.length,6)})}).observe({entryTypes:['longtask']})}catch(e){}
-(function fr(now){const g=now-DLAST;DLAST=now;if(g>400){DGAP.unshift([Math.round(g),new Date().toLocaleTimeString('de-DE'),document.hasFocus()]);DGAP.length=Math.min(DGAP.length,6)}requestAnimationFrame(fr)})(performance.now());
+(function fr(now){const g=now-DLAST;DLAST=now;if(g>400){DGAP.unshift([Math.round(g),new Date().toLocaleTimeString('de-DE'),document.hasFocus()]);DGAP.length=Math.min(DGAP.length,6)}if(DIAG)requestAnimationFrame(fr);else setTimeout(()=>requestAnimationFrame(fr),1500)})(performance.now());
 async function diagDraw(){if(!DIAG)return;const w=wapi();let py={};try{py=w&&w.diag?await w.diag():{}}catch(e){py={err:String(e)}}
   DIAG.innerHTML=`<b>🔧 Fehlersuche (Strg+Alt+D schließt)</b><br>Version ${INFO?INFO.version:'?'} · span=${isSpan()} · away=${AWAY} · ohne-Grafikkarte=${py.soft}<br>Seite: ${innerWidth}×${innerHeight} · Pixel-Faktor ${devicePixelRatio}<br>Fenster (Windows): ${JSON.stringify(py.win)} · Faktor ${py.scale}<br>Monitore: ${JSON.stringify(py.mons)}<br>Hauptmonitor: ${JSON.stringify(py.span)}<br>Aufteilung: ${JSON.stringify(SPAN)}<br>Innen-Fenster: ${JSON.stringify(py.kids)}<br>Studio-Seite: ${KV.get('bvc-spanswap')==='1'?'getauscht':'normal'}<br>Bild-Lücken (Zeichnen hing): ${DGAP.map(x=>x[0]+' ms '+x[1]+(x[2]?'':' (ohne Fokus)')).join(' · ')||'keine'}<br>Lange Programm-Aufgaben: ${DLT.map(x=>x[0]+' ms '+x[1]).join(' · ')||'keine'}<br>Letzte Klicks:<br>${DCLK.map(esc).join('<br>')}${py.err?'<br>Fehler: '+esc(py.err):''}`}
 function diagToggle(){if(DIAG){DIAG.remove();DIAG=null;$$('.dtest').forEach(x=>x.remove());return}
