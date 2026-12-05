@@ -3653,7 +3653,7 @@ function cpView(q,m){
   if(c.skip&&/^lohnt sich nicht/.test(c.skip))return {t:'⏭ lohnt sich nicht',col:'#f59e0b',line:esc(c.skip),why:''};
   if(c.skip)return {t:'⚠️ nicht möglich',col:'#f59e0b',line:esc(c.skip),why:''};
   return {t:c.shrink?'🎞️ verkleinern':c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
-    line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}${c.video&&m==='auto'&&cpSrcScore(q)?` · Note ${cpSrcScore(q)} → ~${cpAutoScore(q)}`:''}<br><small>wird: ${esc(cpName(q,m))}</small>`};
+    line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}${c.video&&m==='auto'&&cpSrcScore(q)?(()=>{const f=cpSrcScore(q),t=cpAutoScore(q),lf=label(f),lt=label(t);return ` · <b style="color:${lf[1]}">${f} · ${lf[0]}</b> → <b style="color:${lt[1]}">~${t} · ${lt[0]}</b>`})():''}<br><small>wird: ${esc(cpName(q,m))}</small>`};
 }
 function cpJob(q,c,m,w){
   const t=q.tracks||{audio:[],subs:[]},mp4=m==='h264',M=['-map','0:V:0'],A=[];

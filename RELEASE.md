@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Qualität in der Liste jetzt farbig mit Wort wie im Abgleich: „87 · Sehr gut → ~79 · Gut“.
 - **Automatisch zeigt die Qualität:** in der Liste steht jetzt „Note 87 → ~79“ (Original → nachher). Die Qualität darf höchstens um ca. 8 Punkte fallen (nie unter 72, nie über 85 nötig) – so rutscht sie bei guten Filmen nicht stark ab.
 - **Neu: „Meine Einstellungen“** (Statistik-Fenster): zeigt alle Einstellungen des Hauptfensters als Text und kopiert ihn – zum Weitergeben an Claude.
 - **Automatisch spart jetzt maximal:** immer H.265, kleinste Datei, die noch Qualität 70 hält (Ziel 72 als Reserve). Auch Filme, die schon laufen (z. B. H.264), werden verkleinert, wenn es mindestens 15 % spart. **Das Format-Fenster kommt auch, wenn der Start vom Hauptfenster aus ausgelöst wird.**

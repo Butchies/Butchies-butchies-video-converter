@@ -164,3 +164,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.30 (Nutzerwunsch maximale Ersparnis): Format-Gate in `realStart0` für reine Mini-Starts in BEIDEN Fenstern (`miniStartMain` startet im Hauptfenster!), `compatStart(todo,forced)`. Auto: `cpFam`=h265, `cpAutoK(q)` = kleinste kbit/s für Note `AUTO_T`=72 (Modell hevc_amf), `cpCheck` setzt `shrink` bei ≥ `AUTO_SAVE` 15 % Ersparnis (nicht HDR, nicht eigene Ausgabe).
 - 3.0.31: `cfgText()`/`cfgShow()` (Knopf `#stCfg` im Statistik-Fenster, kopiert Einstellungen Intern/Normal als Text; Test-Export in `bvcCp`).
 - 3.0.32 (Nutzerwunsch Qualität sehen/halten): `cpSrcScore(q)` (Note des Originals per bppScore), `cpAutoT` = max(AUTO_T, min(AUTO_MAXT 85, Original − AUTO_DROP 8)), `cpAutoScore`; `cpView` zeigt „Note X → ~Y“ bei Auto. Nur Modell, keine echte VMAF-Messung vor dem Start.
+- 3.0.33: cpView zeigt Note als `label(score)` (Wort + Farbe) wie qCell.
