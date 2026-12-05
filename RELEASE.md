@@ -1,4 +1,7 @@
 **Neu in 1.0 – Final**
+- **Extern fragt vor dem Start nach dem Format:** Fenster mit Karten zum Blättern (Automatisch, Echo Show, Alle Geräte, Normal), 60 Sekunden Zeit. Sagst du nichts, startet Extern mit der vorgewählten Karte. „Für heute merken“ und „Nicht starten“ gibt es auch.
+- **Neues Format „Automatisch“ (jetzt der Standard für Extern):** Die KI prüft jeden Film einzeln. Läuft er schon auf dem Echo Show, bleibt er wie er ist. Sonst wird nur das Nötige umgewandelt (Bild in 8 Bit, Codec, Ton). Die Qualität bleibt mindestens bei 70, und wenn die Datei dafür viel zu groß würde, wird übersprungen („lohnt sich nicht“).
+- **Extern-Liste geht nicht mehr verloren:** Nach einem Neustart oder Neu-Laden kommen die unfertigen Filme von selbst zurück (fertige bleiben draußen). Dann kommt die 60-Sekunden-Frage und danach geht es weiter.
 - **„Format“ steht jetzt neben „Umwandlung starten“** (nicht mehr in den Einstellungen) – du wählst es genau beim Starten.
 - **Fehlende Filme: keine lange Meldung mehr.** Stattdessen zeigt der Knopf „Fehlende Filme“ einen grünen Zähler („582 wieder da“). Klick öffnet die Liste mit Datum, danach verschwindet der Zähler.
 - **Neues Protokoll (Knopf „📋 Protokoll“ im Ordner-Abgleich):** Jeder erfolgreich umgewandelte Film (Datum, Uhrzeit, aus welcher Datei, Größe vorher/nachher, Dauer, Prozessor/Grafikkarte/Extern), jedes Löschen (mit **welchem Knopf** es ausgelöst wurde und wohin die Datei kam) und jedes Wiederherstellen. Mit Reitern, Suche und der Datei `Film-Protokoll.jsonl` im Ordner „protokolle“.

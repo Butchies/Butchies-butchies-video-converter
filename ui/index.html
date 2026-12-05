@@ -487,6 +487,9 @@ dialog[open]{animation:dlg .3s ease}
 .dlg.wide{width:100%}
 #themeDlg{width:min(calc(820px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px))}
 .dlg-head{display:flex;align-items:center;justify-content:space-between}
+.eanav{display:flex;align-items:center;gap:10px}.eacard{flex:1;text-align:center;border:1px solid var(--a);border-radius:14px;padding:18px 8px;background:color-mix(in srgb,var(--a) 10%,transparent);display:flex;flex-direction:column;gap:4px;min-height:96px;justify-content:center}.eacard b{font-size:17px}.eacard small{opacity:.75}.eaic{font-size:34px}.eapop{animation:eapop .28s ease}@keyframes eapop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.eanav .btn{font-size:24px;line-height:1;padding:8px 12px}.eadots{display:flex;gap:6px;justify-content:center;margin:10px 0 0}.eadots i{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.5;cursor:pointer}.eadots i.on{background:var(--a);opacity:1}
+.eabar{height:4px;border-radius:2px;background:rgba(128,128,128,.25);overflow:hidden;margin-top:10px}.eabar b{display:block;height:100%;background:var(--a);width:100%;transition:width 1s linear}
 .mbadge{background:rgba(34,160,90,.16);color:#1f8f55;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:6px;white-space:nowrap}
 .compat.qfmt{margin:0;padding:0}.compat.qfmt select{flex:0 1 auto;width:auto;max-width:230px}
 .compat{display:flex;gap:8px;align-items:center;margin-bottom:10px}.compat label{font-weight:700;white-space:nowrap}.compat select{flex:1;min-width:0}
@@ -986,7 +989,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <div class="queue" id="queue"><div class="empty">Noch keine Dateien. Zum Ausprobieren auf „Demo-Dateien“ tippen.</div></div>
       <div class="row" style="margin-top:10px">
         <button class="btn pri" id="bStart" disabled>▶ Umwandlung starten</button>
-        <span class="compat real-only qfmt" id="fmtRow" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen."><label for="sCompat">🌍 als</label><select id="sCompat"><option value="">Normal</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select></span>
+        <span class="compat real-only qfmt" id="fmtRow" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen."><label for="sCompat">🌍 als</label><select id="sCompat"><option value="">Normal</option><option value="auto">Automatisch (KI entscheidet je Film)</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select></span>
         <button class="btn" id="bPause" disabled>⏸ Pause</button>
         <button class="btn" id="bStop" disabled>⏹ Stopp</button>
         <button class="btn sm real-only" id="bSnd" style="margin-left:auto" title="Ton der Filme in der Liste aufbereiten – eigenes Werkzeug, getrennt vom Umwandeln">🎙️ Ton</button><button class="btn sm" id="bClear">Liste leeren</button>
@@ -1029,7 +1032,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <div class="card"><h2>⚙️ Einstellungen Extern <span class="sub"><button type="button" class="btn sm" id="mnHelp" title="Anleitung: Wie funktioniert der Extern?">❔ Anleitung</button></span></h2>
         <div class="f" style="margin-bottom:10px"><label>🤖 Auto-Nachschub</label><label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12px"><input type="checkbox" id="extAuto"> <span>Extern holt sich selbst je <input type="number" id="extAutoN" min="1" value="5" style="width:48px;padding:1px 4px"> offene Filme aus dem Format-Scan (Ordner B) und startet sie. Wenn die fertig sind, kommen die nächsten. Filme, die schon in einer Liste stehen, nimmt er nie.</span></label><div class="hint" id="extAutoSt"></div></div><div class="f" style="margin-bottom:10px"><label>Wer arbeitet mit?</label><div id="mnWho2" class="trk"></div></div><div class="f" style="margin-bottom:10px"><label>Verteilung</label><select id="mnDist"><option value="auto">KI: wählt pro Film Grafikkarte oder Prozessor</option><option value="fast">So schnell wie möglich (Grafikkarte)</option><option value="quality">Beste Qualität (nur Prozessor, x265)</option></select></div><div class="hint" id="mnWhoInfo2" style="margin:0 0 12px"></div>
         <div class="arows">
-          <div class="arow"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div><select id="mnFmtSel" style="width:auto;max-width:210px"><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC)</option><option value="">wie gewohnt</option></select></div></div>
+          <div class="arow"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div><select id="mnFmtSel" style="width:auto;max-width:210px"><option value="auto">Automatisch (KI entscheidet)</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC)</option><option value="">wie gewohnt</option></select></div></div>
           <div class="arow"><div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ordner-Zuordnung</b><small id="mnMapSum">–</small></div><button type="button" class="btn sm pri" id="mnMapBtn">📁 Ordner ändern</button></div></div>
           <div class="arow"><div class="ahead"><span class="aic">🔌</span><div class="atx"><b>Extern &amp; Zugang</b><small id="mnHostSum">–</small></div><button type="button" class="btn sm pri" id="mnSet">⚙ Zugang ändern</button></div></div>
         </div>
@@ -1875,6 +1878,9 @@ function buildCmd(f,s,w,h,srcW,vk,aK,fps){
 const CP={
   h264:{n:'🌍 Alle Geräte',aud:'AAC',d:'H.264 · 8 Bit · AAC · MP4 – gleiche Auflösung, nur 4K wird Full HD',codec:/^h264$/,box:/\.(mp4|m4v)$/i,ext:' (Alle Geräte).mp4'},
   h265:{n:'📺 Echo Show 1:1',aud:'AAC',stereo:true,d:'8 Bit · AAC Stereo (H.265 bzw. H.264) – bis Full HD 1:1 (gleiche Auflösung und Datenmenge), 4K wird Full HD',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
+/* 3.0.27: Automatisch = wie Echo Show, aber je Film entscheidet die KI, ob sich das Umwandeln lohnt (Qualität nie unter AUTO_Q) */
+CP.auto={...CP.h265,n:'🤖 Automatisch',auto:true,d:'KI entscheidet je Film: nur wenn er auf dem Echo Show nicht läuft, wird umgewandelt (8 Bit, Codec, Ton) – Qualität mindestens 70'};
+const AUTO_Q=70,AUTO_BIG=1.5;
 function cpMode(){const e=$('#sCompat');return e&&CP[e.value]?e.value:''}
 
 /* ---------- Warteschlange ---------- */
@@ -2205,7 +2211,7 @@ const MINIST=()=>isMini2()&&document.body.classList.contains('ministudio');
 /* Auto-Nachschub für Extern (läuft im Fenster auf Monitor 2) */
 function extAutoUi(){const c=$('#extAuto'),n=$('#extAutoN');if(!c||c.dataset.init)return;c.dataset.init=1;c.checked=KV.get('bvc-extauto')==='1';n.value=KV.get('bvc-extauton')||'5';
   c.onchange=()=>{KV.set('bvc-extauto',c.checked?'1':'0');extAutoTick()};n.onchange=()=>KV.set('bvc-extauton',String(Math.max(1,+n.value||5)))}
-function extAutoTick(){try{extAutoUi();const st=$('#extAutoSt');if(window.EXT_HOLD){if(st)setT(st,'⏸ gestoppt – startet erst wieder, wenn du auf Start drückst');return}if(!isMini2()||MINIST()){if(st&&MINIST())setT(st,'⏸ aus im Manuell-Modus');return}if(KV.get('bvc-extauto')!=='1'){if(st)setT(st,'');return}
+function extAutoTick(){try{if(window.EXT_ASKING)return;extAutoUi();const st=$('#extAutoSt');if(window.EXT_HOLD){if(st)setT(st,'⏸ gestoppt – startet erst wieder, wenn du auf Start drückst');return}if(!isMini2()||MINIST()){if(st&&MINIST())setT(st,'⏸ aus im Manuell-Modus');return}if(KV.get('bvc-extauto')!=='1'){if(st)setT(st,'');return}
   if(!mnUse()){if(st)setT(st,'⏸ wartet – Extern ist nicht verbunden.');return}
   if(!cpMode()){if(st)setT(st,'⏸ wartet – oben im Autopilot ein Format wählen (z. B. Echo Show).');return}
   const mine=Q.filter(q=>q.mini),busy=mine.some(q=>['run','queued'].includes(q.state)),wait=mine.filter(q=>q.state==='wait'&&!(q.bad&&!q.force));
@@ -2325,10 +2331,15 @@ function extFoot(){const card=$('#mnQCard');if(!card||$('#mnFoot'))return;const 
   ['extBig','extAutoSt'].forEach(id=>{const e=$('#'+id);if(e)f.appendChild(e)});card.appendChild(f)}
 setTimeout(extFoot,1600);
 /* 8: Extern-Liste merken */
-function extSave(){if(!isMini2())return;const L=Q.filter(q=>q.mini&&['wait','run','queued','stop','err'].includes(q.state)).map(q=>({full:q.path,name:q.name,size:q.size}));KV.set('bvc-extq',JSON.stringify(L))}
+function extSave(){if(!isMini2()||!window.EXT_RESTORED)return;const L=Q.filter(q=>q.mini&&['wait','run','queued','stop','err'].includes(q.state)).map(q=>({full:q.path,name:q.name,size:q.size}));KV.set('bvc-extq',JSON.stringify(L))}
 setInterval(extSave,10000);
-function extResume(){if(!isMini2()||Q.some(q=>q.mini))return;let L=[];try{L=JSON.parse(KV.get('bvc-extq')||'[]')}catch(e){}if(!L.length)return;
-  toast(`🔄 ${L.length} Film(e) von vorhin für Extern – weitermachen?`,'▶ Weiter',()=>{procEntries(L,false,'mini')})}
+/* 3.0.27: Extern-Liste nach Neustart/Neu-Laden automatisch zurückholen (nur Unfertige), nach Ablauf des 60-s-Fensters geht es weiter */
+function extResume(){if(window.EXT_RESTORED)return;window.EXT_RESTORED=true;let L=[];try{L=JSON.parse(KV.get('bvc-extq')||'[]')}catch(e){}
+  if(!L.length||Q.some(q=>q.mini))return;
+  try{procEntries(L,false,'mini')}catch(e){console.error(e);return}
+  toast(`🔄 ${L.length} unfertige Film(e) von vorhin sind wieder in der Extern-Liste. Nach der Format-Frage (60 s) geht es weiter.`);log('ai',`Extern: ${L.length} unfertige Film(e) wiederhergestellt.`);
+  setTimeout(()=>{try{const ids=new Set(Q.filter(q=>q.mini&&q.state==='wait').map(q=>q.id));if(ids.size&&!window.EXT_HOLD)realStart({only:ids})}catch(e){console.error(e)}},4000)}
+{let n=0;const t=setInterval(()=>{n++;if(window.EXT_RESTORED||n>40){clearInterval(t);return}if(REAL&&isMini2()&&INFO){clearInterval(t);setTimeout(extResume,3000)}else if(REAL&&typeof isMini2==='function'&&!isMini2()&&n>8){window.EXT_RESTORED=true;clearInterval(t)}},1500)}
 /* 9: Format-Scan stündlich (nur wenn schon einmal gescannt) */
 setInterval(()=>{try{if(REAL&&!FRUN&&FMT.size&&(DIR.B||[]).length)fmtScan()}catch(e){}},3600000);
 /* Optionen 1 + 2 in den Einstellungen */
@@ -2555,7 +2566,9 @@ $('#msCancel').onclick=$('#msClose').onclick=()=>$('#miniSet').close();
 $('#mnSet').onclick=msOpen;
 $('#mnHelp').onclick=()=>{const d=$('#mnHelpDlg');try{d.showModal()}catch(e){d.setAttribute('open','')}};$('#mhClose').onclick=$('#mhOk').onclick=()=>$('#mnHelpDlg').close();
 /* Format kommt von Monitor 1 (dort eingestellt) – hier nur übernehmen */
-const EXTFMT=()=>{const v=KV.get('bvc-compat-ext');return v==null?'h265':v};
+/* 3.0.27: Standard für Extern = Automatisch (einmalig umgestellt) */
+if(KV.get('bvc-extauto-mig')!=='1'){KV.set('bvc-extauto-mig','1');KV.set('bvc-compat-ext','auto')}
+const EXTFMT=()=>{const v=KV.get('bvc-compat-ext');return v==null?'auto':v};
 function mnFmtApply(){if(isMini2()){const e=$('#sCompat'),v=EXTFMT();if(e.value!==v){e.value=v;cpUI()}const s=$('#mnFmtSel');if(s&&s.value!==v)s.value=v}}
 $('#mnFmtSel').onchange=e=>{KV.set('bvc-compat-ext',e.target.value);mnFmtApply();try{update()}catch(x){}};
 $('#mnFiles').onclick=()=>{if(REAL)pickAdd('files')};$('#mnDir').onclick=()=>{if(REAL)pickAdd('folder')};
@@ -3559,7 +3572,12 @@ function cpCheck(q,m){
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
   /* Dolby Vision ohne HDR10-Grundbild ergäbe falsche Farben */
   const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
-  return {need:video||audio||remux,video,audio,why,skip};
+  let skip2=skip;
+  if(m==='auto'&&!skip2&&video){
+    const fam=cpFam(q,m),k=cpRate(q,fam,m);
+    if(k&&cpScoreK(q,k,fam)<AUTO_Q)skip2='lohnt sich nicht: Qualität bliebe unter '+AUTO_Q;
+    else if(q.size&&q.dur){const mb=cpEst(q,{video:true},m),old=q.size/1048576;if(mb>old*AUTO_BIG)skip2='lohnt sich nicht: würde '+Math.round(mb)+' MB statt '+Math.round(old)+' MB'}}
+  return {need:video||audio||remux,video,audio,why,skip:skip2};
 }
 /* Bild-Datenmenge wie im Original (kbit/s): aus der Datei, sonst Dateigröße minus Ton */
 function cpKbps(q){
@@ -3571,7 +3589,10 @@ const cpBig=q=>q.w>2048||q.h>1088;
 /* Zielgröße des Bildes: nur 4K (größer als Full HD) wird verkleinert */
 function cpDim(q){if(!cpBig(q))return [q.w,q.h];const f=Math.min(1920/q.w,1080/q.h);return [Math.round(q.w*f/2)*2,Math.round(q.h*f/2)*2]}
 /* H.265/AV1 → H.264 braucht für dieselbe Qualität mehr Daten; Full HD aus 4K braucht weniger als das 4K-Original */
-function cpRate(q,fam){let v=cpKbps(q);if(!v)return 0;if(fam==='h264'&&/hevc|h265|av1|vp9/i.test(q.vcodec||''))v*=1.5;
+/* Qualitäts-Note (0–100) für Bildrate k (kbit/s) in der Zielgröße */
+function cpScoreK(q,k,fam){const [w,h]=cpDim(q);return bppScore(k,w,h,q.fps||24,fam==='h264'?'libx264':'libx265',8)}
+function cpRate(q,fam,m){let v=cpRate0(q,fam);if(v&&m==='auto'&&cpScoreK(q,v,fam)<AUTO_Q){let k=v;for(let i=0;i<24&&cpScoreK(q,k,fam)<AUTO_Q;i++)k=Math.round(k*1.12);v=k}return v}
+function cpRate0(q,fam){let v=cpKbps(q);if(!v)return 0;if(fam==='h264'&&/hevc|h265|av1|vp9/i.test(q.vcodec||''))v*=1.5;
   if(cpBig(q)){const [w,h]=cpDim(q);v*=Math.pow(w*h/(q.w*q.h),.75)}return Math.max(150,Math.round(v))}
 const cpFam=(q,m)=>m==='h264'||String(q.vcodec).toLowerCase()==='h264'?'h264':'h265';
 /* Auflösung bleibt (außer 4K → Full HD). 8 Bit (bei HDR: normale Farben), Datenmenge wie im Original. */
@@ -3581,7 +3602,7 @@ function tmChain(trc){const tin=/arib-std-b67/.test(trc||'')?'arib-std-b67':'smp
   return `zscale=tin=${tin}:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100:p=bt2020,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p`}
 function cpVideo(q,c,m,w){
   if(!c.video)return ['-c:v','copy'];
-  const fam=cpFam(q,m),enc=w?w.enc[fam]:fam==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc],v=cpRate(q,fam);
+  const fam=cpFam(q,m),enc=w?w.enc[fam]:fam==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc],v=cpRate(q,fam,m);
   const rate=['-b:v',v+'k','-maxrate',Math.round(v*1.6)+'k'],buf=['-bufsize',v*3+'k'];
   if(k==='amf')V.push('-quality','quality',...(v?['-rc','vbr_peak',...rate]:['-rc','cqp','-qp_i','18','-qp_p','20']));
   else if(k==='nvenc')V.push('-preset','p6','-tune','hq',...(v?['-rc','vbr',...rate,...buf]:['-rc','vbr','-cq','19','-b:v','0']));
@@ -3610,7 +3631,7 @@ function cpName(q,m){
 }
 /* geschätzte neue Größe in MB */
 function cpEst(q,c,m){
-  const mb=(q.size||0)/1048576,v=c.video?cpRate(q,cpFam(q,m)):0;if(!c.video||!v||!q.dur)return mb;
+  const mb=(q.size||0)/1048576,v=c.video?cpRate(q,cpFam(q,m),m):0;if(!c.video||!v||!q.dur)return mb;
   const a=((q.tracks&&q.tracks.audio)||[]).reduce((x,t)=>x+(isAud(t,m)?t.kbps||0:cpAk(t,m)),0);
   return (v+a)*1000/8*q.dur/1048576;
 }
@@ -3619,7 +3640,8 @@ function cpView(q,m){
   if(q.bad&&!q.force)return {t:'⚠️ defekt',col:'#ef4444',line:esc(q.bad),why:''};
   const c=cpCheck(q,m),[ow,oh]=cpDim(q);
   if(q.state==='skip'&&q.cpSkip)return {t:'⏭ übersprungen',col:'#f59e0b',line:esc(q.cpSkip),why:''};
-  if(!c.need)return {t:'✅ passt schon',col:'#22c55e',line:'bleibt wie sie ist',why:''};
+  if(!c.need)return {t:'✅ passt schon',col:'#22c55e',line:m==='auto'?'läuft schon auf dem Echo Show – bleibt wie sie ist':'bleibt wie sie ist',why:''};
+  if(c.skip&&/^lohnt sich nicht/.test(c.skip))return {t:'⏭ lohnt sich nicht',col:'#f59e0b',line:esc(c.skip),why:''};
   if(c.skip)return {t:'⚠️ nicht möglich',col:'#f59e0b',line:esc(c.skip),why:''};
   return {t:c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
     line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}<br><small>wird: ${esc(cpName(q,m))}</small>`};
@@ -3647,8 +3669,31 @@ function cpJob(q,c,m,w){
     encTime:c.video?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname,vargs:c.video?V:[]},snd:true,compat:c.video?'video':'ton'};
 }
 const cpGpus=m=>((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&encKind(w.enc[m])!=='sw'&&encKind(w.enc.h264)!=='sw');
+/* ---------- 3.0.27: Extern fragt vor dem Start nach dem Format (Karten-Fenster, Variante E) ---------- */
+const EXTASK=[{v:'auto',ic:'🤖',n:'Automatisch',d:'KI entscheidet je Film – Qualität mindestens 70'},{v:'h265',ic:'📺',n:'Echo Show',d:'8 Bit + AAC Stereo'},{v:'h264',ic:'🌍',n:'Alle Geräte',d:'H.264 · 8 Bit + AAC'},{v:'',ic:'🎬',n:'Normal',d:'wie gewohnt, beste Qualität'}];
+function extFmtAsk(n){
+  return new Promise(res=>{
+    const day=new Date().toISOString().slice(0,10);let mem=null;try{mem=JSON.parse(KV.get('bvc-extask')||'null')}catch(e){}
+    if(mem&&mem.d===day&&mem.rem){return res(mem.v)}
+    const cur=EXTFMT();let i=Math.max(0,EXTASK.findIndex(o=>o.v===cur)),left=60,done=false,t;
+    const draw=()=>{const o=EXTASK[i];$('#eaCard').innerHTML=`<span class="eaic">${o.ic}</span><b>${o.n}</b><small>${o.d}</small>`;$('#eaCard').classList.remove('eapop');void $('#eaCard').offsetWidth;$('#eaCard').classList.add('eapop');
+      $('#eaDots').innerHTML=EXTASK.map((_,k)=>`<i class="${k===i?'on':''}" data-k="${k}"></i>`).join('');$$('#eaDots i').forEach(d=>d.onclick=()=>{i=+d.dataset.k;left=60;draw()})};
+    const fin=(v)=>{if(done)return;done=true;clearInterval(t);const rem=$('#eaRem')&&$('#eaRem').checked;$('#modal').classList.remove('on');window.EXT_ASKING=false;
+      if(v!==null){KV.set('bvc-compat-ext',v);if(rem)KV.set('bvc-extask',JSON.stringify({d:day,v,rem:1}));else KV.set('bvc-extask','null')}res(v)};
+    window.EXT_ASKING=true;
+    ask('🖧 Extern startet gleich',`<p style="margin:0 0 8px">${n?`<b>${n}</b> Film${n>1?'e':''} warte${n>1?'n':'t'} auf dem Extern. `:''}Wie soll umgewandelt werden?</p>
+      <div class="eanav"><button type="button" class="btn ghost" id="eaPrev" aria-label="zurück">‹</button><div id="eaCard" class="eacard"></div><button type="button" class="btn ghost" id="eaNext" aria-label="weiter">›</button></div>
+      <div class="eadots" id="eaDots"></div><div class="eabar"><b id="eaBar"></b></div>
+      <label class="chk" style="margin-top:8px;font-size:12px"><input type="checkbox" id="eaRem"> <span>Für heute merken, nicht mehr fragen</span></label>
+      <p class="hint" id="eaCd" style="margin:6px 0 0"></p>`,
+      [{t:'Nicht starten',fn:()=>{window.EXT_HOLD=true;fin(null)}},{t:'▶ Starten',cls:'pri',fn:()=>fin(EXTASK[i].v)}]);
+    draw();$('#eaPrev').onclick=()=>{i=(i+EXTASK.length-1)%EXTASK.length;left=60;draw()};$('#eaNext').onclick=()=>{i=(i+1)%EXTASK.length;left=60;draw()};
+    const tick=()=>{if(done)return;$('#eaBar').style.width=(left/60*100)+'%';$('#eaCd').textContent=`Startet in ${left} s mit „${EXTASK[i].n}“, wenn du nichts änderst.`;if(left<=0){$('#modal').classList.remove('on');fin(EXTASK[i].v);return}left--};
+    tick();t=setInterval(tick,1000)})}
 /* Format-Umwandlung: kein eigenes Fenster – die Liste zeigt vorher, was passiert */
 async function compatStart(todo){
+  if(window.EXT_ASKING)return;
+  if(M2&&todo.some(q=>q.mini)&&!window.EXT_ASKED_NOW){const v=await extFmtAsk(todo.filter(q=>q.mini).length);if(v===null)return;try{mnFmtApply()}catch(e){}}
   if(mnUse()&&todo.some(q=>q.mini)&&!(await extMountOk())){todo=todo.filter(q=>!q.mini);if(!todo.length)return}
   const m=cpMode(),dir=settings().out.dir,items=[];
   if(!mnUse()&&todo.some(q=>q.mini)){const n=todo.filter(q=>q.mini).length;todo=todo.filter(q=>!q.mini);toast(`${n} Film(e) für den Extern warten – Extern nicht erreichbar.`);if(!todo.length)return}
@@ -3677,7 +3722,7 @@ async function compatStart(todo){
   return realRun({plan,slots:[...new Set(plan.map(p=>p.slot))],single:0,par:0},settings(),`${CP[m].n}: ${plan.length} Datei(en) → ${esc(dir)}`);
 }
 function cpUI(){$('.sizes').style.opacity=cpMode()?'.4':''}
-$('#sCompat').value=(typeof isMini2==='function'&&isMini2()?(KV.get('bvc-compat-ext')??'h265'):'')||'';/* 2.17.17: Intern startet immer mit Normal */if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
+$('#sCompat').value=(typeof isMini2==='function'&&isMini2()?(KV.get('bvc-compat-ext')??'auto'):'')||'';/* 2.17.17: Intern startet immer mit Normal */if(!$('#sCompat').selectedOptions.length)$('#sCompat').value='';cpUI();
 const cpSet=v=>{$('#sCompat').value=v;KV.set(typeof isMini2==='function'&&isMini2()?'bvc-compat-ext':'bvc-compat',v);cpUI();Q.forEach(q=>{if(q.cpSkip){q.cpSkip='';if(q.state==='skip')q.state='wait'}});update()};
 if(cpMode())setTimeout(update,0);
 $('#sCompat').onchange=()=>cpSet($('#sCompat').value);
@@ -4199,6 +4244,7 @@ $('#bMissing').onclick=async()=>{
     try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
     finally{b.disabled=false}}
   missOpen()};
+window.bvcCp={cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){
