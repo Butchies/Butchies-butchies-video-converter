@@ -3683,18 +3683,16 @@ const cpGpus=m=>{m=m==='auto'?'h265':m;return ((INFO&&INFO.workers)||[]).filter(
 const EXTASK=[{v:'auto',ic:'🤖',n:'Automatisch',d:'KI entscheidet je Film – Qualität mindestens 70'},{v:'h265',ic:'📺',n:'Echo Show',d:'8 Bit + AAC Stereo'},{v:'h264',ic:'🌍',n:'Alle Geräte',d:'H.264 · 8 Bit + AAC'},{v:'',ic:'🎬',n:'Normal',d:'wie gewohnt, beste Qualität'}];
 function extFmtAsk(n){
   return new Promise(res=>{
-    const day=new Date().toISOString().slice(0,10);let mem=null;try{mem=JSON.parse(KV.get('bvc-extask')||'null')}catch(e){}
-    if(mem&&mem.d===day&&mem.rem){return res(mem.v)}
+    try{KV.set('bvc-extask','null')}catch(e){} /* 3.0.34: „heute merken“ entfernt – es wird immer gefragt */
     let i=0,left=60,done=false,t;
     const draw=()=>{const o=EXTASK[i];$('#eaCard').innerHTML=`<span class="eaic">${o.ic}</span><b>${o.n}</b><small>${o.d}</small>`;$('#eaCard').classList.remove('eapop');void $('#eaCard').offsetWidth;$('#eaCard').classList.add('eapop');
       $('#eaDots').innerHTML=EXTASK.map((_,k)=>`<i class="${k===i?'on':''}" data-k="${k}"></i>`).join('');$$('#eaDots i').forEach(d=>d.onclick=()=>{i=+d.dataset.k;left=60;draw()})};
-    const fin=(v)=>{if(done)return;done=true;clearInterval(t);const rem=$('#eaRem')&&$('#eaRem').checked;$('#modal').classList.remove('on');window.EXT_ASKING=false;
-      if(v!==null){KV.set('bvc-compat-ext',v);if(rem)KV.set('bvc-extask',JSON.stringify({d:day,v,rem:1}));else KV.set('bvc-extask','null')}res(v)};
+    const fin=(v)=>{if(done)return;done=true;clearInterval(t);$('#modal').classList.remove('on');window.EXT_ASKING=false;
+      if(v!==null){KV.set('bvc-compat-ext',v);}res(v)};
     window.EXT_ASKING=true;
     ask('🖧 Extern startet gleich',`<p style="margin:0 0 8px">${n?`<b>${n}</b> Film${n>1?'e':''} warte${n>1?'n':'t'} auf dem Extern. `:''}Wie soll umgewandelt werden?</p>
       <div class="eanav"><button type="button" class="btn ghost" id="eaPrev" aria-label="zurück">‹</button><div id="eaCard" class="eacard"></div><button type="button" class="btn ghost" id="eaNext" aria-label="weiter">›</button></div>
       <div class="eadots" id="eaDots"></div><div class="eabar"><b id="eaBar"></b></div>
-      <label class="chk" style="margin-top:8px;font-size:12px"><input type="checkbox" id="eaRem"> <span>Für heute merken, nicht mehr fragen</span></label>
       <p class="hint" id="eaCd" style="margin:6px 0 0"></p>`,
       [{t:'Nicht starten',fn:()=>{window.EXT_HOLD=true;fin(null)}},{t:'▶ Starten',cls:'pri',fn:()=>fin(EXTASK[i].v)}]);
     draw();$('#eaPrev').onclick=()=>{i=(i+EXTASK.length-1)%EXTASK.length;left=60;draw()};$('#eaNext').onclick=()=>{i=(i+1)%EXTASK.length;left=60;draw()};
