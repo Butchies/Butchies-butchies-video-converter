@@ -487,6 +487,8 @@ dialog[open]{animation:dlg .3s ease}
 .dlg.wide{width:100%}
 #themeDlg{width:min(calc(820px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px))}
 .dlg-head{display:flex;align-items:center;justify-content:space-between}
+.mbadge{background:rgba(34,160,90,.16);color:#1f8f55;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:6px;white-space:nowrap}
+.compat.qfmt{margin:0;padding:0}.compat.qfmt select{flex:0 1 auto;width:auto;max-width:230px}
 .compat{display:flex;gap:8px;align-items:center;margin-bottom:10px}.compat label{font-weight:700;white-space:nowrap}.compat select{flex:1;min-width:0}
 #fmtTbl{max-height:calc(62vh*var(--iz,1))}#fmtTbl table{table-layout:fixed;width:100%}#fmtTbl td{overflow-wrap:anywhere;word-break:break-word;vertical-align:top}#fmtTbl .fc>div{flex:1;min-width:0}#fmtTbl .fc small{display:block;color:var(--mut);font-size:12px}#fmtTbl .fc small.why{color:var(--warn)}#fmtTbl tr.mk{background:color-mix(in srgb,var(--a) 12%,transparent)}
 .qpick{width:16px;height:16px;vertical-align:middle;margin-right:6px;accent-color:var(--acc)}.qi.off{opacity:.55}
@@ -788,9 +790,6 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
           <label class="chk" style="margin-top:8px"><input type="checkbox" id="sAutoSz"> <span>🎯 Auto: KI wählt die beste Größe pro Film <small style="color:var(--muted);font-weight:500">– Qualität zwischen 75 und 90, so klein wie möglich</small></span></label>
       </div>
         <div style="margin-bottom:12px"><label class="chk"><input type="checkbox" id="sYt"> <span>🚀 YouTube-Boost: auf 1440p hochrechnen <small style="color:var(--muted);font-weight:500">– YouTube gibt dann mehr Bitrate + besseren Codec, auch in 1080p schärfer (Datei wird größer, nur zum Hochladen)</small></span></label></div>
-      <div class="compat real-only" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen.">
-        <label for="sCompat">🌍 Format</label><select id="sCompat"><option value="">Normal</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select>
-      </div>
       <div class="arows">
       <div class="arow real-only" data-sec="par">
         <div class="ahead"><span class="aic">⚡</span><div class="atx"><b>Prozessor &amp; Grafikkarten</b><small id="sum-par">–</small></div>
@@ -987,6 +986,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <div class="queue" id="queue"><div class="empty">Noch keine Dateien. Zum Ausprobieren auf „Demo-Dateien“ tippen.</div></div>
       <div class="row" style="margin-top:10px">
         <button class="btn pri" id="bStart" disabled>▶ Umwandlung starten</button>
+        <span class="compat real-only qfmt" id="fmtRow" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen."><label for="sCompat">🌍 als</label><select id="sCompat"><option value="">Normal</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select></span>
         <button class="btn" id="bPause" disabled>⏸ Pause</button>
         <button class="btn" id="bStop" disabled>⏹ Stopp</button>
         <button class="btn sm real-only" id="bSnd" style="margin-left:auto" title="Ton der Filme in der Liste aufbereiten – eigenes Werkzeug, getrennt vom Umwandeln">🎙️ Ton</button><button class="btn sm" id="bClear">Liste leeren</button>
@@ -4168,6 +4168,7 @@ function missTitle(n){let b=String(n).replace(/-butchies-groove$/i,'').replace(/
 function copyTxt(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true).catch(()=>false)}catch(e){}
   try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return Promise.resolve(ok)}catch(e){return Promise.resolve(false)}}
 function missOpen(){
+  try{const _m=missStore();let _c=0;Object.values(_m).forEach(e=>{if(e.ok&&!e.seen){e.seen=1;_c++}});if(_c)missSave(_m);missBadge()}catch(e){}
   if(!DIR.B.length)return toast('Erst Ordner B laden – dort suche ich nach übrig gebliebenen Covern.');
   const r=missScan(),all=Object.entries(r.st).map(([k,e])=>({k,...e}));
   if(!all.length)return ask('🔎 Fehlende Filme','<p class="muted">Keine übrig gebliebenen Cover ohne Film gefunden. Es scheint kein Film zu fehlen.</p>',[{t:'Schließen'}]);
@@ -4183,10 +4184,15 @@ function missOpen(){
     [{t:'Schließen'},{t:'📋 Liste kopieren',fn:()=>{const t=all.filter(e=>!e.ok).sort((a,b)=>a.n.localeCompare(b.n,'de')).map(e=>missTitle(e.n)).join('\n');try{navigator.clipboard.writeText(t);toast('Liste mit '+t.split('\n').length+' Filmen kopiert.')}catch(e){toast('Kopieren nicht möglich.')}}}]);
   mdBig();$('#msQ').oninput=e=>{q=e.target.value.toLowerCase().trim();draw()};draw()}
 let MISSW=0;
+/* 3.0.26: statt langer Meldung ein grüner Zähler am Knopf „Fehlende Filme“ (neue Funde, die du noch nicht angesehen hast) */
+function missBadge(){const b=$('#bMissing');if(!b)return;let n=0;try{Object.values(missStore()).forEach(e=>{if(e.ok&&!e.man&&!e.seen)n++})}catch(e){}
+  let c=b.querySelector('.mbadge');if(!n){if(c)c.remove();return}
+  if(!c){c=document.createElement('span');c.className='mbadge';b.appendChild(c)}
+  c.textContent=n+' wieder da';b.title='Neu gefunden: '+n+' Film(e) sind wieder da. Klick = Liste mit Datum öffnen.'}
 function missWatch(){ /* 3.0.24: nach jedem Einlesen still prüfen, ob fehlende Filme wieder aufgetaucht sind */
   if(!REAL||MISSW)return;MISSW=setTimeout(()=>{MISSW=0;try{if(!Object.keys(missStore()).length)return;
     const r=missScan();if(r.back&&r.back.length){const t=r.back.slice(0,3).map(missTitle).join(', ')+(r.back.length>3?` … (+${r.back.length-3})`:'');
-      toast(`✓ ${r.back.length} fehlende${r.back.length>1?' Filme sind':'r Film ist'} wieder da: ${t}`);log('ai',`Fehlende Filme: ${r.back.length} wieder da – ${t}`)}}catch(e){}},900)}
+      log('ai',`Fehlende Filme: ${r.back.length} wieder da – ${t}`)}missBadge()}catch(e){}},900)}
 $('#bMissing').onclick=async()=>{
   /* 3.0.21: erst beide Ordner wirklich neu einlesen (wie „Neu abgleichen“), dann suchen */
   if(REAL&&(SRC.A||SRC.B)){const b=$('#bMissing');b.disabled=true;toast('🔎 Lese die Ordner neu ein … einen Moment.');
