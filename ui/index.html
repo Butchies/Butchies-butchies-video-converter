@@ -4140,7 +4140,7 @@ function missScan(){
   /* 3.0.20: nur das Hauptcover (poster/folder/cover) zählt, ein Eintrag je Film (Name+Jahr), Film gilt als da, wenn er in A oder B liegt */
   const st=missStore(),now=new Set(),have=new Set(),vk=new Set(),vd=new Set();let n=0;
   for(const sd of ['A','B'])DIR[sd].forEach(y=>{if(VID.test(y.name)){const k=fmtName(y.name);if(k.length>=3)vk.add(k);vd.add(sd+'|'+y.path.replace(/[^\/]*$/,'').toLowerCase())}});
-  for(const sd of ['A','B']){
+  for(const sd of ['B']){ /* 3.0.22: Poster nur in Ordner B suchen (A war nicht betroffen) */
     for(const y of DIR[sd]){
       if(!/\.(jpe?g|png)$/i.test(y.name))continue;
       const noext=y.path.replace(/\.[^.\/]+$/,''),base=noext.split('/').pop(),dir=y.path.replace(/[^\/]*$/,'');
@@ -4163,7 +4163,7 @@ function missScan(){
   Object.keys(st).forEach(k=>{if(!now.has(k)&&!have.has(k)&&!st[k].ok)delete st[k]});
   missSave(st);return {st,now,n}}
 function missOpen(){
-  if(!DIR.A.length&&!DIR.B.length)return toast('Erst Ordner A oder B laden – dann suche ich nach übrig gebliebenen Covern.');
+  if(!DIR.B.length)return toast('Erst Ordner B laden – dort suche ich nach übrig gebliebenen Covern.');
   const r=missScan(),all=Object.entries(r.st).map(([k,e])=>({k,...e}));
   if(!all.length)return ask('🔎 Fehlende Filme','<p class="muted">Keine übrig gebliebenen Cover ohne Film gefunden. Es scheint kein Film zu fehlen.</p>',[{t:'Schließen'}]);
   let tab='fehlt',q='';

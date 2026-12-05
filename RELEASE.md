@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Fehlende Filme sucht nur noch in Ordner B** (Ordner A wird nur gebraucht, um zu sehen, ob ein Film dort noch liegt).
 - **Fehlende Filme liest die Ordner jetzt vorher neu ein** (wie „Neu abgleichen“), damit die Liste wirklich stimmt.
 - **Fehlende Filme: nur noch das Poster.** Je Film ein Eintrag (Name + Jahr), Logo/Fanart/Info/Untertitel zählen nicht mehr; ein Film gilt als da, wenn er in A oder B liegt.
 - Schutz beim Löschen: „Markierte löschen“ löscht nur noch Filme, zu denen es eine umgewandelte Kopie gibt. Filme ohne Kopie werden nie mitgelöscht – das Programm zeigt sie in einer Warnung und fragt nur nach den sicheren.
