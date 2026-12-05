@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Ton: neue Auswahl „Kanäle“ (Stereo / Wie Original). Mit „Stereo (2 Kanäle)“ (Standard) wird 5.1-Ton gleich beim Umwandeln zu 2 Kanälen – ein Durchgang, kein zweiter Lauf. Gilt für Auto und Manuell.
 - Netzausfall (Router/NAS weg): Umwandlung wird angehalten und wartet, bis die Verbindung wieder da ist, dann geht es weiter. Bricht FFmpeg trotzdem ab, startet der Film nach der Rückkehr des Netzes von selbst neu – ohne Fehler, ohne Grenze. Protokoll: Netz-Protokoll.txt.
 - Fehler behoben: HDR-Filme brachen beim Umwandeln in normales Bild ab („no path between colorspaces“), wenn der Datei Farbangaben fehlten. Der Farbraum wird jetzt fest angegeben.
 - Extern: Fortschrittsfenster zeigt jetzt das Kabel-Netz (LAN) des Extern-PCs statt WLAN; Knopf zum Wieder-Öffnen im KI-Monitor von Extern.
