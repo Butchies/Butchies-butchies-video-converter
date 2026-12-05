@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.35'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.36'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1604,6 +1604,65 @@ def nas_setup_cmd():
     pub = str(mini_key()) + '.pub'
     return ('type "%s" | ssh %s@%s "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"'
             % (pub, c['user'], c['host'])), c
+
+
+NAS_REMOTE_SH = r"""
+H="$HOME"; KEY='__KEY__'
+mkdir -p "$H/.ssh"; chmod 700 "$H/.ssh"
+grep -qF "$KEY" "$H/.ssh/authorized_keys" 2>/dev/null || echo "$KEY" >> "$H/.ssh/authorized_keys"
+chmod 600 "$H/.ssh/authorized_keys"
+echo "OK: Schluessel am NAS eingetragen"
+P=""
+for d in /mnt/HD/HD_a2 /mnt/HD/HD_b2 /mnt/HD/HD_c2 /mnt/HD/HD_d2; do if [ -d "$d" ]; then P="$d"; break; fi; done
+if [ -z "$P" ]; then echo "INFO: kein Datenlaufwerk gefunden - nach einem NAS-Neustart diese Einrichtung wiederholen"; exit 0; fi
+D="$P/butchies-ssh"; mkdir -p "$D"
+echo "$KEY" > "$D/key.pub"
+printf '%s\n' '#!/bin/sh' "mkdir -p \"$H/.ssh\"; chmod 700 \"$H/.ssh\"" "grep -qF \"\$(cat $D/key.pub)\" \"$H/.ssh/authorized_keys\" 2>/dev/null || cat $D/key.pub >> \"$H/.ssh/authorized_keys\"" "chmod 600 \"$H/.ssh/authorized_keys\"" > "$D/restore.sh"
+chmod +x "$D/restore.sh"
+S="$P/Nas_Prog/docker/start.sh"
+if [ -f "$S" ]; then
+  grep -qF "butchies-ssh/restore.sh" "$S" || { cp "$S" "$S.bak-ssh"; echo "sh $D/restore.sh" >> "$S"; }
+  echo "OK: dauerhaft eingerichtet (bleibt auch nach NAS-Neustart)"
+else
+  echo "INFO: Start-Datei $S fehlt - nach einem NAS-Neustart diese Einrichtung wiederholen"
+fi
+"""
+
+
+def nas_setup_ps1():
+    """PowerShell-Datei, die den Schluessel am NAS dauerhaft einrichtet (kein Passwort in der Datei)."""
+    mini_keygen()
+    c = nas_conf()
+    if not re.fullmatch(r'[A-Za-z0-9._-]{1,64}', c['user']) or not re.fullmatch(r'[A-Za-z0-9.:_-]{1,253}', c['host']):
+        raise ValueError('NAS: Name oder Adresse enthaelt ungueltige Zeichen')
+    pub = Path(str(mini_key()) + '.pub')
+    k = pub.read_text(encoding='utf-8').strip()
+    if not re.fullmatch(r"[A-Za-z0-9+/=@._ -]{20,2000}", k):
+        raise ValueError('Schluessel hat ein unerwartetes Format')
+    sh = NAS_REMOTE_SH.replace('__KEY__', k).replace('\r', '')
+    ps = ("$ErrorActionPreference='Continue'\r\n"
+          "Write-Host 'Butchies Video Converter AI - NAS einrichten' -ForegroundColor Cyan\r\n"
+          "Write-Host 'Benutzer: %(u)s   NAS: %(h)s' -ForegroundColor Yellow\r\n"
+          "Write-Host 'Gleich fragt Windows nach dem NAS-Passwort (SSH-Passwort). Es wird beim Tippen nicht angezeigt - tippen und Enter.' -ForegroundColor Yellow\r\n"
+          "$s = @'\r\n%(sh)s\r\n'@\r\n"
+          "$s = $s -replace \"`r\",''\r\n"
+          "$s | ssh -o StrictHostKeyChecking=accept-new -p %(p)d %(u)s@%(h)s 'sh -s'\r\n"
+          "Write-Host ''\r\n"
+          "Write-Host 'Pruefe ohne Passwort ...' -ForegroundColor Cyan\r\n"
+          "$r = ssh -i '%(key)s' -o BatchMode=yes -o StrictHostKeyChecking=accept-new -p %(p)d %(u)s@%(h)s 'echo FERTIG' 2>&1\r\n"
+          "if ($r -match 'FERTIG') { Write-Host 'FERTIG - das Programm zeigt die NAS-Werte in spaetestens 30 Sekunden. Fenster kann zu.' -ForegroundColor Green } else { Write-Host ('Klappt noch nicht: ' + $r) -ForegroundColor Red; Write-Host 'Passwort falsch? SSH am NAS an? Nochmal versuchen.' -ForegroundColor Red }\r\n"
+          % {'u': c['user'], 'h': c['host'], 'p': c['port'], 'sh': sh.replace('\n', '\r\n'), 'key': str(mini_key())})
+    out = HOME / 'nas-einrichten.ps1'
+    out.write_text('\ufeff' + ps, encoding='utf-8')
+    return out, c
+
+
+def nas_setup_open():
+    out, c = nas_setup_ps1()
+    if os.name != 'nt':
+        return {'ok': False, 'error': 'Nur unter Windows', 'file': str(out)}
+    subprocess.Popen(['cmd.exe', '/c', 'start', 'BMC NAS einrichten', 'powershell.exe', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', str(out)])
+    return {'ok': True, 'file': str(out), 'user': c['user'], 'host': c['host']}
 
 
 _IPC = {}
@@ -3646,6 +3705,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, mini_autosetup(str(d.get('sudo') or ''), str(d.get('nasuser') or '').strip(), str(d.get('naspass') or ''), bool(d.get('va', True))))
                 if act == 'mounts':
                     return self.send_json(200, {'ok': True, 'mounts': mini_mounts_check(), 'user': mini_conf().get('user') or ''})
+                if act == 'nassetup':
+                    try:
+                        return self.send_json(200, nas_setup_open())
+                    except Exception as e:
+                        return self.send_json(200, {'ok': False, 'error': str(e)})
                 if act == 'naskey':
                     mini_keygen()
                     cmd, c = nas_setup_cmd()

@@ -2431,12 +2431,13 @@ function nasDraw(){const el=$('#mnNasSsh');if(!el)return;const r=MN.nas;if(!r){e
     el.innerHTML=`<div class="hint" style="margin:10px 0 4px">📊 Das NAS selbst (${esc(s.host||'')})</div><div class="mon"><div class="kv" style="display:contents">${t('Prozessor',s.cpu,' %',tc(s.cpu,70,90))}${t('RAM',s.ram,' %',tc(s.ram,80,92))}${t('Wärme CPU',s.ctemp,' °C',tc(s.ctemp,70,85),'Gemessen vom Fühler im NAS (höchster Wert). Alle Messpunkte: '+(s.zones||[]).join(' · '))}${dk.length?dk.map((x,i)=>t('Wärme Platte '+(i+1),x.temp,' °C',tc(x.temp,45,52))).join(''):t('Wärme Platten',null,'')}</div></div>`}
   else{el.innerHTML=`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">📊 Auslastung &amp; Wärme des NAS anzeigen – einmal einrichten</summary>
     <ol class="hint" style="margin:8px 0 6px 18px;padding:0;line-height:1.55">
-    <li>Am NAS im Browser anmelden (Adresse des NAS) → <b>Einstellungen</b> → <b>Netzwerk</b> → <b>SSH</b> einschalten. Dort legst du ein Passwort fest.</li>
-    <li>Am Windows-PC Start drücken, <b>PowerShell</b> tippen, öffnen.</li>
-    <li>Den Befehl unten kopieren, in PowerShell einfügen, Enter. Beim ersten Mal „yes“ tippen und dein NAS-Passwort eingeben (das tippst nur du, das Programm sieht es nie).</li>
-    <li>Fertig – hier erscheinen nach spätestens 30 Sekunden Werte. Benutzername am NAS ist <b>sshd</b>.</li></ol>
-    <div class="row" style="gap:8px"><button class="btn sm" id="nasKey">Befehl anzeigen</button><button class="btn sm" id="nasCopy" hidden>📋 Kopieren</button></div><code id="nasCmd" class="mn-cmd" hidden></code>
+    <li>Am NAS im Browser anmelden → <b>Einstellungen</b> → <b>Netzwerk</b> → <b>SSH</b> einschalten (einmalig, dort ein Passwort festlegen).</li>
+    <li>Unten auf <b>„PowerShell öffnen“</b> klicken. Es öffnet sich ein Fenster – <b>Benutzer (sshd) und NAS-Adresse sind schon drin</b>.</li>
+    <li>Nur das <b>NAS-Passwort</b> eintippen (man sieht beim Tippen nichts) und Enter. Das Programm sieht das Passwort nie.</li>
+    <li>Fertig – <b>bleibt dauerhaft</b>, auch nach einem NAS-Neustart. Hier erscheinen nach spätestens 30 Sekunden Werte.</li></ol>
+    <div class="row" style="gap:8px"><button class="btn sm pri" id="nasOpen">🚀 PowerShell öffnen &amp; einrichten</button><button class="btn sm" id="nasKey">Befehl selbst anzeigen</button><button class="btn sm" id="nasCopy" hidden>📋 Kopieren</button></div><code id="nasCmd" class="mn-cmd" hidden></code>
     <div class="hint" style="margin-top:6px">Stand: ${esc(r.error||'noch nicht verbunden')}</div></details>`;
+    $('#nasOpen').onclick=()=>api('/api/mini',{action:'nassetup'}).then(k=>toast(k.ok?'PowerShell geöffnet – nur das NAS-Passwort eintippen.':'Konnte PowerShell nicht öffnen: '+(k.error||'')+(k.file?' (Datei: '+k.file+')':'')));
     $('#nasKey').onclick=()=>api('/api/mini',{action:'naskey'}).then(k=>{const c=$('#nasCmd');c.textContent=k.cmd;c.hidden=false;$('#nasCopy').hidden=false;$('#nasCopy').onclick=()=>{try{navigator.clipboard.writeText(k.cmd);toast('Kopiert')}catch(e){}}});
     const d=el.querySelector('details');if(MN.nasOpen)d.open=true;d.ontoggle=()=>{MN.nasOpen=d.open}}}
 function mnPoll(){clearTimeout(MNT);if(!mnOn()){MNT=null;return}
