@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Neues Protokoll (Knopf „📋 Protokoll“ im Ordner-Abgleich):** Jeder erfolgreich umgewandelte Film (Datum, Uhrzeit, aus welcher Datei, Größe vorher/nachher, Dauer, Prozessor/Grafikkarte/Extern), jedes Löschen (mit **welchem Knopf** es ausgelöst wurde und wohin die Datei kam) und jedes Wiederherstellen. Mit Reitern, Suche und der Datei `Film-Protokoll.jsonl` im Ordner „protokolle“.
 - **Fehlende Filme merkt selbst, wenn ein Film wieder da ist:** Meldung „wieder da“, im Reiter „Wieder da“ mit Datum, Uhrzeit, Dateiname und Größe (automatisch erkannt oder von dir abgehakt). Filme, die noch da sind, tauchen gar nicht erst in der Liste auf.
 - **Fehlende Filme: Klick auf den Namen kopiert den Filmtitel** (ohne Jahr/Technik-Angaben), zum schnellen Suchen. „Liste kopieren“ gibt jetzt auch nur die Titel.
 - **Fehlende Filme sucht nur noch in Ordner B** (Ordner A wird nur gebraucht, um zu sehen, ob ein Film dort noch liegt).

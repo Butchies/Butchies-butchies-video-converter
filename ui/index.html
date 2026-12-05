@@ -1155,6 +1155,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
     <span style="flex:1"></span>
     <span id="mkInfo" style="font-size:12px;color:var(--mut)"></span>
     <button class="btn sm" id="bMissing" title="Zeigt Filme, die fehlen: Bild-/Info-/Untertitel-Dateien liegen noch da, der Film selbst nicht mehr. Du kannst abhaken, welche wieder da sind.">🔎 Fehlende Filme</button>
+    <button class="btn sm" id="bLog" title="Protokoll: wann Filme umgewandelt, gelöscht oder wiederhergestellt wurden – und von was">📋 Protokoll</button>
     <button class="btn sm" id="bRestore" title="Vom Programm gelöschte Filme zurückholen (Ordner „_Papierkorb“ und Windows-Papierkorb)">↩ Wiederherstellen</button>
     <button class="btn sm" id="bDelMk" disabled title="Markierte löschen">🗑</button>
     <button class="btn sm pri" id="bProcMk" disabled>Markierte → Intern</button>
@@ -2111,7 +2112,7 @@ document.addEventListener('contextmenu',e=>{const c=e.target.closest('#cmpTbl .f
   e.preventDefault();ctxClose();const m=document.createElement('div');m.id='ctxMenu';m.className='ctxm';
   const it=[['✏️','Umbenennen …',()=>ctxRename(x)],['🏷','Gruppen-Tag setzen',()=>ctxTag(x)],['🔎','Ähnliche Filme suchen',()=>ctxSimilar(x)],['🖼','Standbild als JPG speichern',()=>ctxJpg(x)],null,
     ['▶','Abspielen',()=>playEntry(x)],['⚙','In den Konverter',()=>procEntries([x])],['📂','Im Explorer zeigen',()=>api('/api/show',{path:x.full}).catch(()=>{})],null,
-    ['🧹','Aufräumen …',()=>cleanOpen()],['🗑','Löschen',()=>askDelete([x])]];
+    ['🧹','Aufräumen …',()=>cleanOpen()],['🗑','Löschen',()=>askDelete([x],'Rechtsklick-Menü „Löschen“')]];
   m.innerHTML=`<div class="ctxh">${esc(x.name)}</div>`+it.map((t,i)=>t?`<button data-ci="${i}"><span>${t[0]}</span>${t[1]}</button>`:'<hr>').join('');
   document.body.appendChild(m);const r=m.getBoundingClientRect(),z=ZF();m.style.left=Math.min(e.clientX,innerWidth-r.width-8)/z+'px';m.style.top=Math.min(e.clientY,innerHeight-r.height-8)/z+'px';
   m.onclick=ev=>{const bt=ev.target.closest('[data-ci]');if(!bt)return;ctxClose();it[+bt.dataset.ci][2]()}},true);
@@ -2140,7 +2141,7 @@ function cleanOpen(){const dup=[],orphan=[];
   ask('🧹 Aufräumen',`<p>Die KI hat <b style="color:var(--text)">${dup.length+orphan.length}</b> Dateien gefunden, die du vermutlich nicht brauchst (${fmtMB(tot/1048576)}).</p><div style="max-height:55vh;overflow:auto;margin-top:8px">${grp('dup','🎬',dup,'doppelte Filme (jeweils das große Original – die umgewandelte Kopie bleibt)')}${grp('orph','📄',orphan,'Untertitel/Bilder/Infos ohne passenden Film')}</div>${CMP?'':'<p style="margin-top:8px">Tipp: Erst Ordner A und B abgleichen, dann findet die KI auch doppelte Filme.</p>'}`,
     [{t:'Abbrechen'},{t:'🗑 Angehakte löschen',style:'background:linear-gradient(135deg,#ef5b5b,#c2362f);color:#fff;border:0',fn:()=>{}}]);
   $$('[data-clall]').forEach(c=>c.onchange=()=>$$(`[data-cl="${c.dataset.clall}"]`).forEach(b=>b.checked=c.checked));
-  [...$('#mdBtns').children].pop().onclick=()=>{const l=$$('[data-cl]:checked').map(b=>entry(b.value)).filter(Boolean);$('#modal').classList.remove('on');if(l.length)setTimeout(()=>askDelete(l),50);else toast('Nichts angehakt.')}}
+  [...$('#mdBtns').children].pop().onclick=()=>{const l=$$('[data-cl]:checked').map(b=>entry(b.value)).filter(Boolean);$('#modal').classList.remove('on');if(l.length)setTimeout(()=>askDelete(l,'Aufräumen (Doppelte und Reste)'),50);else toast('Nichts angehakt.')}}
 /* 2.6.0: Größe Klein/Mittel/Groß – nur der Inhalt wird skaliert (Rahmen, Monitore, Animationen bleiben unberührt) */
 var UZ=1;function uzVh(){document.documentElement.style.setProperty('--vh',(innerHeight/(UZ||1))+'px')}addEventListener('resize',uzVh);
 function uiSize(v,save){const z=+v||1;document.documentElement.style.zoom=z;UZ=z;document.documentElement.style.setProperty('--iz',1/z);uzVh();if(save)KV.set('bvc-uisize',String(z));const e=$('#uiSize');if(e)e.value=String(z);
@@ -2767,7 +2768,7 @@ function renderDirInfo(side){
     ask(`💾 ${l.length} Dateien in die Warteschlange?`,`<p>Alle H.264-/Alt-Filme aus Ordner ${side} werden geprüft und in den Konverter gelegt. Bei vielen Dateien dauert die Prüfung einen Moment.</p>`,[{t:'Abbrechen'},{t:'In Warteschlange',cls:'pri',fn:()=>procEntries(l)}])};
   const ob=box.querySelector('[data-odd]');if(ob)ob.onclick=e=>{e.stopPropagation();const od=oddList(L);const why=x=>x.size===0?'0 Byte':ODD_PART.test(x.name)?'unfertiger Download':/sample/i.test(x.name)?'Musterdatei':'sehr klein';
     ask(`⚠️ ${od.all.length} auffällige Dateien in Ordner ${side}`,`<div style="max-height:46vh;overflow:auto;display:grid;gap:4px">${od.all.slice(0,300).map(x=>`<div>• <b style="color:var(--text)">${esc(x.name)}</b> <span style="color:var(--muted)">(${why(x)}, ${fmtSz(x.size)}) · ${esc(x.path)}</span></div>`).join('')}</div>${od.all.length>300?`<p>… und ${od.all.length-300} weitere</p>`:''}`,
-      [{t:'Schließen'},{t:'🗑 Alle löschen …',fn:()=>askDelete(od.all)}])};
+      [{t:'Schließen'},{t:'🗑 Alle löschen …',fn:()=>askDelete(od.all,'Auffällige Dateien · Alle löschen')}])};
 }
 document.addEventListener('click',()=>$$('.dimenu').forEach(m=>m.hidden=true));
 function setDir(side,list){
@@ -2846,7 +2847,7 @@ function renderCmp(){
       return `<tr class="${mk?'mk':''}"><td>${fileCell(r.a)}</td><td><span class="score" style="background:color-mix(in srgb,${c} 15%,transparent);color:${c}">${lb}</span>${r.a&&r.b&&r.type!=='onlyA'?' '+scPill(r.s):''}${r.img?'<br><span class="imgtag">🖼 gleiche Bilder, anderer Name</span>':''}${r.db?'<br><span class="imgtag">🎬 laut Filmdatenbank derselbe Film</span>':''}<div class="st">${why(r.type==='onlyA'?{}:r)}</div>${r.type==='same'||r.type==='similar'?qCell(r):''}${near}</td><td>${fileCell(r.type==='onlyA'?null:r.b)}</td></tr>`}).join('')}</tbody></table>${more}`;
   {const m=$('#cmpMore');if(m)m.onclick=()=>{CLIM+=200;renderCmp()}}
   $$('[data-mk]').forEach(c=>c.onchange=()=>{const x=entry(c.dataset.mk);if(!x)return;c.checked?MK.add(x):MK.delete(x);renderCmp()});
-  $$('[data-del]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.del);if(x)askDelete([x])});
+  $$('[data-del]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.del);if(x)askDelete([x],'Löschen-Knopf in der Liste')});
   $$('[data-proc]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.proc);if(x)procEntries([x])});
   $$('[data-play2]').forEach(b=>b.onclick=()=>{const x=entry(b.dataset.play2);if(x)playEntry(x)});
 }
@@ -2863,11 +2864,11 @@ $('#bMarkAll').onclick=()=>{if(!CMP)return;const rows=cTab==='all'?(CMP._all||[]
 /* 3.0.19: Markierte löschen nur, wenn es eine umgewandelte Kopie gibt (nach dem NAS-Löschunfall) */
 $('#bDelMk').onclick=()=>{const l=[...MK],ok=[],no=[];
   l.forEach(x=>{const r=CMP&&CMP.same.find(z=>z.a===x||z.b===x),o=r&&(r.a===x?r.b:r.a);(r&&o&&!l.includes(o)&&r.hash!=='Inhalt unterschiedlich'?ok:no).push(x)});
-  if(!no.length)return askDelete(l);
+  if(!no.length)return askDelete(l,'Markierte löschen');
   ask(`⚠️ ${no.length} Film${no.length>1?'e haben':' hat'} keine umgewandelte Kopie`,
     `<p><b style="color:var(--text)">Diese Filme gibt es nur einmal – sie werden nicht gelöscht:</b></p><div class="bigl" style="max-height:240px;overflow:auto;margin:6px 0">${no.slice(0,60).map(x=>`<div>• ${esc(x.name)} <span class="muted">(Ordner ${x.side})</span></div>`).join('')}${no.length>60?`<div class="muted">… und ${no.length-60} weitere</div>`:''}</div>`+
     (ok.length?`<p>${ok.length} Film${ok.length>1?'e haben':' hat'} eine umgewandelte Kopie und ${ok.length>1?'können':'kann'} gelöscht werden.</p>`:'<p class="muted">Nichts davon ist zum Löschen geeignet.</p>'),
-    [{t:'Abbrechen'},...(ok.length?[{t:`🗑 Nur ${ok.length} sichere löschen`,cls:'pri',fn:()=>{no.forEach(x=>MK.delete(x));updMk();setTimeout(()=>askDelete(ok),60)}}]:[])])};
+    [{t:'Abbrechen'},...(ok.length?[{t:`🗑 Nur ${ok.length} sichere löschen`,cls:'pri',fn:()=>{no.forEach(x=>MK.delete(x));updMk();setTimeout(()=>askDelete(ok,'Markierte löschen'),60)}}]:[])])};
 $('#bProcMk').onclick=()=>{procEntries([...MK],false,'main');MK.clear();renderCmp()};
 $('#bMkN').onclick=e=>{if(e.target.id==='bMkNn')return;if(!CMP)return;const k=Math.max(1,+$('#bMkNn').value||20),rows=cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(x=>x&&!x.queued&&!MK.has(x)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>MK.add(x));renderCmp();toast(`${l.length} Filme markiert.`)};
 $('#bProcMini').onclick=()=>{procEntries([...MK],false,'mini');MK.clear();renderCmp()};
@@ -2885,18 +2886,18 @@ $('#bAuto').onclick=()=>{
     (keep.length?` ${keep.length} Original(e) bleiben (${keep.slice(0,2).map(esc).join(' · ')}${keep.length>2?' …':''}).`:'')+(n?' Prüfen und dann „Markierte löschen“.':''));
 };
 /* Löschen mit eigenem Dialog */
-function askDelete(list){
+function askDelete(list,by){
   if(!list.length)return;
   const pr=list.filter(x=>prot(x.side));
   ask(`🗑 ${list.length} Datei${list.length>1?'en':''} löschen?`,list.map(x=>`<div>• <b style="color:var(--text)">${esc(x.name)}</b> <span style="color:var(--muted)">(Ordner ${x.side}${prot(x.side)?' 🛡':''}, ${fmtMB(x.size/1048576)})</span></div>`).join('')+
     (pr.length?`<p style="margin-top:10px">🛡 ${pr.length} Datei(en) liegen in einem geschützten Ordner: Sie werden <b>nicht endgültig gelöscht</b>, sondern in den Ordner „_Papierkorb“ verschoben.</p>`:'')+
     '<p style="margin-top:8px">Nichts wird endgültig gelöscht: Auf dem NAS (Netzlaufwerk) kommen die Filme in den Ordner „_Papierkorb“, auf dem PC in den Windows-Papierkorb. Zurückholen geht mit dem Knopf „↩ Wiederherstellen“.</p>',
-    [{t:'Abbrechen'},{t:'🗑 Löschen',style:'background:linear-gradient(135deg,#ef5b5b,#c2362f);color:#fff;border:0',fn:()=>doDelete(list)}]);
+    [{t:'Abbrechen'},{t:'🗑 Löschen',style:'background:linear-gradient(135deg,#ef5b5b,#c2362f);color:#fff;border:0',fn:()=>doDelete(list,by)}]);
 }
 var MODAL_LOCK=false;
 $('#modal').onclick=e=>{if(e.target.id==='modal'&&!MODAL_LOCK)$('#modal').classList.remove('on')};
-function doDelete(list){
-  if(REAL)return realDelete(list);
+function doDelete(list,by){
+  if(REAL)return realDelete(list,by);
   list.forEach(x=>{DIR[x.side]=DIR[x.side].filter(y=>y!==x);MK.delete(x);TRASH.push(x)});
   cntDir('A');cntDir('B');autoCmp();updMk();
   toast(`${list.length} Datei(en) gelöscht.`,'Rückgängig',()=>restore(list));
@@ -3069,12 +3070,12 @@ $('#fmtOld').onclick=()=>{const p=fmtGroups().old.filter(r=>r.have),l=p.filter(r
 $('#fmtDup').onclick=dupScan;
 $('#fmtGo').onclick=()=>{const go=()=>fmtConvert(fmtTodo(fmtGroups(),[...FSEL]),'main');if(!askUnsure('main',go))go()};
 $('#fmtMini').onclick=()=>{const go=()=>fmtConvert(fmtTodo(fmtGroups(),[...FSEL]),'mini');if(!askUnsure('mini',go))go()};
-$('#fmtDel').onclick=()=>askDelete(fmtFiles().filter(x=>FSEL.has(x.full)));
+$('#fmtDel').onclick=()=>askDelete(fmtFiles().filter(x=>FSEL.has(x.full)),'Format-Scan · Löschen');
 $('#fmtTbl').onclick=e=>{const t=e.target;
   if(t.dataset.fk){t.checked?FSEL.add(t.dataset.fk):FSEL.delete(t.dataset.fk);return fmtRender()}
   if(t.id==='fmtMore'){FLIM+=200;return fmtRender()}
   const b=t.closest('[data-fplay],[data-fdel],[data-fproc]');if(!b)return;const d=b.dataset,x=entry(d.fplay||d.fdel||d.fproc);if(!x)return;
-  d.fplay?playEntry(x):d.fdel?askDelete([x]):fmtConvert([x])};
+  d.fplay?playEntry(x):d.fdel?askDelete([x],'Format-Scan · Löschen'):fmtConvert([x])};
 /* nach Löschen/Neu-Einlesen die Liste auffrischen */
 setInterval(()=>{if(FSHOWN&&!FRUN&&fmtSig()!==FSIG)fmtRender()},1500);
 
@@ -4109,7 +4110,7 @@ function dupScan(){let groups;try{groups=dupGroups()}catch(e){return toast('Erst
   const html=groups.length?groups.map((gr,gi)=>`<div style="border-top:1px solid var(--line);padding:6px 0">${gr.map((r,ri)=>`<label class="row" style="gap:8px;flex-wrap:nowrap;cursor:pointer"><input type="radio" name="dupk${gi}" data-dg="${gi}" data-dr="${ri}" ${ri?'':'checked'}><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.x.full)}">${esc(r.x.name)}</span><span class="muted">${fmtMB(r.x.size/1048576)}</span><button type="button" class="btn sm" data-dupshow="${esc(r.x.full)}">📂</button></label>`).join('')}</div>`).join(''):'<p>✓ Keine doppelten fertigen Filme gefunden.</p>';
   const pick=()=>{const del=[];groups.forEach((gr,gi)=>{const k=document.querySelector(`input[name="dupk${gi}"]:checked`);const ki=k?+k.dataset.dr:0;gr.forEach((r,ri)=>{if(ri!==ki)del.push(r.x)})});return del};
   ask(`⚠️ Doppelt vorhanden: ${groups.length}`,`<p class="muted">Diese Filme liegen mehrfach fertig umgewandelt vor (gleicher Name, gleiche Länge). Pro Film bleibt <b style="color:var(--text)">genau eine Datei</b> – vorgewählt ist die größte. Mit dem Punkt wählst du, welche bleibt.</p><div class="bigl" style="max-height:360px;overflow:auto;margin-top:8px">${html}</div>`,
-    [{t:'Schließen'},...(groups.length?[{t:'🗑 Bereinigen',cls:'pri',fn:()=>{const del=pick();if(!del.length)return;del.forEach(x=>{if(!x.side)x.side='B'});setTimeout(()=>askDelete(del),60)}}]:[])]);
+    [{t:'Schließen'},...(groups.length?[{t:'🗑 Bereinigen',cls:'pri',fn:()=>{const del=pick();if(!del.length)return;del.forEach(x=>{if(!x.side)x.side='B'});setTimeout(()=>askDelete(del,'Doppelt-Bereinigen'),60)}}]:[])]);
   mdBig();
   log(groups.length?'warn':'ok',`Doppelt-Scan: ${groups.length} Film(e) mehrfach vorhanden.`)}
 /* ---------- Gelöschtes wiederherstellen (3.0.17) ---------- */
@@ -4193,6 +4194,34 @@ $('#bMissing').onclick=async()=>{
     finally{b.disabled=false}}
   missOpen()};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
+/* ---------- Film-Protokoll (3.0.25) ---------- */
+async function actOpen(){
+  let items=[];
+  try{const r=await api('/api/actlog',{limit:3000});items=(r.items||[]).slice().reverse()}catch(e){return toast('Protokoll konnte nicht gelesen werden: '+e.message)}
+  const KIND={umgewandelt:['🎬','Umgewandelt'],'gelöscht':['🗑','Gelöscht'],wiederhergestellt:['↩','Wiederhergestellt']};
+  const slot=x=>{try{const n=typeof wName==='function'?wName(x):'';if(n&&n!==x)return n}catch(e){}return ({cpu:'Prozessor',gpu1:'Grafikkarte',gpu2:'Grafikkarte 2',mini:'Extern'})[x]||x||''};
+  const dt=t=>new Date(t*1000).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+  const det=x=>{
+    if(x.kind==='umgewandelt'){const sv=x.ssize&&x.size?Math.round((1-x.size/x.ssize)*100):null;
+      return `Aus: ${esc(x.srcname||'?')}${x.ssize?' ('+fmtMB(x.ssize/1048576)+')':''} → neu ${fmtMB((x.size||0)/1048576)}${sv!==null?` (${sv>=0?'−':'+'}${Math.abs(sv)} %)`:''}${x.secs?' · '+fmtT(x.secs):''} · ${esc(slot(x.by))}${x.mode==='compat'?' · Geräte-Kopie':''}${x.q?' · Note '+x.q:''}`}
+    if(x.kind==='gelöscht')return `Gelöscht von: <b style="color:var(--text)">${esc(x.by||'unbekannt')}</b> · ${esc(x.where||'')}${x.size?' · '+fmtMB(x.size/1048576):''}`;
+    return `Zurückgeholt über: ${esc(x.by||'')}`};
+  let tab='all',q='',lim=300;
+  const draw=()=>{
+    const cnt=k=>items.filter(x=>x.kind===k).length;
+    $('#alTabs').innerHTML=[['all','Alle',items.length],['umgewandelt','Umgewandelt',cnt('umgewandelt')],['gelöscht','Gelöscht',cnt('gelöscht')],['wiederhergestellt','Wiederhergestellt',cnt('wiederhergestellt')]]
+      .map(([k,t,n])=>`<button type="button" class="btn sm ${tab===k?'pri':''}" data-at="${k}">${t} (${n})</button>`).join(' ');
+    const l=items.filter(x=>(tab==='all'||x.kind===tab)&&(!q||(x.name+' '+(x.srcname||'')+' '+(x.by||'')).toLowerCase().includes(q)));
+    $('#alList').innerHTML=l.length?l.slice(0,lim).map(x=>{const k=KIND[x.kind]||['📄',x.kind];
+      return `<div class="row" style="gap:10px;flex-wrap:nowrap;border-top:1px solid var(--line);padding:7px 0;align-items:flex-start"><span style="width:20px;text-align:center">${k[0]}</span><span style="flex:1;min-width:0"><b style="color:var(--text);display:block;overflow-wrap:anywhere">${esc(x.name)}</b><span class="muted" style="font-size:12px;display:block">${det(x)}</span></span><span class="muted" style="white-space:nowrap;font-size:12px;text-align:right">${k[1]}<br>${dt(x.t)}</span></div>`}).join('')
+      +(l.length>lim?`<div style="padding:10px 0"><button type="button" class="btn sm" id="alMore">Mehr anzeigen (${l.length-lim})</button></div>`:''):`<div class="muted" style="padding:10px 0">${items.length?'Nichts gefunden.':'Noch keine Einträge – ab jetzt wird jede Umwandlung und jedes Löschen hier festgehalten.'}</div>`;
+    $$('#alTabs [data-at]').forEach(b=>b.onclick=()=>{tab=b.dataset.at;lim=300;draw()});
+    const m=$('#alMore');if(m)m.onclick=()=>{lim+=500;draw()}};
+  ask(`📋 Protokoll · ${items.length} Einträge`,`<p class="muted">Hier steht, wann ein Film erfolgreich umgewandelt, gelöscht oder wiederhergestellt wurde – bei „Gelöscht“ auch, womit (welcher Knopf) und wohin. Neueste zuerst.</p><div id="alTabs" style="margin:8px 0"></div><input id="alQ" placeholder="Film suchen …" style="width:100%;margin-bottom:6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit"><div id="alList" class="bigl" style="max-height:420px;overflow:auto"></div>`,
+    [{t:'Schließen'},{t:'📄 Protokoll-Datei zeigen',fn:()=>{api('/api/actlog',{show:true}).catch(()=>toast('Datei konnte nicht geöffnet werden.'))}}]);
+  mdBig();$('#alQ').oninput=e=>{q=e.target.value.toLowerCase().trim();lim=300;draw()};draw()}
+$('#bLog').onclick=()=>actOpen();
+window.bvcAct=actOpen;
 $('#bRestore').onclick=()=>restoreOpen();
 window.bvcRestore=restoreOpen;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dupshow]');if(!b)return;e.preventDefault();e.stopPropagation();api('/api/show',{path:b.dataset.dupshow}).catch(x=>toast(x.message))},true);
@@ -4356,8 +4385,8 @@ async function realFp(){
   }catch(err){prog('cmpProg',null,null,null);toast('Tiefsuche: '+err.message)}
   fpRun=false;compare();
 }
-async function realDelete(list){
-  try{const {results}=await api('/api/delete',{items:list.map(x=>({path:x.full,root:ROOT[x.side],protect:prot(x.side)}))});
+async function realDelete(list,by){
+  try{const {results}=await api('/api/delete',{items:list.map(x=>({path:x.full,root:ROOT[x.side],protect:prot(x.side),by:by||'unbekannt'}))});
     const ok=[],moves=[],bad=[];results.forEach((r,i)=>{if(r.ok){ok.push(list[i]);if(r.moved)moves.push({from:r.path,to:r.moved,x:list[i]})}else bad.push(list[i].name+': '+r.error)});
     ok.forEach(x=>{DIR[x.side]=DIR[x.side].filter(y=>y!==x);RAW[x.side]=RAW[x.side].filter(y=>y!==x);MK.delete(x)});cntDir('A');cntDir('B');autoCmp();updMk();
     if(bad.length)toast('Nicht gelöscht: '+bad.join(' · '));

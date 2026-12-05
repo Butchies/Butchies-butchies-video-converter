@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.24'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.25'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1189,6 +1189,47 @@ def run_job(j):
     if j.get('kind') != 'compat':        # keine Spar-Statistik: Geräte-Kopien dienen nicht dem Platzsparen
         stats_add(j)
     own_add(final, j.get('src'))
+    act_converted(j, final)
+
+
+# ---------- Film-Protokoll (3.0.25): umgewandelt / gelöscht / wiederhergestellt ----------
+ACT_LOG = HOME / 'protokolle' / 'Film-Protokoll.jsonl'
+ACT_LOCK = threading.Lock()
+
+
+def act_log(kind, name, path='', size=0, by='', **extra):
+    """Eine Zeile pro Ereignis (JSON) – nie ein Fehler nach außen. kind: umgewandelt | gelöscht | wiederhergestellt."""
+    try:
+        rec = {'t': int(time.time()), 'kind': kind, 'name': str(name), 'path': str(path), 'size': int(size or 0), 'by': str(by or '')}
+        rec.update({k: v for k, v in extra.items() if v not in (None, '')})
+        with ACT_LOCK:
+            ACT_LOG.parent.mkdir(parents=True, exist_ok=True)
+            if ACT_LOG.exists() and ACT_LOG.stat().st_size > 8 * 1024 * 1024:     # alte Hälfte abschneiden
+                lines = ACT_LOG.read_text(encoding='utf-8', errors='replace').splitlines()
+                ACT_LOG.write_text('\n'.join(lines[len(lines) // 2:]) + '\n', encoding='utf-8')
+            with open(ACT_LOG, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def act_read(limit=3000):
+    try:
+        lines = ACT_LOG.read_text(encoding='utf-8', errors='replace').splitlines()[-limit:]
+    except OSError:
+        return []
+    out = []
+    for ln in lines:
+        try:
+            out.append(json.loads(ln))
+        except ValueError:
+            pass
+    return out
+
+
+def act_converted(j, final):
+    act_log('umgewandelt', Path(final).name, final, j.get('size'), by=j.get('slot') or 'cpu', src=j.get('src'), srcname=Path(str(j.get('src') or '')).name,
+            ssize=j.get('ssize'), secs=j.get('secs'), enc=j.get('enc'), q=j.get('score'), mode=j.get('kind') or 'normal')
 
 
 # ---------- Spar-Statistik ----------
@@ -1805,6 +1846,7 @@ def mini_push(j):
         if j.get('kind') != 'compat':
             stats_add(j)
         own_add(final, j.get('src'))
+        act_converted(j, final)
     except OSError as e:
         j.update(state='fehler', error='Ergebnis liegt auf dem NAS als .teil-Datei, Umbenennen ging nicht: %s' % e)
 
@@ -3132,10 +3174,12 @@ def delete_items(items):
                 shutil.move(str(p), str(dest))
                 res.append({'path': str(p), 'ok': True, 'moved': str(dest)})
                 del_log_add({'from': str(p), 'to': str(dest), 'name': p.name, 'size': size, 't': int(time.time())})
+                act_log('gelöscht', p.name, p, size, by=it.get('by') or 'unbekannt', where='Ordner _Papierkorb', to=str(dest))
             else:
                 recycle(p)
                 res.append({'path': str(p), 'ok': True, 'recycled': True})
                 del_log_add({'from': str(p), 'to': '', 'name': p.name, 'size': size, 't': int(time.time())})
+                act_log('gelöscht', p.name, p, size, by=it.get('by') or 'unbekannt', where='Windows-Papierkorb')
         except Exception as ex:  # noqa: BLE001
             res.append({'path': str(p), 'ok': False, 'error': str(ex)})
     return res
@@ -3227,6 +3271,7 @@ def deleted_restore(items):
                 dst = unique_path(dst.parent, dst.name)
             shutil.move(str(src), str(dst))
             res.append({'id': it.get('id'), 'ok': True, 'path': str(dst)})
+            act_log('wiederhergestellt', dst.name, dst, 0, by='Wiederherstellen')
         except Exception as ex:  # noqa: BLE001
             res.append({'id': it.get('id'), 'ok': False, 'error': str(ex)})
     if win:
@@ -3234,6 +3279,8 @@ def deleted_restore(items):
             win_bin_restore([w['id'] for w in win])
             for w in win:
                 ok = Path(str(w.get('from', ''))).is_file()
+                if ok:
+                    act_log('wiederhergestellt', Path(str(w.get('from', ''))).name, w.get('from', ''), 0, by='Wiederherstellen (Windows-Papierkorb)')
                 res.append({'id': w['id'], 'ok': ok, 'path': w.get('from', ''), **({} if ok else {'error': 'Windows hat die Datei nicht zurückgelegt (Papierkorb manuell öffnen)'})})
         except Exception as ex:  # noqa: BLE001
             res.extend({'id': w['id'], 'ok': False, 'error': str(ex)} for w in win)
@@ -3727,6 +3774,7 @@ class Handler(BaseHTTPRequestHandler):
                         Path(mv['from']).parent.mkdir(parents=True, exist_ok=True)
                         shutil.move(mv['to'], mv['from'])
                         res.append({'ok': True, 'path': mv['from']})
+                        act_log('wiederhergestellt', Path(mv['from']).name, mv['from'], 0, by='Rückgängig')
                     except Exception as ex:  # noqa: BLE001
                         res.append({'ok': False, 'path': mv.get('from'), 'error': str(ex)})
                 return self.send_json(200, {'results': res})
@@ -3757,6 +3805,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/config':
                 update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'monoff', 'load', 'plan', 'beside') if k in d})
                 return self.send_json(200, {'ok': True, 'outdir': outdir()})
+            if path == '/api/actlog':           # Film-Protokoll lesen bzw. im Explorer zeigen
+                if d.get('show'):
+                    ACT_LOG.parent.mkdir(parents=True, exist_ok=True)
+                    if not ACT_LOG.exists():
+                        ACT_LOG.write_text('', encoding='utf-8')
+                    show_in_folder(str(ACT_LOG))
+                    return self.send_json(200, {'ok': True})
+                return self.send_json(200, {'items': act_read(int(d.get('limit') or 3000)), 'path': str(ACT_LOG)})
             if path == '/api/errlog':          # Fehler-Protokoll lesen bzw. im Explorer zeigen
                 if d.get('show'):
                     ERR_LOG.parent.mkdir(parents=True, exist_ok=True)
@@ -5200,17 +5256,24 @@ def selftest():
     d = disks()
     # Wiederherstellen: Löschen mit Schutzordner -> Liste -> zurückholen (Datei, Protokoll)
     dd = Path(tempfile.mkdtemp(prefix='bvc-del-'))
-    global DEL_FILE
+    global DEL_FILE, ACT_LOG
     old_df, DEL_FILE = DEL_FILE, dd / 'deleted.json'
+    old_al, ACT_LOG = ACT_LOG, dd / 'Film-Protokoll.jsonl'
     try:
         (dd / 'Lib' / 'Sub').mkdir(parents=True)
         f1 = dd / 'Lib' / 'Sub' / 'Film A.mkv'
         f1.write_bytes(b'x' * 1000)
-        rs = delete_items([{'path': str(f1), 'root': str(dd / 'Lib'), 'protect': True}])
+        rs = delete_items([{'path': str(f1), 'root': str(dd / 'Lib'), 'protect': True, 'by': 'Markierte löschen'}])
         li = deleted_list([str(dd / 'Lib')], with_win=False)
         check('Gelöscht -> Liste', rs[0]['ok'] and not f1.exists() and len(li) == 1 and li[0]['from'] == str(f1) and li[0]['size'] == 1000, li)
         rr = deleted_restore(li)
         check('Wiederherstellen', rr[0]['ok'] and f1.is_file() and not deleted_list([str(dd / 'Lib')], with_win=False), rr)
+        al = act_read()
+        check('Protokoll: gelöscht + von was + wiederhergestellt', [x['kind'] for x in al] == ['gelöscht', 'wiederhergestellt'] and al[0]['by'] == 'Markierte löschen'
+              and al[0]['name'] == 'Film A.mkv' and al[0]['size'] == 1000 and al[0]['where'] == 'Ordner _Papierkorb', al)
+        act_converted({'size': 500, 'slot': 'gpu1', 'src': str(dd / 'Quelle.mkv'), 'ssize': 2000, 'secs': 12.5, 'enc': 'hevc_amf', 'score': 88}, str(dd / 'Neu.mkv'))
+        al = act_read()
+        check('Protokoll: umgewandelt', al[-1]['kind'] == 'umgewandelt' and al[-1]['name'] == 'Neu.mkv' and al[-1]['ssize'] == 2000 and al[-1]['srcname'] == 'Quelle.mkv', al[-1])
         (dd / 'Lib' / '_Papierkorb' / 'Alt').mkdir(parents=True)
         (dd / 'Lib' / '_Papierkorb' / 'Alt' / 'Alt.mp4').write_bytes(b'y')
         li = deleted_list([str(dd / 'Lib')], with_win=False)
@@ -5218,6 +5281,7 @@ def selftest():
         check('Alter _Papierkorb-Inhalt zurück', len(li) == 1 and rr[0]['ok'] and (dd / 'Lib' / 'Alt' / 'Alt.mp4').is_file(), rr)
     finally:
         DEL_FILE = old_df
+        ACT_LOG = old_al
         shutil.rmtree(dd, ignore_errors=True)
     check('Laufwerke', bool(d), ['%s %.0f GB frei' % (x['drive'], x['free'] / 1e9) for x in d])
     print('selftest ok' if ok else 'selftest FEHLER', flush=True)
