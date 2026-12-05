@@ -165,3 +165,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.31: `cfgText()`/`cfgShow()` (Knopf `#stCfg` im Statistik-Fenster, kopiert Einstellungen Intern/Normal als Text; Test-Export in `bvcCp`).
 - 3.0.32 (Nutzerwunsch Qualität sehen/halten): `cpSrcScore(q)` (Note des Originals per bppScore), `cpAutoT` = max(AUTO_T, min(AUTO_MAXT 85, Original − AUTO_DROP 8)), `cpAutoScore`; `cpView` zeigt „Note X → ~Y“ bei Auto. Nur Modell, keine echte VMAF-Messung vor dem Start.
 - 3.0.33: cpView zeigt Note als `label(score)` (Wort + Farbe) wie qCell.
+- 3.0.34: `cpView` liefert `sc`/`scCol` (geschätzte Note + Wort, nur Auto + Bild-Umwandlung), `mnRow` hängt sie an `o.sc` (Format-Modus zeigte vorher nur den Typ, Note erst nach Wechsel auf Manuell).

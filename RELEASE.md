@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Extern-Liste im Modus Automatisch zeigt die Qualität jetzt auch rechts oben („verkleinern · ~85 · Sehr gut“) – ohne vorher auf Manuell zu wechseln.
 - Qualität in der Liste jetzt farbig mit Wort wie im Abgleich: „87 · Sehr gut → ~79 · Gut“.
 - **Automatisch zeigt die Qualität:** in der Liste steht jetzt „Note 87 → ~79“ (Original → nachher). Die Qualität darf höchstens um ca. 8 Punkte fallen (nie unter 72, nie über 85 nötig) – so rutscht sie bei guten Filmen nicht stark ab.
 - **Neu: „Meine Einstellungen“** (Statistik-Fenster): zeigt alle Einstellungen des Hauptfensters als Text und kopiert ihn – zum Weitergeben an Claude.

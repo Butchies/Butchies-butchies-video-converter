@@ -2449,7 +2449,7 @@ function mnQ(){return Q.filter(q=>q.mini)}
 function mnRow(q){const o={id:q.id,name:q.name,state:q.state,prog:q.prog||0,path:q.path,size:q.size,w:q.mw||'',sc:'',col:'',line:'',sav:0,eta:0};
   try{const cm=cpMode(),run=q.run&&['run','queued','skip','done'].includes(q.state),a=run?q.run:(q.a||analyze(q,settings())),cv=cm?cpView(q,cm):null,lb=label(a.score),mb=(q.size||0)/1048576;
     let est=a.est;if(cm){const c=cpCheck(q,cm);if(c.need&&!c.skip)est=cpEst(q,c,cm)}
-    o.sc=cv?cv.t:`${a.score} · ${lb[0]}`;o.col=cv?cv.col:lb[1];
+    o.sc=cv?(cv.sc?cv.t+' · '+cv.sc:cv.t):`${a.score} · ${lb[0]}`;o.col=cv?(cv.scCol||cv.col):lb[1];
     o.line=cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(mb)} → ~${fmtMB(est||0)}`;
     o.sav=mb&&est!=null&&est<mb?Math.round((1-est/mb)*100):0;o.eta=a.encTime?Math.max(0,Math.round(a.encTime*(1-(q.prog||0)))):0}catch(e){}
   return o}
@@ -3652,7 +3652,8 @@ function cpView(q,m){
   if(!c.need)return {t:'✅ passt schon',col:'#22c55e',line:m==='auto'?'läuft schon auf dem Echo Show – bleibt wie sie ist':'bleibt wie sie ist',why:''};
   if(c.skip&&/^lohnt sich nicht/.test(c.skip))return {t:'⏭ lohnt sich nicht',col:'#f59e0b',line:esc(c.skip),why:''};
   if(c.skip)return {t:'⚠️ nicht möglich',col:'#f59e0b',line:esc(c.skip),why:''};
-  return {t:c.shrink?'🎞️ verkleinern':c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
+  const ar=c.video&&m==='auto'&&cpSrcScore(q)?(()=>{const t=cpAutoScore(q),l=label(t);return {sc:`~${t} · ${l[0]}`,col:l[1]}})():null;
+  return {sc:ar&&ar.sc,scCol:ar&&ar.col,t:c.shrink?'🎞️ verkleinern':c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
     line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}${c.video&&m==='auto'&&cpSrcScore(q)?(()=>{const f=cpSrcScore(q),t=cpAutoScore(q),lf=label(f),lt=label(t);return ` · <b style="color:${lf[1]}">${f} · ${lf[0]}</b> → <b style="color:${lt[1]}">~${t} · ${lt[0]}</b>`})():''}<br><small>wird: ${esc(cpName(q,m))}</small>`};
 }
 function cpJob(q,c,m,w){
