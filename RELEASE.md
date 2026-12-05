@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Fehlende Filme: neuer Knopf „🔎 Fehlende Filme“ im Abgleich. Das Programm sucht übrig gebliebene Bilder/Infos/Untertitel ohne Film und zeigt die fehlenden Filme mit Cover. Mit Haken markierst du „wieder da“; taucht ein Film wieder im Ordner auf, wird er von selbst abgehakt. Liste kopieren und Suche inklusive.
 - Wiederherstellen: neuer Knopf „↩ Wiederherstellen“ im Abgleich. Er findet alles, was das Programm gelöscht hat (Ordner „_Papierkorb“ und Windows-Papierkorb) und holt es mit einem Klick an den alten Platz zurück.
 - Sicherer Löschen: Auf dem NAS (Netzlaufwerk) gibt es keinen Windows-Papierkorb – dort wird nie mehr endgültig gelöscht, sondern in den Ordner „_Papierkorb“ verschoben.
 - Ton: neue Auswahl „Kanäle“ (Stereo / Wie Original). Mit „Stereo (2 Kanäle)“ (Standard) wird 5.1-Ton gleich beim Umwandeln zu 2 Kanälen – ein Durchgang, kein zweiter Lauf. Gilt für Auto und Manuell.

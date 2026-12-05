@@ -719,7 +719,8 @@ body.cmpcompact #cmpTbl td:nth-child(2) .qwrap.open{max-height:none;-webkit-mask
 .ic{width:1.05em;height:1.05em;vertical-align:-.17em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}.icw{display:inline-flex;margin-right:.18em}.icg{filter:grayscale(1);opacity:.7}
 body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.ministudio .arow[data-sec=load]{display:none!important}#extHw{display:none}body.ministudio #extHw{display:block;margin:10px 0}
 #mnMode{display:none}body.mini2 #mnMode{display:inline-flex}body.m2.ministudio #v-conv{display:block!important}body.m2.ministudio #v-mini{display:none!important}body.ministudio #stMode{display:none!important}.fmtrow>*{flex:none}.fmtrow .btn{min-height:34px;padding:0 10px}.fmtrow #fmtMkNn{height:24px;min-height:0;width:44px!important}#mnFoot .extbig{min-height:38px;height:38px;padding:0 11px;border-width:1px;border-color:var(--line);background:var(--panel);font-size:12px;gap:6px;box-sizing:border-box}#mnFoot .extbig:hover{border-color:color-mix(in srgb,var(--a) 50%,transparent)}#mnFoot .extbig input[type=checkbox]{width:16px;height:16px}#mnFoot .extbig input[type=number]{min-height:0;height:26px;width:44px!important;padding:0 4px;text-align:center;border-radius:8px}#mnFoot{margin-top:auto;padding-top:12px;gap:8px;flex-wrap:wrap;align-items:center}#mnFoot .btn{min-height:38px}#mnQCard .mn-list{margin-bottom:4px}#mnMode{padding:2px;height:34px;box-sizing:border-box;align-items:center;border-radius:10px}#mnMode .btn{min-height:28px;height:28px;padding:0 10px;border-radius:8px}#mnMode button:disabled{opacity:.4;cursor:not-allowed}#mnMode button.on{border-color:var(--a);background:color-mix(in srgb,var(--a) 18%,transparent);color:var(--a)}
-#cmpBtn{display:none}body.m2:not(.miniwin) #cmpBtn{display:inline-flex}body.m2:not(.miniwin):not(.mini2) #cmpBtn,body.m2.mini2 #miniBtn{border-color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.miniwin #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}</style>
+#cmpBtn{display:none}body.m2:not(.miniwin) #cmpBtn{display:inline-flex}body.m2:not(.miniwin):not(.mini2) #cmpBtn,body.m2.mini2 #miniBtn{border-color:var(--a);background:color-mix(in srgb,var(--a) 14%,transparent)}body.m2.mini2 #v-cmp{display:none!important}body.m2.mini2 #v-mini.on{display:block}body.m2.miniwin #dualBtn{display:none!important}.mn-drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;margin:8px 0}.mn-drop.hot{border-color:var(--a)}.mscov{flex:none;width:46px;height:68px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;display:block}.mscov img{width:100%;height:100%;object-fit:cover;display:block}
+</style>
 </head>
 <body data-theme="neon" data-skin="club"><script>try{(function(){var t=localStorage.getItem('bvc-theme');if(!t||!/^[a-z]{2,20}$/.test(t))return;var m={neon:'club',ocean:'wellen',sunset:'magazin',emerald:'studio',gold:'lounge',mono:'index'};if(document.body.dataset.theme==='neon'){document.body.dataset.theme=t;document.body.dataset.skin=t.indexOf('light')===0?'tag':(m[t]||'club')}})()}catch(e){}</script>
 
@@ -1153,6 +1154,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
     <span class="btn sm" id="bMkN" style="display:inline-flex;gap:5px;align-items:center" title="Markiert die nächsten freien Filme dieses Reiters (nicht schon eingereihte)">Nächste <input id="bMkNn" type="number" min="1" value="20" style="width:52px;padding:2px 4px;text-align:center"> markieren</span></div></details>
     <span style="flex:1"></span>
     <span id="mkInfo" style="font-size:12px;color:var(--mut)"></span>
+    <button class="btn sm" id="bMissing" title="Zeigt Filme, die fehlen: Bild-/Info-/Untertitel-Dateien liegen noch da, der Film selbst nicht mehr. Du kannst abhaken, welche wieder da sind.">🔎 Fehlende Filme</button>
     <button class="btn sm" id="bRestore" title="Vom Programm gelöschte Filme zurückholen (Ordner „_Papierkorb“ und Windows-Papierkorb)">↩ Wiederherstellen</button>
     <button class="btn sm" id="bDelMk" disabled title="Markierte löschen">🗑</button>
     <button class="btn sm pri" id="bProcMk" disabled>Markierte → Intern</button>
@@ -4122,6 +4124,46 @@ async function restoreOpen(){
       catch(err){toast('Fehler: '+err.message)}}}]);
   mdBig();
   const all=$('#rsAll');if(all)all.onchange=()=>$$('[data-rs]').forEach(b=>b.checked=all.checked)}
+/* ---------- Fehlende Filme (3.0.18): aus übrig gebliebenen Bild-/Info-/Untertitel-Dateien erkennen ---------- */
+const MISS_GEN=/^(poster|folder|fanart|movie|cover|thumb|backdrop|banner|landscape|clearlogo|disc)$/i;
+function missStore(){try{return JSON.parse(KV.get('bvc-missing')||'{}')||{}}catch(e){return {}}}
+function missSave(m){KV.set('bvc-missing',JSON.stringify(m))}
+function missScan(){
+  const st=missStore(),now=new Set(),have=new Set();let n=0;
+  for(const sd of ['A','B']){
+    const vb=new Set(),vd=new Set();
+    DIR[sd].forEach(y=>{if(VID.test(y.name)){const b=y.path.replace(/\.[^.\/]+$/,'').toLowerCase();vb.add(b);vd.add(b.replace(/[^\/]*$/,''))}});
+    const hasVid=t=>{while(true){if(vb.has(t))return true;const i=t.lastIndexOf('.');if(i<0||i<t.lastIndexOf('/'))return false;t=t.slice(0,i)}};
+    for(const y of DIR[sd]){
+      if(VID.test(y.name)||!/\.(srt|sub|idx|ass|ssa|nfo|jpg|jpeg|png|txt)$/i.test(y.name))continue;
+      n++;const noext=y.path.replace(/\.[^.\/]+$/,''),base=noext.split('/').pop(),dir=y.path.replace(/[^\/]*$/,'');
+      let key,name,b,isDir=false;
+      if(MISS_GEN.test(base)){if(dir.split('/').filter(Boolean).length<2)continue;isDir=true;b=dir.toLowerCase();name=dir.replace(/\/$/,'').split('/').pop();if(vd.has(b)||[...vb].some(v=>v.startsWith(b)))continue}
+      else{b=noext.toLowerCase().replace(/(-bild|-fanart|-poster|-thumb|-landscape|\.forced)$/,'').replace(/\.[a-z]{2,3}$/,'');if(hasVid(b))continue;name=b.split('/').pop();const o=noext.split('/').pop();name=o.length>=name.length?o.slice(0,name.length):name}
+      key=sd+'|'+b;now.add(key);
+      const e=st[key]||(st[key]={n:name,s:sd,d:dir,b,g:isDir?1:0,t:Date.now(),ok:0,f:[]});
+      if(/\.(jpe?g|png)$/i.test(y.name)){const pr=/-fanart|-landscape|-thumb|-banner|fanart|backdrop|landscape|banner/i.test(y.name)?1:/poster|folder|cover/i.test(y.name)?3:2;if(!e.c||pr>(e.cp||0)){e.c=y.full;e.cp=pr}}
+      const kind=/\.(jpe?g|png)$/i.test(y.name)?'Bild':/\.nfo$/i.test(y.name)?'Info':/\.(srt|sub|idx|ass|ssa)$/i.test(y.name)?'Untertitel':'Text';
+      if(!e.f.includes(kind))e.f.push(kind);if(e.ok&&!e.man)e.ok=0}
+    Object.entries(st).forEach(([k,e])=>{if(e.s!==sd)return;const v=e.g?(vd.has(e.b)||[...vb].some(x=>x.startsWith(e.b))):hasVid(e.b);if(v)have.add(k)})}
+  Object.entries(st).forEach(([k,e])=>{if(have.has(k)&&!now.has(k)&&!e.ok){e.ok=1;e.man=0}});
+  missSave(st);return {st,now,n}}
+function missOpen(){
+  if(!DIR.A.length&&!DIR.B.length)return toast('Erst Ordner A oder B laden – dann suche ich nach übrig gebliebenen Bildern.');
+  const r=missScan(),all=Object.entries(r.st).map(([k,e])=>({k,...e}));
+  if(!all.length)return ask('🔎 Fehlende Filme','<p class="muted">Keine übrig gebliebenen Bild-, Info- oder Untertitel-Dateien ohne Film gefunden. Es scheint kein Film zu fehlen.</p>',[{t:'Schließen'}]);
+  let tab='fehlt',q='';
+  const draw=()=>{const l=all.filter(e=>(tab==='fehlt'?!e.ok:!!e.ok)&&(!q||e.n.toLowerCase().includes(q))).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+    const nf=all.filter(e=>!e.ok).length,nd=all.length-nf;
+    $('#msTabs').innerHTML=`<button type="button" class="btn sm ${tab==='fehlt'?'pri':''}" data-mt="fehlt">Fehlen (${nf})</button> <button type="button" class="btn sm ${tab==='da'?'pri':''}" data-mt="da">Wieder da (${nd})</button>`;
+    $('#msList').innerHTML=l.length?l.map(e=>`<label class="row" style="gap:10px;flex-wrap:nowrap;cursor:pointer;border-top:1px solid var(--line);padding:6px 0;align-items:center"><input type="checkbox" data-ms="${esc(e.k)}" ${e.ok?'checked':''}><span class="mscov">${e.c?`<img loading="lazy" decoding="async" alt="" src="/api/cover?path=${encodeURIComponent(e.c)}" onerror="this.remove()">`:''}</span><span style="flex:1;min-width:0" title="${esc(e.d)}"><b style="color:var(--text);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.n)}</b><span class="muted" style="font-size:12px">Ordner ${e.s}</span></span><span class="muted" style="white-space:nowrap;font-size:12px">${esc(e.f.join(', '))}</span></label>`).join(''):`<div class="muted" style="padding:10px 0">${tab==='fehlt'?'Nichts fehlt mehr ✓':'Noch nichts abgehakt.'}</div>`;
+    $$('#msTabs [data-mt]').forEach(b=>b.onclick=()=>{tab=b.dataset.mt;draw()});
+    $$('#msList [data-ms]').forEach(c=>c.onchange=()=>{const st=missStore(),e=st[c.dataset.ms];if(!e)return;e.ok=c.checked?1:0;e.man=1;missSave(st);const m=all.find(z=>z.k===c.dataset.ms);if(m){m.ok=e.ok}draw()})};
+  ask(`🔎 ${all.filter(e=>!e.ok).length} Film(e) fehlen`,`<p class="muted">Zu diesen Filmen liegen noch Bild-, Info- oder Untertitel-Dateien, aber der Film selbst ist nicht mehr da. <b style="color:var(--text)">Haken setzen = Film ist wieder da.</b> Taucht der Film später wieder im Ordner auf, hakt das Programm ihn von selbst ab.</p><div id="msTabs" style="margin:8px 0"></div><input id="msQ" placeholder="Film suchen …" style="width:100%;margin-bottom:6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit"><div id="msList" class="bigl" style="max-height:380px;overflow:auto"></div>`,
+    [{t:'Schließen'},{t:'📋 Liste kopieren',fn:()=>{const t=all.filter(e=>!e.ok).sort((a,b)=>a.n.localeCompare(b.n,'de')).map(e=>e.n).join('\n');try{navigator.clipboard.writeText(t);toast('Liste mit '+t.split('\n').length+' Filmen kopiert.')}catch(e){toast('Kopieren nicht möglich.')}}}]);
+  mdBig();$('#msQ').oninput=e=>{q=e.target.value.toLowerCase().trim();draw()};draw()}
+$('#bMissing').onclick=()=>missOpen();
+window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 $('#bRestore').onclick=()=>restoreOpen();
 window.bvcRestore=restoreOpen;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dupshow]');if(!b)return;e.preventDefault();e.stopPropagation();api('/api/show',{path:b.dataset.dupshow}).catch(x=>toast(x.message))},true);

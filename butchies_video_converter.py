@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.17'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.18'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3490,6 +3490,14 @@ class Handler(BaseHTTPRequestHandler):
                 return None
             if path == '/api/ping':
                 return self.send_json(200, {'ok': True})
+            if path == '/api/cover':            # Cover/Poster-Bild einer Datei (nur Bilder, für „Fehlende Filme“)
+                f = Path(str(q.get('path', '')))
+                try:
+                    if f.suffix.lower() in ('.jpg', '.jpeg', '.png') and f.is_file() and f.stat().st_size < 20_000_000:
+                        return self.send_file(f)
+                except OSError:
+                    pass
+                return self.send_json(404, {'error': 'Kein Bild'})
             if path == '/api/info':
                 HW_DONE.wait(20)
                 conf = load_config()
