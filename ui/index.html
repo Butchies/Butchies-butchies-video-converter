@@ -3670,7 +3670,7 @@ function cpJob(q,c,m,w){
   return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:mb,score:c.video?95:100,
     encTime:c.video?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname,vargs:c.video?V:[]},snd:true,compat:c.video?'video':'ton'};
 }
-const cpGpus=m=>((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&encKind(w.enc[m])!=='sw'&&encKind(w.enc.h264)!=='sw');
+const cpGpus=m=>{m=m==='auto'?'h265':m;return ((INFO&&INFO.workers)||[]).filter(w=>w.slot!=='cpu'&&w.ok&&w.enc&&w.enc[m]&&w.enc.h264&&encKind(w.enc[m])!=='sw'&&encKind(w.enc.h264)!=='sw')};
 /* ---------- 3.0.27: Extern fragt vor dem Start nach dem Format (Karten-Fenster, Variante E) ---------- */
 const EXTASK=[{v:'auto',ic:'🤖',n:'Automatisch',d:'KI entscheidet je Film – Qualität mindestens 70'},{v:'h265',ic:'📺',n:'Echo Show',d:'8 Bit + AAC Stereo'},{v:'h264',ic:'🌍',n:'Alle Geräte',d:'H.264 · 8 Bit + AAC'},{v:'',ic:'🎬',n:'Normal',d:'wie gewohnt, beste Qualität'}];
 function extFmtAsk(n){
@@ -4247,7 +4247,7 @@ $('#bMissing').onclick=async()=>{
     try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
     finally{b.disabled=false}}
   missOpen()};
-window.bvcCp={cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
+window.bvcCp={cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){

@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Fehler behoben: „Umwandlung konnte nicht starten“** beim neuen Format „Automatisch“ (Grafikkarten-Suche kannte „Automatisch“ nicht).
 - **Extern: „Zuletzt erledigt“ behält jetzt die letzten 5 fertigen Filme** (auch nach Neustart, vorher waren sie weg, weil Fertige automatisch aus der Liste genommen werden).
 - **Extern: Format-Frage kommt jetzt wirklich vor jedem Start** (auch beim Auto-Nachschub und wenn vorher „wie gewohnt“ stand). Vorgewählt ist immer „Automatisch“. Die Zeile „Format“ in den Extern-Einstellungen ist weg.
 - **Extern fragt vor dem Start nach dem Format:** Fenster mit Karten zum Blättern (Automatisch, Echo Show, Alle Geräte, Normal), 60 Sekunden Zeit. Sagst du nichts, startet Extern mit der vorgewählten Karte. „Für heute merken“ und „Nicht starten“ gibt es auch.
