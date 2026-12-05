@@ -1880,7 +1880,7 @@ const CP={
   h265:{n:'📺 Echo Show 1:1',aud:'AAC',stereo:true,d:'8 Bit · AAC Stereo (H.265 bzw. H.264) – bis Full HD 1:1 (gleiche Auflösung und Datenmenge), 4K wird Full HD',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
 /* 3.0.27: Automatisch = wie Echo Show, aber je Film entscheidet die KI, ob sich das Umwandeln lohnt (Qualität nie unter AUTO_Q) */
 CP.auto={...CP.h265,n:'🤖 Automatisch',auto:true,d:'KI entscheidet je Film: nur wenn er auf dem Echo Show nicht läuft, wird umgewandelt (8 Bit, Codec, Ton) – Qualität mindestens 70'};
-const AUTO_Q=70,AUTO_T=72,AUTO_BIG=1.5,AUTO_SAVE=.15; /* 3.0.30: Ziel-Note 72 (Reserve zu 70), verkleinern ab 15 % Ersparnis */
+const AUTO_Q=70,AUTO_T=72,AUTO_MAXT=85,AUTO_DROP=8,AUTO_BIG=1.5,AUTO_SAVE=.15; /* 3.0.30: Ziel-Note 72 (Reserve zu 70), verkleinern ab 15 % Ersparnis */
 function cpMode(){const e=$('#sCompat');return e&&CP[e.value]?e.value:''}
 
 /* ---------- Warteschlange ---------- */
@@ -3595,7 +3595,11 @@ function cpDim(q){if(!cpBig(q))return [q.w,q.h];const f=Math.min(1920/q.w,1080/q
 /* Qualitäts-Note (0–100) für Bildrate k (kbit/s) in der Zielgröße */
 function cpScoreK(q,k,fam){const [w,h]=cpDim(q);return bppScore(k,w,h,q.fps||24,fam==='h264'?'libx264':'libx265',8)}
 /* 3.0.30 Automatisch: kleinste Bildrate (kbit/s), die noch Note AUTO_T hält (Modell Grafikkarte HEVC = vorsichtig) */
-function cpAutoK(q){if(q._ak)return q._ak;const[w,h]=cpDim(q),sc=k=>bppScore(k,w,h,q.fps||24,'hevc_amf',8);let lo=150,hi=80000;if(sc(hi)<AUTO_T)return hi;while(hi-lo>10){const mid=(lo+hi)>>1;if(sc(mid)>=AUTO_T)hi=mid;else lo=mid}return q._ak=hi}
+function cpSrcScore(q){const k=cpKbps(q);if(!k||!q.w||!q.h)return 0;const vc=String(q.vcodec||'').toLowerCase();return Math.round(bppScore(k,q.w,q.h,q.fps||24,vc==='hevc'?'libx265':'libx264',/10/.test(q.pix||'')?10:8))}
+/* Ziel-Note: Original minus AUTO_DROP (Qualität soll nicht stark abrutschen), mindestens AUTO_T, höchstens AUTO_MAXT */
+function cpAutoT(q){const o=cpSrcScore(q);return o?Math.max(AUTO_T,Math.min(AUTO_MAXT,o-AUTO_DROP)):AUTO_T}
+function cpAutoK(q){if(q._ak)return q._ak;const[w,h]=cpDim(q),T=cpAutoT(q),sc=k=>bppScore(k,w,h,q.fps||24,'hevc_amf',8);let lo=150,hi=80000;if(sc(hi)<T)return hi;while(hi-lo>10){const mid=(lo+hi)>>1;if(sc(mid)>=T)hi=mid;else lo=mid}return q._ak=hi}
+function cpAutoScore(q){const[w,h]=cpDim(q);return Math.round(bppScore(cpAutoK(q),w,h,q.fps||24,'hevc_amf',8))}
 function cpRate(q,fam,m){if(m==='auto')return cpAutoK(q);let v=cpRate0(q,fam);if(v&&m==='auto'&&cpScoreK(q,v,fam)<AUTO_Q){let k=v;for(let i=0;i<24&&cpScoreK(q,k,fam)<AUTO_Q;i++)k=Math.round(k*1.12);v=k}return v}
 function cpRate0(q,fam){let v=cpKbps(q);if(!v)return 0;if(fam==='h264'&&/hevc|h265|av1|vp9/i.test(q.vcodec||''))v*=1.5;
   if(cpBig(q)){const [w,h]=cpDim(q);v*=Math.pow(w*h/(q.w*q.h),.75)}return Math.max(150,Math.round(v))}
@@ -3649,7 +3653,7 @@ function cpView(q,m){
   if(c.skip&&/^lohnt sich nicht/.test(c.skip))return {t:'⏭ lohnt sich nicht',col:'#f59e0b',line:esc(c.skip),why:''};
   if(c.skip)return {t:'⚠️ nicht möglich',col:'#f59e0b',line:esc(c.skip),why:''};
   return {t:c.shrink?'🎞️ verkleinern':c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
-    line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}<br><small>wird: ${esc(cpName(q,m))}</small>`};
+    line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}${c.video&&m==='auto'&&cpSrcScore(q)?` · Note ${cpSrcScore(q)} → ~${cpAutoScore(q)}`:''}<br><small>wird: ${esc(cpName(q,m))}</small>`};
 }
 function cpJob(q,c,m,w){
   const t=q.tracks||{audio:[],subs:[]},mp4=m==='h264',M=['-map','0:V:0'],A=[];
@@ -4251,7 +4255,7 @@ $('#bMissing').onclick=async()=>{
     try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
     finally{b.disabled=false}}
   missOpen()};
-window.bvcCp={cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
+window.bvcCp={cpSrcScore,cpAutoScore,cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){
