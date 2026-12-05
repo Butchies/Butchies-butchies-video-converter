@@ -154,3 +154,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.21: `#bMissing` liest A/B erst per `realScan(side,path,false,true)` neu ein (Nutzer: „muss neu scannen“), dann `missOpen`.
 - 3.0.22 (Nutzer: A war nicht betroffen): `missScan` sucht Poster nur in `DIR.B`; Videos aus A und B zählen als „Film da“ (A wird weiter neu eingelesen).
 - 3.0.23 (Nutzerwunsch): Fehlende Filme: Klick auf `[data-cp]` (Namen) kopiert `missTitle(n)` (Titel bis Jahr/Technik-Wort, Punkte->Leerzeichen) per `copyTxt`; „Liste kopieren“ ebenfalls nur Titel.
+- 3.0.24 (Nutzerwunsch): `missWatch` (nach jedem realScan, 0,9 s verzögert) ruft `missScan` still auf -> Toast + Log bei neu gefundenen Filmen (`r.back`); Einträge nur anlegen, wenn Film in A/B fehlt (nie bei vorhandenem Video, nicht solange A ungeladen); Felder `dt` (Zeit), `fn/fs/fa` (gefundene Datei). Test: Video >2 min alt anlegen (file_in_progress).

@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Fehlende Filme merkt selbst, wenn ein Film wieder da ist:** Meldung „wieder da“, im Reiter „Wieder da“ mit Datum, Uhrzeit, Dateiname und Größe (automatisch erkannt oder von dir abgehakt). Filme, die noch da sind, tauchen gar nicht erst in der Liste auf.
 - **Fehlende Filme: Klick auf den Namen kopiert den Filmtitel** (ohne Jahr/Technik-Angaben), zum schnellen Suchen. „Liste kopieren“ gibt jetzt auch nur die Titel.
 - **Fehlende Filme sucht nur noch in Ordner B** (Ordner A wird nur gebraucht, um zu sehen, ob ein Film dort noch liegt).
 - **Fehlende Filme liest die Ordner jetzt vorher neu ein** (wie „Neu abgleichen“), damit die Liste wirklich stimmt.

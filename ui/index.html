@@ -3947,7 +3947,7 @@ async function realScan(side,path,quiet,fresh){
     if(!quiet){prog('scan'+side,'scanTxt'+side,'scanPct'+side,100,`Fertig: ${r.files.length.toLocaleString('de-DE')} Dateien`);setTimeout(()=>prog('scan'+side,null,null,null),2500)}
     ROOT[side]=r.root;SRC[side]=path;if(r.files&&r.files.length)KV.set('bvc-last'+side,path);if(!RESTORING)setTimeout(saveSession,0);
     RAW[side]=r.files.map(f=>({u:++EUID,side,name:f.name,path:f.path,full:f.full,size:f.size,mt:f.mt,n:norm(f.name)}));
-    autoCmp();
+    autoCmp();missWatch();
   }catch(err){if(!quiet){prog('scan'+side,null,null,null);toast(err.abort?'Einlesen abgebrochen – die alte Liste bleibt.':'Fehler: '+err.message)}cntDir(side)}
   finally{SCANNING[side]=false}
 }
@@ -4139,7 +4139,7 @@ function missSave(m){KV.set('bvc-missing2',JSON.stringify(m))}
 function missScan(){
   /* 3.0.20: nur das Hauptcover (poster/folder/cover) zählt, ein Eintrag je Film (Name+Jahr), Film gilt als da, wenn er in A oder B liegt */
   const st=missStore(),now=new Set(),have=new Set(),vk=new Set(),vd=new Set();let n=0;
-  for(const sd of ['A','B'])DIR[sd].forEach(y=>{if(VID.test(y.name)){const k=fmtName(y.name);if(k.length>=3)vk.add(k);vd.add(sd+'|'+y.path.replace(/[^\/]*$/,'').toLowerCase())}});
+  const vinfo=new Map();for(const sd of ['A','B'])DIR[sd].forEach(y=>{if(VID.test(y.name)){const k=fmtName(y.name);if(k.length>=3){vk.add(k);if(!vinfo.has(k))vinfo.set(k,{n:y.name,s:y.size,sd})};vd.add(sd+'|'+y.path.replace(/[^\/]*$/,'').toLowerCase())}});
   for(const sd of ['B']){ /* 3.0.22: Poster nur in Ordner B suchen (A war nicht betroffen) */
     for(const y of DIR[sd]){
       if(!/\.(jpe?g|png)$/i.test(y.name))continue;
@@ -4154,14 +4154,15 @@ function missScan(){
       n++;
       const k=fmtName(stem);if(k.length<3)continue;
       const key=k;now.add(key);
+      if(!st[key]&&(vk.has(k)||(SRC.A&&!DIR.A.length)))continue; /* Film ist da (oder A noch nicht geladen) -> kein Eintrag */
       const e=st[key]||(st[key]={n:name.replace(/-butchies-groove$/i,''),s:sd,d:dir,b:k,g:isDir?1:0,t:Date.now(),ok:0,f:['Cover']});
       if(!e.c||pr>(e.cp||0)){e.c=y.full;e.cp=pr}
       if(e.ok&&!e.man)e.ok=0}}
   Object.entries(st).forEach(([k,e])=>{if(vk.has(e.b))have.add(k)});
-  Object.keys(st).forEach(k=>{if(have.has(k)){const e=st[k];if(!e.ok){e.ok=1;e.man=0}}else if(!now.has(k)&&!st[k].ok){}});
+  const back=[];Object.keys(st).forEach(k=>{if(have.has(k)){const e=st[k],v=vinfo.get(e.b);if(!e.ok){e.ok=1;e.man=0;e.dt=Date.now();back.push(e.n)}if(v&&(e.ok&&!e.man||!e.fn)){e.fn=v.n;e.fs=v.s;e.fa=v.sd}}});
   /* Eintrag ohne Cover-Datei und ohne Film: Cover weg -> nicht mehr anzeigen */
   Object.keys(st).forEach(k=>{if(!now.has(k)&&!have.has(k)&&!st[k].ok)delete st[k]});
-  missSave(st);return {st,now,n}}
+  missSave(st);return {st,now,n,back}}
 function missTitle(n){let b=String(n).replace(/-butchies-groove$/i,'').replace(/\(\d+\)$/,'');const m=b.match(TECH_RX);if(m)b=b.slice(0,m.index);return b.replace(/[._]+/g,' ').replace(/\s+/g,' ').trim()||String(n)}
 function copyTxt(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true).catch(()=>false)}catch(e){}
   try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return Promise.resolve(ok)}catch(e){return Promise.resolve(false)}}
@@ -4170,16 +4171,21 @@ function missOpen(){
   const r=missScan(),all=Object.entries(r.st).map(([k,e])=>({k,...e}));
   if(!all.length)return ask('🔎 Fehlende Filme','<p class="muted">Keine übrig gebliebenen Cover ohne Film gefunden. Es scheint kein Film zu fehlen.</p>',[{t:'Schließen'}]);
   let tab='fehlt',q='';
-  const draw=()=>{const l=all.filter(e=>(tab==='fehlt'?!e.ok:!!e.ok)&&(!q||e.n.toLowerCase().includes(q))).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+  const draw=()=>{const l=all.filter(e=>(tab==='fehlt'?!e.ok:!!e.ok)&&(!q||e.n.toLowerCase().includes(q))).sort((a,b)=>tab==='da'?(b.dt||0)-(a.dt||0):a.n.localeCompare(b.n,'de'));
     const nf=all.filter(e=>!e.ok).length,nd=all.length-nf;
     $('#msTabs').innerHTML=`<button type="button" class="btn sm ${tab==='fehlt'?'pri':''}" data-mt="fehlt">Fehlen (${nf})</button> <button type="button" class="btn sm ${tab==='da'?'pri':''}" data-mt="da">Wieder da (${nd})</button>`;
-    $('#msList').innerHTML=l.length?l.map(e=>`<label class="row" style="gap:10px;flex-wrap:nowrap;cursor:pointer;border-top:1px solid var(--line);padding:6px 0;align-items:center"><input type="checkbox" data-ms="${esc(e.k)}" ${e.ok?'checked':''}><span class="mscov">${e.c?`<img loading="lazy" decoding="async" alt="" src="/api/cover?path=${encodeURIComponent(e.c)}" onerror="this.remove()">`:''}</span><span style="flex:1;min-width:0" title="${esc(e.d)}"><b data-cp="${esc(e.n)}" title="Klick = Filmtitel kopieren" style="color:var(--text);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:copy">${esc(e.n)}</b><span class="muted" style="font-size:12px">Ordner ${e.s}</span></span><span class="muted" style="white-space:nowrap;font-size:12px">${esc(e.f.join(', '))}</span></label>`).join(''):`<div class="muted" style="padding:10px 0">${tab==='fehlt'?'Nichts fehlt mehr ✓':'Noch nichts abgehakt.'}</div>`;
+    $('#msList').innerHTML=l.length?l.map(e=>`<label class="row" style="gap:10px;flex-wrap:nowrap;cursor:pointer;border-top:1px solid var(--line);padding:6px 0;align-items:center"><input type="checkbox" data-ms="${esc(e.k)}" ${e.ok?'checked':''}><span class="mscov">${e.c?`<img loading="lazy" decoding="async" alt="" src="/api/cover?path=${encodeURIComponent(e.c)}" onerror="this.remove()">`:''}</span><span style="flex:1;min-width:0" title="${esc(e.d)}"><b data-cp="${esc(e.n)}" title="Klick = Filmtitel kopieren" style="color:var(--text);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:copy">${esc(e.n)}</b><span class="muted" style="font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.ok?`✓ Wieder da${e.dt?' seit '+new Date(e.dt).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):''} · ${e.man?'von dir abgehakt':'automatisch erkannt'}${e.fn?' · '+esc(e.fn)+(e.fs?' ('+fmtMB(e.fs/1048576)+')':''):''}`:`Ordner ${e.s}`}</span></span><span class="muted" style="white-space:nowrap;font-size:12px">${esc(e.f.join(', '))}</span></label>`).join(''):`<div class="muted" style="padding:10px 0">${tab==='fehlt'?'Nichts fehlt mehr ✓':'Noch nichts abgehakt.'}</div>`;
     $$('#msList [data-cp]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();const t=missTitle(b.dataset.cp);copyTxt(t).then(ok=>toast(ok?`„${t}“ kopiert.`:'Kopieren nicht möglich.'))});
     $$('#msTabs [data-mt]').forEach(b=>b.onclick=()=>{tab=b.dataset.mt;draw()});
-    $$('#msList [data-ms]').forEach(c=>c.onchange=()=>{const st=missStore(),e=st[c.dataset.ms];if(!e)return;e.ok=c.checked?1:0;e.man=1;missSave(st);const m=all.find(z=>z.k===c.dataset.ms);if(m){m.ok=e.ok}draw()})};
+    $$('#msList [data-ms]').forEach(c=>c.onchange=()=>{const st=missStore(),e=st[c.dataset.ms];if(!e)return;e.ok=c.checked?1:0;e.man=1;e.dt=e.ok?Date.now():0;missSave(st);const m=all.find(z=>z.k===c.dataset.ms);if(m){m.ok=e.ok;m.dt=e.dt;m.man=1}draw()})};
   ask(`🔎 ${all.filter(e=>!e.ok).length} Film(e) fehlen`,`<p class="muted">Zu diesen Filmen liegt noch das Cover (Poster), aber der Film selbst ist nirgends mehr da (weder in A noch in B). <b style="color:var(--text)">Haken setzen = Film ist wieder da.</b> <b style="color:var(--text)">Klick auf den Namen = Filmtitel kopieren.</b> Taucht der Film später wieder im Ordner auf, hakt das Programm ihn von selbst ab.</p><div id="msTabs" style="margin:8px 0"></div><input id="msQ" placeholder="Film suchen …" style="width:100%;margin-bottom:6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit"><div id="msList" class="bigl" style="max-height:380px;overflow:auto"></div>`,
     [{t:'Schließen'},{t:'📋 Liste kopieren',fn:()=>{const t=all.filter(e=>!e.ok).sort((a,b)=>a.n.localeCompare(b.n,'de')).map(e=>missTitle(e.n)).join('\n');try{navigator.clipboard.writeText(t);toast('Liste mit '+t.split('\n').length+' Filmen kopiert.')}catch(e){toast('Kopieren nicht möglich.')}}}]);
   mdBig();$('#msQ').oninput=e=>{q=e.target.value.toLowerCase().trim();draw()};draw()}
+let MISSW=0;
+function missWatch(){ /* 3.0.24: nach jedem Einlesen still prüfen, ob fehlende Filme wieder aufgetaucht sind */
+  if(!REAL||MISSW)return;MISSW=setTimeout(()=>{MISSW=0;try{if(!Object.keys(missStore()).length)return;
+    const r=missScan();if(r.back&&r.back.length){const t=r.back.slice(0,3).map(missTitle).join(', ')+(r.back.length>3?` … (+${r.back.length-3})`:'');
+      toast(`✓ ${r.back.length} fehlende${r.back.length>1?' Filme sind':'r Film ist'} wieder da: ${t}`);log('ai',`Fehlende Filme: ${r.back.length} wieder da – ${t}`)}}catch(e){}},900)}
 $('#bMissing').onclick=async()=>{
   /* 3.0.21: erst beide Ordner wirklich neu einlesen (wie „Neu abgleichen“), dann suchen */
   if(REAL&&(SRC.A||SRC.B)){const b=$('#bMissing');b.disabled=true;toast('🔎 Lese die Ordner neu ein … einen Moment.');
