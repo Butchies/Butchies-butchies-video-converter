@@ -2860,7 +2860,14 @@ function markPick(r){if(r.type==='onlyA')return r.a;if(r.type==='onlyB')return r
 $('#bMarkAll').onclick=()=>{if(!CMP)return;const rows=cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(x=>x&&!x.queued);if(!l.length)return toast('Keine freien Einträge in diesem Reiter.');
   const all=l.every(x=>MK.has(x));l.forEach(x=>all?MK.delete(x):MK.add(x));renderCmp();
   toast(all?`Markierung von ${l.length} Datei(en) aufgehoben.`:`${l.length} Datei(en) markiert – jetzt „⚙ Markierte verarbeiten“ oder „🗑 Markierte löschen“.`)};
-$('#bDelMk').onclick=()=>askDelete([...MK]);
+/* 3.0.19: Markierte löschen nur, wenn es eine umgewandelte Kopie gibt (nach dem NAS-Löschunfall) */
+$('#bDelMk').onclick=()=>{const l=[...MK],ok=[],no=[];
+  l.forEach(x=>{const r=CMP&&CMP.same.find(z=>z.a===x||z.b===x),o=r&&(r.a===x?r.b:r.a);(r&&o&&!l.includes(o)&&r.hash!=='Inhalt unterschiedlich'?ok:no).push(x)});
+  if(!no.length)return askDelete(l);
+  ask(`⚠️ ${no.length} Film${no.length>1?'e haben':' hat'} keine umgewandelte Kopie`,
+    `<p><b style="color:var(--text)">Diese Filme gibt es nur einmal – sie werden nicht gelöscht:</b></p><div class="bigl" style="max-height:240px;overflow:auto;margin:6px 0">${no.slice(0,60).map(x=>`<div>• ${esc(x.name)} <span class="muted">(Ordner ${x.side})</span></div>`).join('')}${no.length>60?`<div class="muted">… und ${no.length-60} weitere</div>`:''}</div>`+
+    (ok.length?`<p>${ok.length} Film${ok.length>1?'e haben':' hat'} eine umgewandelte Kopie und ${ok.length>1?'können':'kann'} gelöscht werden.</p>`:'<p class="muted">Nichts davon ist zum Löschen geeignet.</p>'),
+    [{t:'Abbrechen'},...(ok.length?[{t:`🗑 Nur ${ok.length} sichere löschen`,cls:'pri',fn:()=>{no.forEach(x=>MK.delete(x));updMk();setTimeout(()=>askDelete(ok),60)}}]:[])])};
 $('#bProcMk').onclick=()=>{procEntries([...MK],false,'main');MK.clear();renderCmp()};
 $('#bMkN').onclick=e=>{if(e.target.id==='bMkNn')return;if(!CMP)return;const k=Math.max(1,+$('#bMkNn').value||20),rows=cTab==='all'?(CMP._all||[]):(CMP[cTab]||[]);const l=rows.map(markPick).filter(x=>x&&!x.queued&&!MK.has(x)).slice(0,k);if(!l.length)return toast('Keine freien Filme mehr in diesem Reiter.');l.forEach(x=>MK.add(x));renderCmp();toast(`${l.length} Filme markiert.`)};
 $('#bProcMini').onclick=()=>{procEntries([...MK],false,'mini');MK.clear();renderCmp()};
