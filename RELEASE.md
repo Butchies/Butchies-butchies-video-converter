@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Fehlende Filme liest die Ordner jetzt vorher neu ein** (wie „Neu abgleichen“), damit die Liste wirklich stimmt.
 - **Fehlende Filme: nur noch das Poster.** Je Film ein Eintrag (Name + Jahr), Logo/Fanart/Info/Untertitel zählen nicht mehr; ein Film gilt als da, wenn er in A oder B liegt.
 - Schutz beim Löschen: „Markierte löschen“ löscht nur noch Filme, zu denen es eine umgewandelte Kopie gibt. Filme ohne Kopie werden nie mitgelöscht – das Programm zeigt sie in einer Warnung und fragt nur nach den sicheren.
 - Fehlende Filme: neuer Knopf „🔎 Fehlende Filme“ im Abgleich. Das Programm sucht übrig gebliebene Bilder/Infos/Untertitel ohne Film und zeigt die fehlenden Filme mit Cover. Mit Haken markierst du „wieder da“; taucht ein Film wieder im Ordner auf, wird er von selbst abgehakt. Liste kopieren und Suche inklusive.

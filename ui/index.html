@@ -4176,7 +4176,12 @@ function missOpen(){
   ask(`🔎 ${all.filter(e=>!e.ok).length} Film(e) fehlen`,`<p class="muted">Zu diesen Filmen liegt noch das Cover (Poster), aber der Film selbst ist nirgends mehr da (weder in A noch in B). <b style="color:var(--text)">Haken setzen = Film ist wieder da.</b> Taucht der Film später wieder im Ordner auf, hakt das Programm ihn von selbst ab.</p><div id="msTabs" style="margin:8px 0"></div><input id="msQ" placeholder="Film suchen …" style="width:100%;margin-bottom:6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit"><div id="msList" class="bigl" style="max-height:380px;overflow:auto"></div>`,
     [{t:'Schließen'},{t:'📋 Liste kopieren',fn:()=>{const t=all.filter(e=>!e.ok).sort((a,b)=>a.n.localeCompare(b.n,'de')).map(e=>e.n).join('\n');try{navigator.clipboard.writeText(t);toast('Liste mit '+t.split('\n').length+' Filmen kopiert.')}catch(e){toast('Kopieren nicht möglich.')}}}]);
   mdBig();$('#msQ').oninput=e=>{q=e.target.value.toLowerCase().trim();draw()};draw()}
-$('#bMissing').onclick=()=>missOpen();
+$('#bMissing').onclick=async()=>{
+  /* 3.0.21: erst beide Ordner wirklich neu einlesen (wie „Neu abgleichen“), dann suchen */
+  if(REAL&&(SRC.A||SRC.B)){const b=$('#bMissing');b.disabled=true;toast('🔎 Lese die Ordner neu ein … einen Moment.');
+    try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
+    finally{b.disabled=false}}
+  missOpen()};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 $('#bRestore').onclick=()=>restoreOpen();
 window.bvcRestore=restoreOpen;
