@@ -1880,7 +1880,7 @@ const CP={
   h265:{n:'📺 Echo Show 1:1',aud:'AAC',stereo:true,d:'8 Bit · AAC Stereo (H.265 bzw. H.264) – bis Full HD 1:1 (gleiche Auflösung und Datenmenge), 4K wird Full HD',codec:/^(h264|hevc)$/,box:/\.(mkv|mp4|m4v|mov)$/i,ext:' (8 Bit).mkv'}};
 /* 3.0.27: Automatisch = wie Echo Show, aber je Film entscheidet die KI, ob sich das Umwandeln lohnt (Qualität nie unter AUTO_Q) */
 CP.auto={...CP.h265,n:'🤖 Automatisch',auto:true,d:'KI entscheidet je Film: nur wenn er auf dem Echo Show nicht läuft, wird umgewandelt (8 Bit, Codec, Ton) – Qualität mindestens 70'};
-const AUTO_Q=70,AUTO_BIG=1.5;
+const AUTO_Q=70,AUTO_T=72,AUTO_BIG=1.5,AUTO_SAVE=.15; /* 3.0.30: Ziel-Note 72 (Reserve zu 70), verkleinern ab 15 % Ersparnis */
 function cpMode(){const e=$('#sCompat');return e&&CP[e.value]?e.value:''}
 
 /* ---------- Warteschlange ---------- */
@@ -3569,17 +3569,18 @@ function cpCheck(q,m){
   if(!why.length&&q.vlevel>0){const lv=vc==='hevc'?q.vlevel/30:q.vlevel/10,mx=vc==='hevc'?4.1:4.2;if(lv>mx+.001)why.push('Level '+lv.toFixed(1)+' zu hoch (max. '+mx+')')}
   if(!why.length&&q.vprof&&vc==='hevc'&&!/^main$/i.test(q.vprof))why.push('Profil '+q.vprof);
   if(!why.length&&q.vprof&&vc==='h264'&&!/^(constrained baseline|baseline|main|high)$/i.test(q.vprof))why.push('Profil '+q.vprof);
-  const video=why.length>0,bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
+  let video=why.length>0,shrink=false;const bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
   if(audio)why.push('Ton '+bad.codec+(f.stereo&&cpMulti(bad)?' '+bad.ch:'')+' → '+f.aud+(f.stereo?' Stereo':''));
+  if(m==='auto'&&!video&&!q.hdr&&!isOwnOut(q)){const k0=cpKbps(q),kt=cpAutoK(q);if(k0>0&&kt<k0*(1-AUTO_SAVE)){video=true;shrink=true;why.push('Bild verkleinern (spart ca. '+Math.round((1-kt/k0)*100)+' %)')}}
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
   /* Dolby Vision ohne HDR10-Grundbild ergäbe falsche Farben */
   const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
   let skip2=skip;
   if(m==='auto'&&!skip2&&video){
     const fam=cpFam(q,m),k=cpRate(q,fam,m);
-    if(k&&cpScoreK(q,k,fam)<AUTO_Q)skip2='lohnt sich nicht: Qualität bliebe unter '+AUTO_Q;
+    if(k&&m!=='auto'&&cpScoreK(q,k,fam)<AUTO_Q)skip2='lohnt sich nicht: Qualität bliebe unter '+AUTO_Q;
     else if(q.size&&q.dur){const mb=cpEst(q,{video:true},m),old=q.size/1048576;if(mb>old*AUTO_BIG)skip2='lohnt sich nicht: würde '+Math.round(mb)+' MB statt '+Math.round(old)+' MB'}}
-  return {need:video||audio||remux,video,audio,why,skip:skip2};
+  return {need:video||audio||remux,video,audio,why,shrink,skip:skip2};
 }
 /* Bild-Datenmenge wie im Original (kbit/s): aus der Datei, sonst Dateigröße minus Ton */
 function cpKbps(q){
@@ -3593,10 +3594,12 @@ function cpDim(q){if(!cpBig(q))return [q.w,q.h];const f=Math.min(1920/q.w,1080/q
 /* H.265/AV1 → H.264 braucht für dieselbe Qualität mehr Daten; Full HD aus 4K braucht weniger als das 4K-Original */
 /* Qualitäts-Note (0–100) für Bildrate k (kbit/s) in der Zielgröße */
 function cpScoreK(q,k,fam){const [w,h]=cpDim(q);return bppScore(k,w,h,q.fps||24,fam==='h264'?'libx264':'libx265',8)}
-function cpRate(q,fam,m){let v=cpRate0(q,fam);if(v&&m==='auto'&&cpScoreK(q,v,fam)<AUTO_Q){let k=v;for(let i=0;i<24&&cpScoreK(q,k,fam)<AUTO_Q;i++)k=Math.round(k*1.12);v=k}return v}
+/* 3.0.30 Automatisch: kleinste Bildrate (kbit/s), die noch Note AUTO_T hält (Modell Grafikkarte HEVC = vorsichtig) */
+function cpAutoK(q){if(q._ak)return q._ak;const[w,h]=cpDim(q),sc=k=>bppScore(k,w,h,q.fps||24,'hevc_amf',8);let lo=150,hi=80000;if(sc(hi)<AUTO_T)return hi;while(hi-lo>10){const mid=(lo+hi)>>1;if(sc(mid)>=AUTO_T)hi=mid;else lo=mid}return q._ak=hi}
+function cpRate(q,fam,m){if(m==='auto')return cpAutoK(q);let v=cpRate0(q,fam);if(v&&m==='auto'&&cpScoreK(q,v,fam)<AUTO_Q){let k=v;for(let i=0;i<24&&cpScoreK(q,k,fam)<AUTO_Q;i++)k=Math.round(k*1.12);v=k}return v}
 function cpRate0(q,fam){let v=cpKbps(q);if(!v)return 0;if(fam==='h264'&&/hevc|h265|av1|vp9/i.test(q.vcodec||''))v*=1.5;
   if(cpBig(q)){const [w,h]=cpDim(q);v*=Math.pow(w*h/(q.w*q.h),.75)}return Math.max(150,Math.round(v))}
-const cpFam=(q,m)=>m==='h264'||String(q.vcodec).toLowerCase()==='h264'?'h264':'h265';
+const cpFam=(q,m)=>m==='auto'?'h265':m==='h264'||String(q.vcodec).toLowerCase()==='h264'?'h264':'h265';
 /* Auflösung bleibt (außer 4K → Full HD). 8 Bit (bei HDR: normale Farben), Datenmenge wie im Original. */
 /* HDR -> SDR. Eingangs-Farbraum immer fest angeben: fehlen der Datei die Farbangaben (Matrix/Primärfarben),
    bricht zscale sonst mit „no path between colorspaces“ ab (3.0.14, Extern-Fehler). */
@@ -3645,7 +3648,7 @@ function cpView(q,m){
   if(!c.need)return {t:'✅ passt schon',col:'#22c55e',line:m==='auto'?'läuft schon auf dem Echo Show – bleibt wie sie ist':'bleibt wie sie ist',why:''};
   if(c.skip&&/^lohnt sich nicht/.test(c.skip))return {t:'⏭ lohnt sich nicht',col:'#f59e0b',line:esc(c.skip),why:''};
   if(c.skip)return {t:'⚠️ nicht möglich',col:'#f59e0b',line:esc(c.skip),why:''};
-  return {t:c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
+  return {t:c.shrink?'🎞️ verkleinern':c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
     line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}<br><small>wird: ${esc(cpName(q,m))}</small>`};
 }
 function cpJob(q,c,m,w){
@@ -3693,10 +3696,10 @@ function extFmtAsk(n){
     const tick=()=>{if(done)return;$('#eaBar').style.width=(left/60*100)+'%';$('#eaCd').textContent=`Startet in ${left} s mit „${EXTASK[i].n}“, wenn du nichts änderst.`;if(left<=0){$('#modal').classList.remove('on');fin(EXTASK[i].v);return}left--};
     tick();t=setInterval(tick,1000)})}
 /* Format-Umwandlung: kein eigenes Fenster – die Liste zeigt vorher, was passiert */
-async function compatStart(todo){
+async function compatStart(todo,forced){
   if(window.EXT_ASKING)return;
   if(mnUse()&&todo.some(q=>q.mini)&&!(await extMountOk())){todo=todo.filter(q=>!q.mini);if(!todo.length)return}
-  const m=cpMode(),dir=settings().out.dir,items=[];
+  const m=forced||cpMode(),dir=settings().out.dir,items=[];
   if(!mnUse()&&todo.some(q=>q.mini)){const n=todo.filter(q=>q.mini).length;todo=todo.filter(q=>!q.mini);toast(`${n} Film(e) für den Extern warten – Extern nicht erreichbar.`);if(!todo.length)return}
   todo.forEach(q=>{q.cpSkip='';q.swap=false;const c=cpCheck(q,m);
     if(c.need&&!c.skip)return items.push({q,c});
@@ -3747,8 +3750,9 @@ async function realStart0(opts){
   const side=opts.only?null:(isMini2()?'mini':'main');
   let todo=Q.filter(q=>(side==='main'?!q.mini:side==='mini'?q.mini:true)&&(opts.snd?!['run','queued'].includes(q.state):!['done','run','queued'].includes(q.state))&&!(q.bad&&!q.force)&&(opts.only?opts.only.has(q.id):!q.off));
   if(!todo.length){const ob=opts.only?Q.filter(q=>opts.only.has(q.id)):[],nd=ob.filter(q=>q.state==='done').length,nb=ob.filter(q=>q.bad&&!q.force).length;const t=opts.snd?'Keine Datei ausgewählt.':ob.length?`Nichts zu tun – ${nd} schon fertig, ${nb} defekt/nicht lesbar.`:'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
-  if(M2&&!opts.snd&&todo.some(q=>q.mini)&&!window.EXT_FMT_OK){ /* 3.0.27: Extern fragt IMMER erst nach dem Format (auch bei „wie gewohnt“) */
-    if(window.EXT_ASKING)return;const v=await extFmtAsk(todo.filter(q=>q.mini).length);if(v===null)return;window.EXT_FMT_OK=true;try{mnFmtApply()}catch(e){}}
+  if(!opts.snd&&todo.length&&todo.every(q=>q.mini)){ /* 3.0.30: Extern fragt IMMER erst nach dem Format – in beiden Fenstern (Start kann vom Hauptfenster kommen) */
+    if(!window.EXT_FMT_OK){if(window.EXT_ASKING)return;const v=await extFmtAsk(todo.length);if(v===null)return;window.EXT_FMT_OK=true;try{if(isMini2())mnFmtApply()}catch(e){}}
+    const em=EXTFMT();if(em&&CP[em])return compatStart(todo,em)}
   if(!opts.snd&&cpMode())return compatStart(todo);
   const s=settings();
   if(opts.snd){
@@ -4247,7 +4251,7 @@ $('#bMissing').onclick=async()=>{
     try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
     finally{b.disabled=false}}
   missOpen()};
-window.bvcCp={cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
+window.bvcCp={realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){

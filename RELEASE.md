@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Automatisch spart jetzt maximal:** immer H.265, kleinste Datei, die noch Qualität 70 hält (Ziel 72 als Reserve). Auch Filme, die schon laufen (z. B. H.264), werden verkleinert, wenn es mindestens 15 % spart. **Das Format-Fenster kommt auch, wenn der Start vom Hauptfenster aus ausgelöst wird.**
 - **Fehler behoben: „Umwandlung konnte nicht starten“** beim neuen Format „Automatisch“ (Grafikkarten-Suche kannte „Automatisch“ nicht).
 - **Extern: „Zuletzt erledigt“ behält jetzt die letzten 5 fertigen Filme** (auch nach Neustart, vorher waren sie weg, weil Fertige automatisch aus der Liste genommen werden).
 - **Extern: Format-Frage kommt jetzt wirklich vor jedem Start** (auch beim Auto-Nachschub und wenn vorher „wie gewohnt“ stand). Vorgewählt ist immer „Automatisch“. Die Zeile „Format“ in den Extern-Einstellungen ist weg.
