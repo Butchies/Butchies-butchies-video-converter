@@ -1,4 +1,6 @@
 **Neu in 1.0 – Final**
+- Wiederherstellen: neuer Knopf „↩ Wiederherstellen“ im Abgleich. Er findet alles, was das Programm gelöscht hat (Ordner „_Papierkorb“ und Windows-Papierkorb) und holt es mit einem Klick an den alten Platz zurück.
+- Sicherer Löschen: Auf dem NAS (Netzlaufwerk) gibt es keinen Windows-Papierkorb – dort wird nie mehr endgültig gelöscht, sondern in den Ordner „_Papierkorb“ verschoben.
 - Ton: neue Auswahl „Kanäle“ (Stereo / Wie Original). Mit „Stereo (2 Kanäle)“ (Standard) wird 5.1-Ton gleich beim Umwandeln zu 2 Kanälen – ein Durchgang, kein zweiter Lauf. Gilt für Auto und Manuell.
 - Netzausfall (Router/NAS weg): Umwandlung wird angehalten und wartet, bis die Verbindung wieder da ist, dann geht es weiter. Bricht FFmpeg trotzdem ab, startet der Film nach der Rückkehr des Netzes von selbst neu – ohne Fehler, ohne Grenze. Protokoll: Netz-Protokoll.txt.
 - Fehler behoben: HDR-Filme brachen beim Umwandeln in normales Bild ab („no path between colorspaces“), wenn der Datei Farbangaben fehlten. Der Farbraum wird jetzt fest angegeben.

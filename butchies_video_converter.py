@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.16'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.17'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3076,6 +3076,46 @@ def recycle(path):
         raise OSError('konnte nicht in den Papierkorb')
 
 
+DEL_FILE = HOME / 'deleted.json'
+DEL_LOCK = threading.Lock()
+
+
+def del_log_load():
+    try:
+        d = json.loads(DEL_FILE.read_text(encoding='utf-8'))
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def del_log_save(d):
+    HOME.mkdir(parents=True, exist_ok=True)
+    tmp = DEL_FILE.with_suffix('.tmp')
+    tmp.write_text(json.dumps(d[-5000:], ensure_ascii=False), encoding='utf-8')
+    os.replace(tmp, DEL_FILE)
+
+
+def del_log_add(e):
+    with DEL_LOCK:
+        d = del_log_load()
+        d.append(e)
+        del_log_save(d)
+
+
+def recycle_ok(path):
+    """Windows-Papierkorb gibt es nur auf lokalen Laufwerken – auf NAS/Netzlaufwerken wäre Löschen endgültig!"""
+    if os.name != 'nt':
+        return False
+    sp = str(path)
+    if sp.startswith('\\\\'):
+        return False
+    try:
+        import ctypes
+        return ctypes.windll.kernel32.GetDriveTypeW(os.path.splitdrive(sp)[0] + '\\') == 3   # DRIVE_FIXED
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def delete_items(items):
     res = []
     for it in items:
@@ -3083,18 +3123,120 @@ def delete_items(items):
         try:
             if not p.is_file():
                 raise OSError('Datei nicht gefunden')
-            if it.get('protect') and it.get('root'):
-                root = Path(it['root'])
+            size = p.stat().st_size
+            if it.get('protect') or not recycle_ok(p):    # nie endgültig löschen: Netzlaufwerk/ohne Papierkorb -> Ordner „_Papierkorb“
+                root = Path(it['root']) if it.get('root') else p.parent
                 rel = p.relative_to(root) if str(p).startswith(str(root)) else Path(p.name)
                 dest = unique_path((root / '_Papierkorb' / rel).parent, p.name)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(p), str(dest))
                 res.append({'path': str(p), 'ok': True, 'moved': str(dest)})
+                del_log_add({'from': str(p), 'to': str(dest), 'name': p.name, 'size': size, 't': int(time.time())})
             else:
                 recycle(p)
                 res.append({'path': str(p), 'ok': True, 'recycled': True})
+                del_log_add({'from': str(p), 'to': '', 'name': p.name, 'size': size, 't': int(time.time())})
         except Exception as ex:  # noqa: BLE001
             res.append({'path': str(p), 'ok': False, 'error': str(ex)})
+    return res
+
+
+def win_bin_list():
+    """Inhalt des Windows-Papierkorbs (nur Videos): [{id,name,dir,size,date}]."""
+    if os.name != 'nt':
+        return []
+    ps = ('[Console]::OutputEncoding=[Text.Encoding]::UTF8;$sh=New-Object -ComObject Shell.Application;$rb=$sh.Namespace(10);$o=@();'
+          'foreach($i in $rb.Items()){$e=[IO.Path]::GetExtension([string]$i.Path);$n=[string]$i.Name;'
+          'if($e -and -not $n.EndsWith($e,[StringComparison]::OrdinalIgnoreCase)){$n+=$e};'
+          '$o+=[pscustomobject]@{id=[string]$i.Path;name=$n;dir=[string]$rb.GetDetailsOf($i,1);size=[int64]$i.Size;date=[string]$rb.GetDetailsOf($i,2)}};'
+          'ConvertTo-Json -InputObject @($o) -Compress')
+    try:
+        r = run(['powershell', '-NoProfile', '-NonInteractive', '-Command', ps], timeout=90)
+        d = json.loads(r.stdout.decode('utf-8', 'replace').strip() or '[]')
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for x in d if isinstance(d, list) else []:
+        if Path(str(x.get('name', ''))).suffix.lower() in VIDEXT:
+            x['dir'] = re.sub(r'[\u200e\u200f\u202a-\u202e]', '', str(x.get('dir', '')))
+            x['date'] = re.sub(r'[\u200e\u200f\u202a-\u202e]', '', str(x.get('date', '')))
+            out.append(x)
+    return out
+
+
+def win_bin_restore(ids):
+    if os.name != 'nt' or not ids:
+        return []
+    tmp = Path(tempfile.gettempdir()) / ('bvc-undel-%d.json' % os.getpid())
+    tmp.write_text(json.dumps(list(ids), ensure_ascii=False), encoding='utf-8')
+    ps = ("$ids=@(Get-Content -Raw -Encoding UTF8 -LiteralPath '%s'|ConvertFrom-Json);$sh=New-Object -ComObject Shell.Application;$rb=$sh.Namespace(10);"
+          "foreach($i in $rb.Items()){if($ids -contains [string]$i.Path){$i.InvokeVerb('undelete')}}" % str(tmp).replace("'", "''"))
+    try:
+        run(['powershell', '-NoProfile', '-NonInteractive', '-Command', ps], timeout=300)
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    return [i for i in ids]
+
+
+def deleted_list(roots, with_win=True):
+    """Alles, was das Programm gelöscht hat und sich zurückholen lässt."""
+    items, seen = [], set()
+    for e in reversed(del_log_load()):
+        to = e.get('to') or ''
+        if to and Path(to).is_file() and to not in seen:
+            seen.add(to)
+            items.append({'kind': 'ordner', 'id': to, 'from': e.get('from', ''), 'name': e.get('name', ''), 'size': e.get('size', 0), 't': e.get('t', 0)})
+    for r in roots:
+        rp = Path(str(r)) / '_Papierkorb'
+        try:
+            if not rp.is_dir():
+                continue
+            for f in rp.rglob('*'):
+                if f.is_file() and f.suffix.lower() in VIDEXT and str(f) not in seen:
+                    seen.add(str(f))
+                    st = f.stat()
+                    items.append({'kind': 'ordner', 'id': str(f), 'from': str(Path(str(r)) / f.relative_to(rp)), 'name': f.name, 'size': st.st_size, 't': int(st.st_mtime)})
+        except OSError:
+            pass
+    if with_win:
+        rl = [str(r).lower().rstrip('\\/') for r in roots if r]
+        logged = {str(e.get('from', '')).lower() for e in del_log_load() if not e.get('to')}
+        for x in win_bin_list():
+            fp = (x.get('dir', '').rstrip('\\/') + '\\' + x.get('name', '')).lower()
+            if fp in logged or any(x.get('dir', '').lower().startswith(r) for r in rl):
+                items.append({'kind': 'windows', 'id': x['id'], 'from': x.get('dir', '').rstrip('\\/') + '\\' + x.get('name', ''), 'name': x.get('name', ''),
+                              'size': x.get('size', 0), 'date': x.get('date', '')})
+    return items
+
+
+def deleted_restore(items):
+    res, win = [], []
+    for it in items:
+        if it.get('kind') == 'windows':
+            win.append(it)
+            continue
+        src, dst = Path(str(it.get('id', ''))), Path(str(it.get('from', '')))
+        try:
+            if not src.is_file():
+                raise OSError('Datei nicht gefunden')
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if dst.exists():
+                dst = unique_path(dst.parent, dst.name)
+            shutil.move(str(src), str(dst))
+            res.append({'id': it.get('id'), 'ok': True, 'path': str(dst)})
+        except Exception as ex:  # noqa: BLE001
+            res.append({'id': it.get('id'), 'ok': False, 'error': str(ex)})
+    if win:
+        try:
+            win_bin_restore([w['id'] for w in win])
+            for w in win:
+                ok = Path(str(w.get('from', ''))).is_file()
+                res.append({'id': w['id'], 'ok': ok, 'path': w.get('from', ''), **({} if ok else {'error': 'Windows hat die Datei nicht zurückgelegt (Papierkorb manuell öffnen)'})})
+        except Exception as ex:  # noqa: BLE001
+            res.extend({'id': w['id'], 'ok': False, 'error': str(ex)} for w in win)
     return res
 
 
@@ -3566,6 +3708,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {'task': start_task(task_fp, [p for p in d.get('paths', [])][:500])})
             if path == '/api/delete':
                 return self.send_json(200, {'results': delete_items(d.get('items', []))})
+            if path == '/api/deleted':          # Gelöschtes anzeigen / zurückholen
+                if d.get('restore'):
+                    return self.send_json(200, {'results': deleted_restore(d.get('items') or [])})
+                return self.send_json(200, {'items': deleted_list([str(x) for x in (d.get('roots') or []) if x], bool(d.get('win', True)))})
             if path == '/api/restore':
                 res = []
                 for mv in d.get('moves', []):
@@ -5044,6 +5190,27 @@ def selftest():
     ps = plan_state()
     check('Nacht-Planer', ps[0] in LOAD_STEPS, ps)
     d = disks()
+    # Wiederherstellen: Löschen mit Schutzordner -> Liste -> zurückholen (Datei, Protokoll)
+    dd = Path(tempfile.mkdtemp(prefix='bvc-del-'))
+    global DEL_FILE
+    old_df, DEL_FILE = DEL_FILE, dd / 'deleted.json'
+    try:
+        (dd / 'Lib' / 'Sub').mkdir(parents=True)
+        f1 = dd / 'Lib' / 'Sub' / 'Film A.mkv'
+        f1.write_bytes(b'x' * 1000)
+        rs = delete_items([{'path': str(f1), 'root': str(dd / 'Lib'), 'protect': True}])
+        li = deleted_list([str(dd / 'Lib')], with_win=False)
+        check('Gelöscht -> Liste', rs[0]['ok'] and not f1.exists() and len(li) == 1 and li[0]['from'] == str(f1) and li[0]['size'] == 1000, li)
+        rr = deleted_restore(li)
+        check('Wiederherstellen', rr[0]['ok'] and f1.is_file() and not deleted_list([str(dd / 'Lib')], with_win=False), rr)
+        (dd / 'Lib' / '_Papierkorb' / 'Alt').mkdir(parents=True)
+        (dd / 'Lib' / '_Papierkorb' / 'Alt' / 'Alt.mp4').write_bytes(b'y')
+        li = deleted_list([str(dd / 'Lib')], with_win=False)
+        rr = deleted_restore(li)
+        check('Alter _Papierkorb-Inhalt zurück', len(li) == 1 and rr[0]['ok'] and (dd / 'Lib' / 'Alt' / 'Alt.mp4').is_file(), rr)
+    finally:
+        DEL_FILE = old_df
+        shutil.rmtree(dd, ignore_errors=True)
     check('Laufwerke', bool(d), ['%s %.0f GB frei' % (x['drive'], x['free'] / 1e9) for x in d])
     print('selftest ok' if ok else 'selftest FEHLER', flush=True)
     return ok
