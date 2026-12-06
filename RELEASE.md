@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **„Liste leeren“ nimmt auch übersprungene Filme aus der Liste** (es wird nichts gelöscht, die Originale bleiben). „Ton schon neu“-Filme zeigen wieder die orange Karte „⏭ übersprungen“ mit dem Grund.
+
 - Beim Hineinziehen wird sofort geprüft, ob die fertige Datei schon da ist (auch Name+Jahr in Ordner B) – Anzeige „übersprungen“, nichts wird gelöscht. Nicht bei „Schärfe + Ton“ (dort entscheidet die Ton-Datenbank).
 
 - Zurück auf den Stand von Bau 3.0.60 (Nutzerwunsch): alles aus 3.0.49–3.0.60 ist wieder drin.
