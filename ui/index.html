@@ -2364,6 +2364,8 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     const ti=f(false),pi=f.p,te=f(true),pe=f.p;const t=`<span class="btn sm" data-ie="i" title="Intern (dieser PC): ${ti}"><span class="iet">Intern ${ti}</span><i class="iep"><i style="width:${pi}%"></i></i></span><span class="btn sm" data-ie="e" title="Extern (KI-Maschine): ${te}"><span class="iet">Extern ${te}</span><i class="iep"><i style="width:${pe}%"></i></i></span>`;
     if(b._h!==t){b._h=t;b.innerHTML=t;b.querySelector('[data-ie=i]').onclick=()=>{if(M2){const w=wapi();if(w)w.send('main',"showTab('conv')")}else showTab('conv')};b.querySelector('[data-ie=e]').onclick=()=>{if(M2)m2MiniSwitch(true);else{const w=wapi();if(w&&w.send)w.send('m2','m2MiniSwitch(true)')}}}
     try{batchWin(r.batch||{})}catch(e){}
+    /* 3.0.58: JEDER fertige Film (Intern und Extern) wird sofort mit „Fehlende Filme“ abgeglichen */
+    try{window.FED=window.FED||new Set();r.jobs.forEach(j=>{if(j.state==='fertig'&&j.out&&!FED.has(j.id)){FED.add(j.id);missFeed(j.out,j.size)}})}catch(e){}
     /* 2.17.12: Extern-Liste mit dem echten Stand vom Server abgleichen (auch nach Neustart / wenn Jobs ohne Verknüpfung laufen) */
     try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet-netz':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
       r.jobs.filter(j=>j.slot==='mini').forEach(j=>by.set(String(j.src||'').toLowerCase(),j));let ch=false;
@@ -4515,6 +4517,11 @@ function missFeed(out,size){
       if(RAW[sd].some(y=>y.full===out))break;
       const rel=nf.slice(root.length+1),name=rel.split('/').pop(),e={u:++EUID,side:sd,name,path:rel,full:out,size:size||0,mt:Date.now()/1000,n:norm(name)};
       RAW[sd].push(e);DIR[sd].push(Object.assign({},e));break}}
+  /* 3.0.58: direkt per Filmname abhaken – egal in welchem Ordner die fertige Datei liegt, kein Suchen/Einlesen nötig */
+  try{const nm=nf.split('/').pop(),k=fmtName(nm);
+    if(k.length>=3){const st=missStore();let ch=0;
+      Object.values(st).forEach(e=>{if(!e.ok&&e.b===k){e.ok=1;e.man=0;e.dt=Date.now();e.fn=nm;e.fs=size||0;ch++}});
+      if(ch){missSave(st);log('ai',`Fehlende Filme: ${missTitle(nm)} ist fertig und wieder da.`);missBadge();try{missCard()}catch(e){}}}}catch(e){}
   missWatch()}
 let MISSW=0;
 /* 3.0.26: statt langer Meldung ein grüner Zähler am Knopf „Fehlende Filme“ (neue Funde, die du noch nicht angesehen hast) */
@@ -4532,7 +4539,7 @@ $('#bMissing').onclick=async()=>{
   if(REAL&&(SRC.A||SRC.B)&&!window.MISSBG){window.MISSBG=1;
     (async()=>{try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],true,true)}}finally{window.MISSBG=0;missWatch()}})()}};
 window.bvcCp={clearList,cpSrcScore,cpAutoScore,cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
-window.bvcMissFeed=(o,s)=>missFeed(o,s);window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
+window.bvcMissFeed=(o,s)=>missFeed(o,s);window.bvcFN=fmtName;window.bvcMS=missStore;window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){
   let items=[];

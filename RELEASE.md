@@ -1,5 +1,8 @@
 **Neu in 1.0 – Final**
 
+- **Fehlende Filme sofort abgehakt:** Ist ein Film fertig umgewandelt, wird er sofort per Filmname bei „Fehlende Filme“ als „wieder da“ eingetragen – egal in welchem Ordner er liegt, ohne Neu-Einlesen und ohne Suche. Gilt für Intern und Extern.
+
+
 - **Dateinamen ohne „(Ton)“:** Ton- und Schärfe-Dateien bekommen keinen Zusatz mehr im Namen. Alte Dateien mit „(Ton)“, „(Schärfe)“ oder „(Schärfe + Ton)“ werden beim Start wieder normal benannt (nur wenn der Name frei ist).
 
 
