@@ -1,5 +1,9 @@
 **Neu in 1.0 – Final**
 
+- **Warteschlange markieren und weiterleiten:** Strg+Klick, Shift+Klick und Strg+A markieren Filme (rot). Rechtsklick öffnet ein Menü: Weiterleiten an Extern (bzw. Intern), Reihenfolge ändern, Ordner zeigen, Aus Liste entfernen. Weitergeleitete Filme verschwinden aus der Liste und ein Hinweis zeigt, wohin sie gegangen sind. Die Häkchen „mit umwandeln“ bleiben unberührt.
+- **Fehlende Filme (Karte):** zeigt nur Filme, die von „fehlt“ auf „wieder da“ gewechselt sind (bis 20, die ersten 5 offen). Klick auf einen Film öffnet ein Info-Fenster.
+- **Zähler Intern** steht jetzt links, über „Fehlende Filme“.
+
 - **Neues Einstellungsfenster:** Links Suche und Liste (Programm, Info-Anzeigen, System), in der Mitte die Einstellung, rechts eine Vorschau der Seitenleiste für Monitor 1 und 2.
 - **Info-Anzeigen:** Netzwerk, Zähler und Fehlende Filme lassen sich je Monitor ein- oder ausschalten. Jeder Monitor zeigt die Werte seines eigenen Rechners. Neu: Zähler auch für Intern, Karte „Fehlende Filme“ (links, ausklappbar, standardmäßig aus).
 - **System:** „Temporäre Dateien“ zeigt alte Arbeitsordner, Update-Downloads und Zwischenspeicher und leert sie (Filme, Listen, Protokolle bleiben). „Auf Standard“ setzt die Einstellungen zurück, Listen, Zähler und Zugang bleiben.

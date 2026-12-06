@@ -492,6 +492,7 @@ dialog[open]{animation:dlg .3s ease}
 .eanav{display:flex;align-items:center;gap:10px}.eacard{flex:1;text-align:center;border:1px solid var(--a);border-radius:14px;padding:18px 8px;background:color-mix(in srgb,var(--a) 10%,transparent);display:flex;flex-direction:column;gap:4px;min-height:96px;justify-content:center}.eacard b{font-size:17px}.eacard small{opacity:.75}.eaic{font-size:34px}.eapop{animation:eapop .28s ease}@keyframes eapop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 .eanav .btn{font-size:24px;line-height:1;padding:8px 12px}.eadots{display:flex;gap:6px;justify-content:center;margin:10px 0 0}.eadots i{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.5;cursor:pointer}.eadots i.on{background:var(--a);opacity:1}
 .eabar{height:4px;border-radius:2px;background:rgba(128,128,128,.25);overflow:hidden;margin-top:10px}.eabar b{display:block;height:100%;background:var(--a);width:100%;transition:width 1s linear}
+.missCard .mmore summary{cursor:pointer;color:var(--muted);font-size:12px;padding:6px 0}.missCard .mr:hover .n{text-decoration:underline}
 .mbadge{background:rgba(34,160,90,.16);color:#1f8f55;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:6px;white-space:nowrap}
 .compat.qfmt{margin:0;padding:0}.compat.qfmt select{flex:0 1 auto;width:auto;max-width:230px}
 .compat{display:flex;gap:8px;align-items:center;margin-bottom:10px}.compat label{font-weight:700;white-space:nowrap}.compat select{flex:1;min-width:0}
@@ -752,6 +753,9 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 #spBox{display:flex;flex-direction:column;gap:6px}.pvt{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:12px}
 .pvt i{display:block;height:6px;border-radius:3px;background:rgba(127,127,127,.25)}.pvt.fix{opacity:.55}.pvt.off{border-style:dashed;color:var(--muted);text-align:center}
 @media(max-width:900px){.sdgrid{grid-template-columns:150px minmax(0,1fr)}.sprev{display:none}}
+.qi.sel2{background:var(--bg-danger)!important;border-color:var(--border-danger)!important}
+.fwdnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:12px;color:var(--muted)}.fwdnote b{color:var(--text)}.fwdnote .fn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxm .hs{position:relative}.ctxm .hs>.ctxsub{display:none;position:absolute;left:100%;top:-6px;min-width:170px;margin-left:2px}.ctxm .hs:hover>.ctxsub{display:block}.ctxm .arr{margin-left:auto;opacity:.6}
 </style>
 </head>
 <body data-theme="neon" data-skin="club"><script>try{(function(){var t=localStorage.getItem('bvc-theme');if(!t||!/^[a-z]{2,20}$/.test(t))return;var m={neon:'club',ocean:'wellen',sunset:'magazin',emerald:'studio',gold:'lounge',mono:'index'};if(document.body.dataset.theme==='neon'){document.body.dataset.theme=t;document.body.dataset.skin=t.indexOf('light')===0?'tag':(m[t]||'club')}})()}catch(e){}</script>
@@ -1988,7 +1992,7 @@ function renderQ(){
   const s=settings();
   if(MINIST())Q.forEach(q=>{if(!q.mini){q.mini=true;q.sp=true;q.man=true}});const QA=Q;{const Q=QA.filter(q=>MINIST()?q.mini:!q.mini);
   const nOn=Q.filter(q=>!q.off).length;
-  $('#qsum').innerHTML=`${Q.length?`<label title="Alle Dateien an- oder abwählen"><input type="checkbox" class="qpick" id="qAll" ${nOn===Q.length?'checked':''}></label>`:''}${Q.length} Datei${Q.length===1?'':'en'}${nOn<Q.length?` · ${nOn} ausgewählt`:''}`;
+  $('#qsum').innerHTML=`${Q.length?`<label title="Alle Dateien an- oder abwählen"><input type="checkbox" class="qpick" id="qAll" ${nOn===Q.length?'checked':''}></label>`:''}${Q.length} Datei${Q.length===1?'':'en'}${nOn<Q.length?` · ${nOn} ausgewählt`:''}${Q.some(q=>q.sel)?` · <b style="color:var(--bad)">${Q.filter(q=>q.sel).length} markiert</b>`:''}`;try{fwdNote()}catch(e){}
   {const a=$('#qAll');if(a){a.indeterminate=nOn>0&&nOn<Q.length;a.onchange=()=>{Q.forEach(q=>q.off=!a.checked);renderQ()}}}
   $('#bStart').disabled=!Q.some(q=>['wait','stop','err','skip'].includes(q.state))||Q.some(q=>['run','queued'].includes(q.state));
   try{renderPL();fillAbFile()}catch(e){}
@@ -2002,7 +2006,7 @@ function renderQ(){
     const mq=(!cm&&REAL&&!['done','run','queued'].includes(q.state))?(+($('#sMinQ')||{}).value||0):0,lowq=mq&&a.score<mq;
     const lowTxt=lowq?(q.forceQ?`<span class="samec" title="Wird trotz niedriger Qualität umgewandelt">wird trotzdem umgewandelt</span> <button class="fold" data-fq="${q.id}">rückgängig</button> `:`<span class="samec" style="color:var(--bad)" title="Liegt unter deiner Mindest-Qualität (${mq}) – wird automatisch übersprungen, das Original bleibt">wird übersprungen (unter ${mq})</span> <button class="fold" data-fq="${q.id}" title="Diesen Film trotzdem umwandeln">trotzdem umwandeln</button> `):'';
     const st=q.bad&&!q.force?'<span class="bad">⚠ defekt</span>':q.state==='done'?'✓ fertig'+(q.out?`<button class="fold" data-show="${q.id}" title="Im Ordner zeigen">📂</button>`:''):q.state==='run'?'läuft…'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='queued'?'wartet'+(q.slot&&REAL?` · ${wIcon(q.slot)} ${esc(wName(q.slot))}`:''):q.state==='err'?`<span class="bad qerr" data-qerr="${q.id}" title="${esc(q.err||'Fehler – klicken für Details')}">✕ Fehler</span>`:q.state==='stop'?'abgebrochen':q.state==='skip'?(q.lowQ!=null?`<span class="bad" title="Unter deiner Mindest-Qualität – Original bleibt">🛑 Qualität ${q.lowQ}${q.slot&&REAL?' ('+esc(wName(q.slot))+')':''} – nicht umgewandelt</span>`:'übersprungen'):'';
-    return `<div class="qi ${q.off?'off':''} ${q.id===selId?'sel':''} ${q.state} ${q.bad&&!q.force?'isbad':''}" data-id="${q.id}">
+    return `<div class="qi ${q.off?'off':''} ${q.sel?'sel2':''} ${q.id===selId?'sel':''} ${q.state} ${q.bad&&!q.force?'isbad':''}" data-id="${q.id}">
       <div class="nm" title="${esc(q.path)}"><input type="checkbox" class="qpick" data-pick="${q.id}" ${q.off?'':'checked'} title="Diese Datei mit umwandeln"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
       <div class="sc"><span style="color:${cv?cv.col:c}">${cv?cv.t:`${a.score} · ${lb}`}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
       <div class="meta">${cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(q.size/1048576)} → ${a.outW}×${a.outH}, ~${fmtMB(a.est)}${a.same?`<span class="samec" title="Die Datei hat schon diesen Codec – die KI prüft, ob sich ein erneutes Umwandeln lohnt">♻️ schon ${a.same}</span>`:''}${q.hdr||/\.(DV|DoVi|HDR10?\+?)\./i.test(q.name||'')?`<span class="samec" style="color:var(--warn,#b45309)" title="HDR/Dolby Vision: Farben und Helligkeit werden komplett neu berechnet. Das macht der Prozessor – dieser Film dauert deutlich länger als normale Filme (oft 3–5× so lange).">HDR · wird komplett umgerechnet, dauert länger</span>`:''}`}</div>
@@ -2019,7 +2023,7 @@ function renderQ(){
   $$('[data-qprobe]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.qprobe);if(!q)return;selId=q.id;renderQ();update();runProbe(q,q.a)});
   $$('[data-qab]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.qab);if(!q)return;selId=q.id;openInPlayer(q);showTab('play');setMode('ab')});
   $$('[data-qsrc]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.qsrc);if(q)api('/api/show',{path:q.path}).catch(()=>{})});
-  $$('#queue .qi').forEach(el=>el.onclick=()=>{selId=+el.dataset.id;const q=Q.find(x=>x.id===selId);anaFold(!!RUN.on&&!!q&&q.state==='run');renderQ();update()});
+  $$('#queue .qi').forEach(el=>el.onclick=ev=>{if(qSelClick(ev,+el.dataset.id))return;selId=+el.dataset.id;const q=Q.find(x=>x.id===selId);anaFold(!!RUN.on&&!!q&&q.state==='run');renderQ();update()});
   $$('[data-show]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.show);if(q&&q.out)api('/api/show',{path:q.out}).catch(()=>{})});
   $$('[data-play]').forEach(b=>b.onclick=e=>{e.stopPropagation();openInPlayer(Q.find(x=>x.id==b.dataset.play));showTab('play')});
   $$('[data-rm]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.rm);if(q)rmQ(q)});
@@ -2177,6 +2181,44 @@ document.addEventListener('contextmenu',e=>{const c=e.target.closest('#cmpTbl .f
   document.body.appendChild(m);const r=m.getBoundingClientRect(),z=ZF();m.style.left=Math.min(e.clientX,innerWidth-r.width-8)/z+'px';m.style.top=Math.min(e.clientY,innerHeight-r.height-8)/z+'px';
   m.onclick=ev=>{const bt=ev.target.closest('[data-ci]');if(!bt)return;ctxClose();it[+bt.dataset.ci][2]()}},true);
 addEventListener('mousedown',e=>{if(!e.target.closest('#ctxMenu'))ctxClose()},true);addEventListener('keydown',e=>{if(e.key==='Escape')ctxClose()});addEventListener('blur',ctxClose);
+
+/* 3.0.52: Mehrfach-Markierung + Rechtsklick-Menü in der Warteschlange, Weiterleiten Intern <-> Extern */
+window.FWD=window.FWD||[];let SELA=null;
+const QW=['wait','stop','err','skip'];
+function qView(){return Q.filter(q=>MINIST()?q.mini:!q.mini)}
+function qSelClick(ev,id){const L=qView(),q=L.find(x=>x.id===id);if(!q)return false;
+  if(ev.ctrlKey||ev.metaKey){q.sel=!q.sel;SELA=id;renderQ();return true}
+  if(ev.shiftKey&&SELA!=null){const a=L.findIndex(x=>x.id===SELA),b=L.findIndex(x=>x.id===id),[i,j]=a<b?[a,b]:[b,a];L.forEach((x,k)=>x.sel=k>=i&&k<=j);renderQ();return true}
+  if(L.some(x=>x.sel)){L.forEach(x=>x.sel=false)}SELA=id;return false}
+function fwdNote(){let n=$('#fwdNote');const q=$('#queue');if(!q)return;if(!n){n=document.createElement('div');n.id='fwdNote';n.className='fwdnote';q.before(n)}
+  const L=window.FWD.filter(x=>x.to===(MINIST()?'Intern':'Extern'));
+  const h=L.length?`<b>${L.length} Film${L.length===1?'':'e'} an ${L[0].to} weitergeleitet</b><span class="fn">${L.slice(-3).map(x=>esc(missTitle?missTitle(x.n):x.n)).join(' · ')}${L.length>3?' …':''}</span><button type="button" class="btn sm" id="fwdHide">Ausblenden</button>`:'';
+  if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h;n.hidden=!L.length;const b=$('#fwdHide');if(b)b.onclick=()=>{window.FWD=window.FWD.filter(x=>x.to!==(MINIST()?'Intern':'Extern'));fwdNote()}}}
+function qForward(L,to){const ok=L.filter(q=>QW.includes(q.state));if(!ok.length){toast('Nur wartende Filme lassen sich weiterleiten.');return}
+  ok.forEach(q=>{q.sel=false;q.off=false;if(to==='Extern'){q.mini=true;q.sp=true;q.man=true}else{q.mini=false;q.sp=false;q.man=false}window.FWD.push({n:q.name,to})});
+  const skipped=L.length-ok.length;if(to==='Extern'){try{miniHandover()}catch(e){}}
+  renderQ();update();toast(`${ok.length} Film${ok.length===1?'':'e'} an ${to} weitergeleitet – ${to==='Extern'?'Intern':'dort'} macht ${ok.length===1?'er':'sie'} nicht mehr mit.`+(skipped?` (${skipped} laufende blieben)`:''))}
+function qMove(L,how){const V=qView(),ids=new Set(L.map(q=>q.id));const pos=Q.map((q,i)=>i);
+  const sel=Q.filter(q=>ids.has(q.id)),rest=Q.filter(q=>!ids.has(q.id));
+  if(how==='top'){Q.splice(0,Q.length,...sel,...rest)}else if(how==='bottom'){Q.splice(0,Q.length,...rest,...sel)}
+  else{const a=Q.slice();if(how==='up'){for(let i=1;i<a.length;i++)if(ids.has(a[i].id)&&!ids.has(a[i-1].id)&&(MINIST()?a[i-1].mini:!a[i-1].mini))[a[i-1],a[i]]=[a[i],a[i-1]]}
+    else{for(let i=a.length-2;i>=0;i--)if(ids.has(a[i].id)&&!ids.has(a[i+1].id)&&(MINIST()?a[i+1].mini:!a[i+1].mini))[a[i+1],a[i]]=[a[i],a[i+1]]}Q.splice(0,Q.length,...a)}
+  renderQ()}
+document.addEventListener('contextmenu',e=>{const el=e.target.closest('#queue .qi');if(!el)return;const id=+el.dataset.id,q=Q.find(x=>x.id===id);if(!q)return;
+  e.preventDefault();ctxClose();if(!q.sel){qView().forEach(x=>x.sel=false);q.sel=true;SELA=id;renderQ()}
+  const L=qView().filter(x=>x.sel),one=L.length===1?L[0]:null,ext=MINIST(),to=ext?'Intern':'Extern',m=document.createElement('div');m.id='ctxMenu';m.className='ctxm';
+  const wait=L.some(x=>QW.includes(x.state));
+  const it=[];if(one){it.push(['▶','Abspielen',()=>{openInPlayer(one);showTab('play')}],['ℹ','Details',()=>openDet(one.id)],null)}
+  if(wait){it.push(['📤','Weiterleiten an',null,[[ext?'🖥':'🖧',to,()=>qForward(L,to)]]],
+    ['↕','Reihenfolge',null,[['⬆','Ganz nach oben',()=>qMove(L,'top')],['▴','Nach oben',()=>qMove(L,'up')],['▾','Nach unten',()=>qMove(L,'down')],['⬇','Ganz nach unten',()=>qMove(L,'bottom')]]],null)}
+  it.push(['📂','Ordner zeigen',()=>api('/api/show',{path:L[0].path}).catch(()=>{})],['✕','Aus Liste entfernen',()=>{L.filter(x=>x.state!=='run').forEach(x=>rmQ(x))}]);
+  const fns=[];const row=(t,sub)=>{if(!t)return '<hr>';const i=fns.push(t[2])-1;return t[3]?`<div class="hs"><button type="button"><span>${t[0]}</span>${t[1]}<span class="arr">›</span></button><div class="ctxm ctxsub">${t[3].map(r=>row(r)).join('')}</div></div>`:`<button type="button" data-ci="${i}"><span>${t[0]}</span>${t[1]}</button>`};
+  m.innerHTML=`<div class="ctxh">${L.length===1?esc(L[0].name):L.length+' Filme ausgewählt'}</div>`+it.map(t=>row(t)).join('');
+  document.body.appendChild(m);const r=m.getBoundingClientRect(),z=ZF();m.style.left=Math.min(e.clientX,innerWidth-r.width-8)/z+'px';m.style.top=Math.min(e.clientY,innerHeight-r.height-8)/z+'px';
+  m.onclick=ev=>{const bt=ev.target.closest('[data-ci]');if(!bt)return;ctxClose();fns[+bt.dataset.ci]()}},true);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'&&QHOV&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){e.preventDefault();qView().forEach(x=>x.sel=true);renderQ()}});
+let QHOV=false;document.addEventListener('mouseover',e=>{QHOV=!!e.target.closest('#queue,#qsum')});
+window.bvcQSel={qForward,qMove,qView,fwdNote};
 const ctxStem=x=>x.name.replace(/\.[^.]+$/,''),ctxExt=x=>(x.name.match(/\.[^.]+$/)||[''])[0];
 function ctxRename(x,val){ask('✏️ Umbenennen',`<p>Neuer Name für <b style="color:var(--text)">${esc(x.name)}</b>:</p><input id="ctxNm" class="inp" style="width:100%;margin-top:8px" value="${esc(val||ctxStem(x))}"><p style="margin-top:6px;font-size:12px">Endung ${esc(ctxExt(x))} bleibt. Untertitel/Bilder mit gleichem Namen werden nicht mit umbenannt.</p>`,
   [{t:'Abbrechen'},{t:'🏷 Mit Gruppen-Tag',fn:()=>setTimeout(()=>ctxRename(x,grpApply($('#ctxNm')?.value||ctxStem(x),'replace')),0)},{t:'Umbenennen',cls:'pri',fn:()=>{}}]);
@@ -2422,10 +2464,10 @@ function shSide(){try{return isMini2()?'e':'i'}catch(e){return 'i'}}
 function shKey(id){return 'bvc-show-'+id+'-'+shSide()}
 function shOn(id){const x=SHOWS.find(z=>z.id===id),v=KV.get(shKey(id));return v==null||v===''?!!(x&&x.def):v==='1'}
 let INTST={t:0,l:[]};
-function intCnt(){if(!REAL||isMini2())return;let c=$('#intCntCard');const m=$('#monCard');
+function intCnt(){if(!REAL||isMini2())return;let c=$('#intCntCard');const m=document.querySelector('#v-conv .missCard');
   if(!c&&m){c=document.createElement('div');c.className='card';c.id='intCntCard';
     c.innerHTML='<h2>📅 Zähler <span class="sub"><button type="button" class="btn sm" id="intTReset" title="Zähler auf null setzen">Zurücksetzen</button></span></h2><div class="netg" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>Filme</small><b id="intTF">0</b></div><div><small>Gespart</small><b id="intTS">–</b></div><div><small>Laufzeit</small><b id="intTT">–</b></div></div>';
-    m.after(c);$('#intTReset').onclick=()=>{KV.set('bvc-intcnt-t0',String(Math.floor(Date.now()/1000)));intDraw();toast('Zähler zurückgesetzt.')}}
+    m.before(c);$('#intTReset').onclick=()=>{KV.set('bvc-intcnt-t0',String(Math.floor(Date.now()/1000)));intDraw();toast('Zähler zurückgesetzt.')}}
   if(Date.now()-INTST.t>15000){INTST.t=Date.now();api('/api/stats').then(r=>{INTST.l=(r&&r.stats)||[];intDraw()}).catch(()=>{})}else intDraw()}
 function intDraw(){const f=$('#intTF');if(!f)return;const t0=+(KV.get('bvc-intcnt-t0')||0),L=(INTST.l||[]).filter(r=>r.slot!=='mini'&&(r.t||0)>=t0);
   const sv=L.reduce((a,r)=>a+Math.max(0,(r.src||0)-(r.out||0)),0),sc=L.reduce((a,r)=>a+(r.secs||0),0);
@@ -2443,11 +2485,16 @@ function shOpts(){return;const sd=$('#sdBody');if(!sd||$('#shOpts'))return;const
   const IC={cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',puzzle:'<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',server:'<path d="M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01"/>',database:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>','chart-line':'<path d="M3 3v18h18M7 15l4-5 3 3 5-7"/>',check:'<path d="M5 12l5 5 9-10"/>','alert-triangle':'<path d="M12 3 2 21h20zM12 10v5M12 18h.01"/>','arrows-exchange':'<path d="M4 8h14l-3-3M20 16H6l3 3"/>','info-circle':'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'};
   d.querySelectorAll('[data-ico]').forEach(e=>e.innerHTML=IC[e.dataset.ico]||'');
   d.querySelectorAll('[data-sh]').forEach(c=>{c.checked=shOn(c.dataset.sh);c.onchange=()=>{KV.set(shKey(c.dataset.sh),c.checked?'1':'0');shApply()}})}
-function missCard(){const cs=$$('.missCard');if(!cs.length)return;let st={};try{st=missStore()}catch(e){}const v=Object.values(st),fehl=v.filter(e=>!e.ok).length,da=v.filter(e=>e.ok),
-  rec=da.filter(e=>!e.man).sort((a,b)=>(b.dt||0)-(a.dt||0)).slice(0,3),open=KV.get('bvc-missfold')==='1';
-  const h=`<h2 class="mh" title="Ein-/ausklappen">🔍 Fehlende Filme<b>${fehl}</b><span class="mch">${open?'▴':'▾'}</span></h2><div class="mbody">`+(rec.length?rec.map(e=>`<div class="mr"><span class="n">${esc(missTitle(e.n))}</span><span class="mt">wieder da</span></div>`).join(''):'<div class="mr"><span class="n" style="color:var(--muted)">Noch nichts wieder aufgetaucht</span></div>')+`<div class="mf">${da.length} insgesamt wieder da</div><button type="button" class="btn sm mopen" style="margin-top:8px">Liste öffnen</button></div>`;
+function missInfo(k){let e;try{e=missStore()[k]}catch(x){}if(!e)return;const sz=e.fs?fmtMB(e.fs/1048576):'–',dt=e.dt?new Date(e.dt).toLocaleString('de-DE'):'–';
+  ask('🔍 Wieder da',`<p><b style="color:var(--text)">${esc(missTitle(e.n))}</b></p>${e.c?`<img class="mscov" src="/api/cover?path=${encodeURIComponent(e.c)}" alt="" style="max-height:160px;border-radius:8px;margin:6px 0" onerror="this.remove()">`:''}<div class="kv" style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:6px"><span class="muted">Ursprünglicher Name</span><span>${esc(e.n)}</span><span class="muted">Wieder aufgetaucht</span><span>${dt}</span><span class="muted">Gefundene Datei</span><span>${esc(e.fn||'–')}</span><span class="muted">Größe</span><span>${sz}</span><span class="muted">Ordner</span><span>${e.fa?'Ordner '+esc(e.fa):'–'}</span></div>`,[{t:'Schließen',cls:'pri'}])}
+function missCard(){const cs=$$('.missCard');if(!cs.length)return;let st={};try{st=missStore()}catch(e){}const v=Object.values(st),fehl=v.filter(e=>!e.ok).length,
+  neu=Object.entries(st).filter(([k,e])=>e.ok&&!e.man&&!e.seen).sort((a,b)=>(b[1].dt||0)-(a[1].dt||0)).slice(0,20),open=KV.get('bvc-missfold')==='1',tot=v.filter(e=>e.ok&&!e.man&&!e.seen).length;
+  const row=([k,e])=>`<div class="mr" data-mk="${esc(k)}" title="Klicken für Infos" style="cursor:pointer"><span class="n">${esc(missTitle(e.n))}</span><span class="mt">wieder da</span></div>`;
+  const h=`<h2 class="mh" title="Ein-/ausklappen">🔍 Fehlende Filme<b>${fehl}</b>${tot?`<span class="mbadge">${tot} wieder da</span>`:''}<span class="mch">${open?'▴':'▾'}</span></h2><div class="mbody">`+(neu.length?neu.slice(0,5).map(row).join('')+(neu.length>5?`<details class="mmore"${KV.get('bvc-missmore')==='1'?' open':''}><summary>${neu.length-5} weitere anzeigen</summary>${neu.slice(5).map(row).join('')}</details>`:'')+(tot>20?`<div class="mf">und ${tot-20} weitere in der Liste</div>`:''):'<div class="mr"><span class="n" style="color:var(--muted)">Nichts Neues wieder aufgetaucht</span></div>')+`<button type="button" class="btn sm mopen" style="margin-top:8px">Liste öffnen</button></div>`;
   cs.forEach(c=>{c.hidden=!v.length;c.classList.toggle('open',open);if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}
-    c.onclick=e=>{if(e.target.closest('.mopen')){const b=$('#bMissing');if(b)b.click();return}if(e.target.closest('.mh')){KV.set('bvc-missfold',KV.get('bvc-missfold')==='1'?'0':'1');missCard()}}})}
+    c.onclick=e=>{if(e.target.closest('.mopen')){const b=$('#bMissing');if(b)b.click();return}const r=e.target.closest('[data-mk]');if(r){missInfo(r.dataset.mk);return}
+      const sm=e.target.closest('summary');if(sm){setTimeout(()=>{const d=c.querySelector('.mmore');KV.set('bvc-missmore',d&&d.open?'1':'0')},0);return}
+      if(e.target.closest('.mh')){KV.set('bvc-missfold',KV.get('bvc-missfold')==='1'?'0':'1');missCard()}}})}
 /* Neues Einstellungsfenster: Seitenleiste + Suche + Vorschau */
 const SETKEEP=['bvc-missing2','bvc-extcnt','bvc-intcnt-t0','bvc-lowq','bvc-exterr','bvc-extdone','bvc-extskip','bvc-extq','bvc-unsure','bvc-grp','bvc-learn','bvc-lastA','bvc-lastB','bvc-last','bvc-nasuser','bvc-pstats','bvc-recent','bvc-session','bvc-presets','bvc-tour','bvc-setupseen','bvc-extauto','bvc-extauton','bvc-ministudio','bvc-pops'];
 function setReset(){ask('Auf Standard zurücksetzen','<p>Alle Einstellungen gehen auf den Stand direkt nach der Installation zurück (Aussehen, Auslastung, Qualität, Format, Ton, Ausgabe, Design, Größe, Ansicht).</p><p style="margin-top:8px"><b style="color:var(--text)">Bleibt erhalten:</b> Listen, Zähler, Fehlende Filme, Protokolle, Statistik sowie der Zugang zum Extern-Rechner und die NAS-Ordner.</p>',
