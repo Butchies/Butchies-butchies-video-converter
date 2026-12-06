@@ -756,6 +756,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 .qi.sel2{background:var(--bg-danger)!important;border-color:var(--border-danger)!important}
 .fwdnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:12px;color:var(--muted)}.fwdnote b{color:var(--text)}.fwdnote .fn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctxm .hs{position:relative}.ctxm .hs>.ctxsub{display:none;position:absolute;left:100%;top:-6px;min-width:170px;margin-left:2px}.ctxm .hs:hover>.ctxsub{display:block}.ctxm .arr{margin-left:auto;opacity:.6}
+.shpl{display:inline-flex;align-items:center;gap:6px;margin-left:10px;white-space:nowrap;font-size:13px}.shrow{margin-top:10px;padding:10px 12px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:10px}.shrow select{margin:6px 0 0 22px;width:auto;min-width:200px;display:block}.shrow .hint{margin:6px 0 0 22px}.shsub{margin:6px 0 0 22px;display:flex;gap:16px;flex-wrap:wrap}
 </style>
 </head>
 <body data-theme="neon" data-skin="club"><script>try{(function(){var t=localStorage.getItem('bvc-theme');if(!t||!/^[a-z]{2,20}$/.test(t))return;var m={neon:'club',ocean:'wellen',sunset:'magazin',emerald:'studio',gold:'lounge',mono:'index'};if(document.body.dataset.theme==='neon'){document.body.dataset.theme=t;document.body.dataset.skin=t.indexOf('light')===0?'tag':(m[t]||'club')}})()}catch(e){}</script>
@@ -976,6 +977,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
         <span style="flex:1"></span>
         <select id="pRate" style="width:auto" title="Geschwindigkeit"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
         <button class="btn real-only" id="pSnd" title="Ton-Aufbereiter: zwischen Original und aufbereitetem Ton umschalten (Einstellungen aus „Ton-Aufbereiter“)">🎙️ Original</button><button class="btn" id="pMute">🔊</button><input type="range" id="pVol" min="0" max="1" step="0.05" value="1" style="width:70px;flex:none">
+        <button class="btn real-only" id="pShp" title="Schärfe und Ton in eine neue Datei einrechnen (Echo Show: H.265 Main 8 Bit, AAC Stereo)">✨ In Datei</button>
         <span class="upsc" title="KI-Schärfe beim Abspielen: Die Datei bleibt klein – geschärft wird nur beim Anschauen. Geschärft wird beim Anschauen über die Grafikkarte des Fensters – die Datei selbst bleibt unverändert.">✨<select id="pUp"><option value="0">Aus</option><option value="1" selected>Leicht</option><option value="2">Stark</option><option value="3">Max.</option></select><button class="btn sm" id="pOrig" title="Gedrückt halten zeigt das Original">👁</button></span>
         <button class="btn" id="pStatBtn" title="Statistik im Bild ein/aus (Taste I) – rechts daneben einstellen, was angezeigt wird">📊</button><button class="btn" id="pShot" title="Standbild in den Vorher/Nachher-Vergleich">📸</button>
         <button class="btn" id="pFull" title="Vollbild (F)">⛶</button>
@@ -1021,7 +1023,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <div class="queue" id="queue"><div class="empty">Noch keine Dateien. Zum Ausprobieren auf „Demo-Dateien“ tippen.</div></div>
       <div class="row" style="margin-top:10px">
         <button class="btn pri" id="bStart" disabled>▶ Umwandlung starten</button>
-        <span class="compat real-only qfmt" id="fmtRow" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen."><label for="sCompat">🌍 als</label><select id="sCompat"><option value="">Normal</option><option value="auto">Automatisch (KI entscheidet je Film)</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select></span>
+        <span class="compat real-only qfmt" id="fmtRow" title="Wie gewohnt: Die KI wandelt normal um. Mit Format: nur 8 Bit und passender Ton (4K wird Full HD), passende Filme werden übersprungen."><label for="sCompat">🌍 als</label><select id="sCompat"><option value="">Normal</option><option value="auto">Automatisch (KI entscheidet je Film)</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264)</option></select><label class="shpl" id="shpL" hidden title="Zusätzlich zur KI-Umwandlung: Bild nachschärfen und Ton mit Stimmen im Vordergrund (Echo Show: H.265 Main 8 Bit, AAC Stereo). Was genau, stellst du mit „Auswahl“ ein."><input type="checkbox" id="sShp" checked> ✨ + Schärfe &amp; Ton</label><button type="button" class="btn sm" id="shpSet" hidden>Auswahl</button></span>
         <button class="btn" id="bPause" disabled>⏸ Pause</button>
         <button class="btn" id="bStop" disabled>⏹ Stopp</button>
         <button class="btn sm real-only" id="bSnd" style="margin-left:auto" title="Ton der Filme in der Liste aufbereiten – eigenes Werkzeug, getrennt vom Umwandeln">🎙️ Ton</button><button class="btn sm" id="bClear">Liste leeren</button>
@@ -2211,7 +2213,7 @@ document.addEventListener('contextmenu',e=>{const el=e.target.closest('#queue .q
   const it=[];if(one){it.push(['▶','Abspielen',()=>{openInPlayer(one);showTab('play')}],['ℹ','Details',()=>openDet(one.id)],null)}
   if(wait){it.push(['📤','Weiterleiten an',null,[[ext?'🖥':'🖧',to,()=>qForward(L,to)]]],
     ['↕','Reihenfolge',null,[['⬆','Ganz nach oben',()=>qMove(L,'top')],['▴','Nach oben',()=>qMove(L,'up')],['▾','Nach unten',()=>qMove(L,'down')],['⬇','Ganz nach unten',()=>qMove(L,'bottom')]]],null)}
-  it.push(['📂','Ordner zeigen',()=>api('/api/show',{path:L[0].path}).catch(()=>{})],['✕','Aus Liste entfernen',()=>{L.filter(x=>x.state!=='run').forEach(x=>rmQ(x))}]);
+  it.push(['✨','Schärfe + Ton neu rechnen …',()=>shAsk(L)],['📂','Ordner zeigen',()=>api('/api/show',{path:L[0].path}).catch(()=>{})],['✕','Aus Liste entfernen',()=>{L.filter(x=>x.state!=='run').forEach(x=>rmQ(x))}]);
   const fns=[];const row=(t,sub)=>{if(!t)return '<hr>';const i=fns.push(t[2])-1;return t[3]?`<div class="hs"><button type="button"><span>${t[0]}</span>${t[1]}<span class="arr">›</span></button><div class="ctxm ctxsub">${t[3].map(r=>row(r)).join('')}</div></div>`:`<button type="button" data-ci="${i}"><span>${t[0]}</span>${t[1]}</button>`};
   m.innerHTML=`<div class="ctxh">${L.length===1?esc(L[0].name):L.length+' Filme ausgewählt'}</div>`+it.map(t=>row(t)).join('');
   document.body.appendChild(m);const r=m.getBoundingClientRect(),z=ZF();m.style.left=Math.min(e.clientX,innerWidth-r.width-8)/z+'px';m.style.top=Math.min(e.clientY,innerHeight-r.height-8)/z+'px';
@@ -3921,6 +3923,58 @@ async function realStart(opts){
   try{await realStart0(opts)}
   catch(e){console.error(e);log('bad','Start fehlgeschlagen: '+esc(e.message||String(e)));RUN.on=false;$('#bStart').disabled=!Q.length;$('#bPause').disabled=true;$('#bStop').disabled=true;try{pgEnd('stop')}catch(_){}toast('Umwandlung konnte nicht starten: '+(e.message||e))}
 }
+
+/* ---------- Schärfe + Ton neu rechnen (Echo Show: H.265 Main 8 Bit, nur AAC Stereo 48 kHz – feste Vorgabe) ---------- */
+const SHL={'1':{n:'Leicht',a:.5},'2':{n:'Stark',a:1},auto:{n:'KI automatisch',a:0}};
+function shAuto(q){const px=(q.w||1920)*(q.h||1080),fps=q.fps||25,bpp=(q.size||0)*8/Math.max(1,px*fps*(q.dur||1));
+  let a=px<=1280*720?.7:px<=1920*1080?.5:.3;if(bpp&&bpp<.04)a-=.2;if(bpp>.25)a-=.15;return Math.max(.2,Math.min(.8,Math.round(a*100)/100))}
+const shAmt=(q,l)=>l==='auto'?shAuto(q):SHL[l].a;
+const shNeedV=q=>!(String(q.vcodec).toLowerCase()==='hevc'&&!q.hdr&&(q.bits||8)<=8&&/main/i.test(q.vprof||'main')&&!/10/.test(q.vprof||'')&&(q.vlevel||0)<=123&&!cpBig(q));
+function shJob(q,o,w){
+  const t=q.tracks||{audio:[],subs:[]},M=['-map','0:V:0'],A=[],amt=o.img.on?shAmt(q,o.img.lvl):0;
+  t.audio.forEach((a,i)=>{M.push('-map','0:a:'+i);
+    const multi=(parseFloat(a.ch)||2)>2.1;
+    if(o.snd.on){const v=o.snd.voice==='auto'?(multi?'strong':'light'):o.snd.voice,c={voice:v,loud:o.snd.loud?'tv':'off',night:o.snd.night};
+      A.push('-c:a:'+i,'aac','-b:a:'+i,'192k','-profile:a:'+i,'aac_low','-ar:a:'+i,'48000','-ac:a:'+i,'2','-filter:a:'+i,sndPh(a.ch,c,a.ai!=null?a.ai:i))}
+    else if(isAud(a,'h265'))A.push('-c:a:'+i,'copy');
+    else A.push('-c:a:'+i,'aac','-b:a:'+i,'192k','-profile:a:'+i,'aac_low','-ar:a:'+i,'48000','-ac:a:'+i,'2');
+    const t0=a.title||'',t1=t0.replace(/(^|[^a-z0-9])(e-?ac-?3|ac-?3|dts(-?hd)?( ?ma)?|true-?hd|ddp|dd\+)(?![a-z0-9])/ig,'$1AAC');if(t1!==t0)A.push('-metadata:s:a:'+i,'title='+t1)});
+  let n=0;t.subs.forEach((s,i)=>{M.push('-map','0:s:'+i);A.push('-c:s:'+(n++),s.codec==='mov_text'||s.codec==='text'?'srt':'copy')});
+  M.push('-map','0:t?');
+  const enc=amt>0||shNeedV(q),V=cpVideo(q,{video:enc},'auto',w);
+  if(enc&&amt>0){const k=V.indexOf('-vf'),us=`unsharp=5:5:${amt}:5:5:0`;if(k<0)V.push('-vf',us);else V[k+1]=us+(V[k+1]?','+V[k+1]:'')}
+  const suf=o.img.on&&o.snd.on?' (Schärfe + Ton)':o.img.on?' (Schärfe)':' (Ton)';
+  const base=cpName(q,'auto').replace(/\.[^.]+$/,'').replace(/ \((Schärfe|Ton|Schärfe \+ Ton)\)$/,'')+suf+'.mkv';
+  const passes=[[...(w&&w.slot==='mini'?['-vaapi_device',w.dev]:[]),'-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI','{OUT}']];
+  const [outW,outH]=enc?cpDim(q):[q.w,q.h];
+  return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:cpEst(q,{video:enc},'auto'),score:95,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true};
+}
+async function shStart(list,o){
+  if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
+  list=list.filter(q=>!['run','queued'].includes(q.state)&&!(q.bad&&!q.force));if(!list.length)return toast('Keine passende Datei ausgewählt.');
+  const gp=cpGpus('auto').filter(g=>g.hevc),slot=gp.length?gp[0].slot:'cpu',w=gp.length?gp[0]:null;
+  const plan=list.map(q=>{q.state='wait';return {q,slot,a:shJob(q,o,w)}});
+  RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
+  return realRun({plan,slots:[slot],single:0,par:0},settings(),`${[o.img.on?'Schärfe':'',o.snd.on?'Ton':''].filter(Boolean).join(' + ')||'Format'} · Echo Show · ${plan.length} Datei(en)`);
+}
+const SHO0={img:{on:true,lvl:'auto'},snd:{on:true,voice:'auto',loud:true,night:true}};
+function shOpts(){try{return Object.assign({},SHO0,JSON.parse(KV.get('bvc-shopts')||'null')||{})}catch(e){return SHO0}}
+function shAsk(list,go){
+  const o=shOpts(),sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select>`;
+  ask('Schärfe + Ton neu rechnen',`<p>${list.length} Film(e) · es entsteht je eine <b style="color:var(--text)">neue Datei</b>, das Original bleibt. Ergebnis immer: <b style="color:var(--text)">H.265 Main 8 Bit · Ton AAC Stereo 48 kHz</b> (Echo Show).</p>
+   <div class="shrow"><label><input type="checkbox" id="shI"${o.img.on?' checked':''}> <b>Bild nachschärfen</b></label> ${sel('shIl',[['auto','KI entscheidet'],['1','Leicht'],['2','Stark']],o.img.lvl)}<div class="hint">KI entscheidet: je Film Leicht bis Mittel, nie zu scharf. Ohne Haken bleibt das Bild, wie es ist (nur das Format wird bei Bedarf angepasst).</div></div>
+   <div class="shrow"><label><input type="checkbox" id="shS"${o.snd.on?' checked':''}> <b>Ton aufbereiten</b></label> ${sel('shSv',[['auto','KI entscheidet'],['light','Stimmen leicht'],['strong','Stimmen stark']],o.snd.voice)}
+     <div class="shsub"><label><input type="checkbox" id="shSl"${o.snd.loud?' checked':''}> Gleiche Lautstärke</label> <label><input type="checkbox" id="shSn"${o.snd.night?' checked':''}> Leise Stellen anheben</label></div>
+     <div class="hint">Die Stimmen stehen im Vordergrund. Ohne Haken bleibt der Ton, wie er ist (nur AAC Stereo, falls nötig).</div></div>`,
+   [{t:'Abbrechen'},{t:'Neu rechnen',cls:'pri',fn:()=>{const v={img:{on:$('#shI').checked,lvl:$('#shIl').value},snd:{on:$('#shS').checked,voice:$('#shSv').value,loud:$('#shSl').checked,night:$('#shSn').checked}};
+     KV.set('bvc-shopts',JSON.stringify(v));if(go)go(v);else shStart(list,v)}}]);try{mdBig()}catch(e){}}
+
+(()=>{const c=$('#sShp'),L=$('#shpL'),b=$('#shpSet'),sel=$('#sCompat');
+  try{c.checked=KV.get('bvc-shp')!=='0'}catch(e){}
+  const sh=()=>{const on=sel.value==='auto';L.hidden=!on;b.hidden=!on||!c.checked};
+  sel.addEventListener('change',sh);c.onchange=()=>{try{KV.set('bvc-shp',c.checked?'1':'0')}catch(e){}sh()};
+  b.onclick=()=>shAsk([],()=>toast('Gespeichert – gilt für „Schärfe & Ton“ bei der KI-Umwandlung.'));sh()})();
+window.bvcSh2={shJob,shAuto,shStart,shOpts};
 /* Nur Ton überarbeiten: Bild/Untertitel kopieren, nur die Tonspuren neu */
 function sndJob(q,c){
   const ext=(q.name.match(/\.(mkv|mp4|mov|m4v)$/i)||[,'mkv'])[1].toLowerCase(),cont=ext==='m4v'?'mp4':ext;
@@ -3940,6 +3994,7 @@ async function realStart0(opts){
   if(!opts.snd&&todo.length&&todo.every(q=>q.mini)&&!MINIST()){ /* Manuell im Extern: Format wählt der Nutzer selbst im Studio – keine Frage, kein Zwangsformat. 3.0.30: Extern fragt IMMER erst nach dem Format – in beiden Fenstern (Start kann vom Hauptfenster kommen) */
     if(!window.EXT_FMT_OK){if(window.EXT_ASKING)return;const v=await extFmtAsk(todo.length);if(v===null)return;window.EXT_FMT_OK=true;try{if(isMini2())mnFmtApply()}catch(e){}}
     const em=EXTFMT();if(em&&CP[em])return compatStart(todo,em)}
+  if(!opts.snd&&$('#sShp').checked&&cpMode()==='auto')return shStart(todo,shOpts());
   if(!opts.snd&&cpMode())return compatStart(todo);
   const s=settings();
   if(opts.snd){
@@ -4000,7 +4055,7 @@ async function vmSearch(pl,s){
 async function realRun(pl,s,startMsg){
   USER_ABORT=false;
   const items=pl.plan.map(p=>{p.q.a=p.a;p.q.run=p.a;p.q.slot=p.slot;return {id:p.q.fid,passes:p.a.job.passes,outname:p.a.job.outname,outdir:settings().out.dir,beside:!settings().out.dir,slot:p.slot,
-    kind:p.a.compat?'compat':p.a.snd?'snd':'video',after:!!(p.a.snd&&!p.a.compat&&p.slot!=='cpu'),enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
+    kind:p.a.compat?'compat':p.a.snd?'snd':'video',after:!!(p.a.snd&&!p.a.compat&&p.slot!=='cpu'),echo:!!p.a.echo,enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
   if(pl.slots.length>1){log('ai','KI verteilt: '+pl.plan.map(p=>`${esc(p.q.name)} → ${wIcon(p.slot)} ${esc(wName(p.slot))}${p.slot==='cpu'?' (x265)':''}`).join(' · '));
     if(pl.single>pl.par*1.1)log('ai',`Geschätzt fertig in ${fmtT(pl.par)} statt ${fmtT(pl.single)} nacheinander.`)}
   try{const r=await api('/api/convert',{items});r.jobs.forEach((j,i)=>{const q=pl.plan[i].q;q.jid=j.id;q.state='queued';q.prog=0})}

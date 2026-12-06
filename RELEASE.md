@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Schärfe + Ton neu rechnen (Echo Show):** Neue Datei „… (Schärfe + Ton)“ aus einem fertigen Film, das Original bleibt. Bild und Ton haben getrennte Haken, jeweils „KI entscheidet“ oder eigene Auswahl. Die KI schärft höchstens Leicht bis Mittel, die Stimmen stehen im Vordergrund. Ergebnis immer H.265 Main 8 Bit mit AAC Stereo 48 kHz, die fertige Datei wird noch einmal geprüft. Aufruf: Knopf „In Datei“ im Player, Rechtsklick in der Liste oder der Haken „+ Schärfe & Ton“ neben „Automatisch“.
+
 - **Warteschlange markieren und weiterleiten:** Strg+Klick, Shift+Klick und Strg+A markieren Filme (rot). Rechtsklick öffnet ein Menü: Weiterleiten an Extern (bzw. Intern), Reihenfolge ändern, Ordner zeigen, Aus Liste entfernen. Weitergeleitete Filme verschwinden aus der Liste und ein Hinweis zeigt, wohin sie gegangen sind. Die Häkchen „mit umwandeln“ bleiben unberührt.
 - **Fehlende Filme (Karte):** zeigt nur Filme, die von „fehlt“ auf „wieder da“ gewechselt sind (bis 20, die ersten 5 offen). Klick auf einen Film öffnet ein Info-Fenster.
 - **Zähler Intern** steht jetzt links, über „Fehlende Filme“.
