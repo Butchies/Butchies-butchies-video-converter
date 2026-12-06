@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.39'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.41'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1027,6 +1027,25 @@ def _reach(path, t=8):
     return bool(box.get('ok'))
 
 
+NET_POLL = 15   # Sekunden zwischen den Wiederverbindungs-Versuchen (Nutzerwunsch)
+
+
+def net_sleep(j, secs=NET_POLL):
+    """Warten bis zum nächsten Versuch – bricht sofort ab, wenn der Nutzer „Jetzt weiter versuchen“ drückt oder abbricht."""
+    end = time.time() + secs
+    while time.time() < end and not j.get('netgo') and not j.get('cancel'):
+        time.sleep(0.5)
+
+
+def net_back(j):
+    """Netz wieder da – oder vom Nutzer von Hand freigegeben (einmalig)."""
+    if j.get('netgo'):
+        j['netgo'] = False
+        log_line('Von Hand weiter – %s wird sofort fortgesetzt' % j.get('name'))
+        return True
+    return net_ok(j)
+
+
 def net_ok(j):
     """Sind Quelle, Ziel (und bei Extern der Extern-PC) erreichbar?"""
     try:
@@ -1055,10 +1074,10 @@ def net_watch(j, p):
                     mini_signal(j, 'STOP')
                 except Exception:  # noqa: BLE001
                     pass
-        j['state'], j['hold'] = 'wartet-netz', '📡 Netz/NAS weg – angehalten, wartet auf Verbindung'
+        j['state'], j['hold'] = 'wartet-netz', '📡 Netz/NAS weg – angehalten, prüft alle %d s ob es wieder da ist' % NET_POLL
         log_line('Netz weg – %s angehalten, warte auf Verbindung' % j.get('name'))
-        while not j.get('cancel') and p.poll() is None and not net_ok(j):
-            time.sleep(5)
+        while not j.get('cancel') and p.poll() is None and not net_back(j):
+            net_sleep(j)
         if sus:
             suspend(p, False)
         elif j.get('slot') == 'mini' and p.poll() is None:
@@ -1074,13 +1093,13 @@ def net_watch(j, p):
 def net_wait_restart(j):
     """Nach einem Abbruch durch Netzausfall: warten bis Netz/NAS wieder da sind, dann den Film von vorn neu starten (ohne Grenze)."""
     j['state'], j['error'], j['proc'] = 'wartet-netz', '', None
-    j['hold'] = '📡 Netz/NAS weg – startet neu, sobald die Verbindung wieder da ist'
+    j['hold'] = '📡 Netz/NAS weg – startet neu, sobald die Verbindung wieder da ist (Prüfung alle %d s)' % NET_POLL
     j['netn'] = j.get('netn', 0) + 1
 
     def loop(jj=j):
-        time.sleep(10)
-        while not jj.get('cancel') and not net_ok(jj):
-            time.sleep(10)
+        net_sleep(jj, 10)
+        while not jj.get('cancel') and not net_back(jj):
+            net_sleep(jj)
         if jj.get('cancel'):
             jj['state'], jj['hold'] = 'abgebrochen', ''
             return
@@ -1367,10 +1386,10 @@ def ssh_exe():
     return shutil.which('ssh') or 'ssh'
 
 
-def ssh_base(c=None):
+def ssh_base(c=None, alive=4):
     c = c or mini_conf()
     b = [ssh_exe(), '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=6',
-         '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=4', '-p', str(c['port'])]
+         '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=%d' % alive, '-p', str(c['port'])]
     if mini_key().is_file():
         b += ['-i', str(mini_key())]
     if not re.fullmatch(r'[A-Za-z0-9._-]{1,64}', str(c['user'] or '')) or not re.fullmatch(r'[A-Za-z0-9.:_\[\]-]{1,253}', str(c['host'] or '')) or str(c['host']).startswith('-'):
@@ -1797,7 +1816,7 @@ def mini_cmd(j, args, tmp):
         cp = mini_cache_path(j)
         q = q.replace(MARK, '"$IN"').replace("'@@BVCOUT@@'", '"$OUT"').replace('@@BVCOUT@@', '"$OUT"')
         pre = 'mkdir -p "$HOME/bvc-out"; OUT="%s"; IN="%s"; [ -f "$IN" ] || IN=%s; ' % (j['lout'], cp, shlex.quote(rsrc))
-    return ssh_base(c) + [pre + 'echo $$ > %s; exec %s' % (j['rpid'], q)]
+    return ssh_base(c, 40) + [pre + 'echo $$ > %s; exec %s' % (j['rpid'], q)]   # 40×15 s = 10 min Verbindungsausfall überstehen, statt FFmpeg zu verlieren
 
 
 MINI_CACHE_N = 10        # so viele wartende Extern-Filme vorab auf die SSD vom Extern holen
@@ -3725,6 +3744,13 @@ class Handler(BaseHTTPRequestHandler):
                 for jid in d.get('ids') or list(JOBS):
                     cancel_job(jid)
                 return self.send_json(200, {'ok': True})
+            if path == '/api/netgo':   # „Jetzt weiter versuchen“ (Notfall-Schalter)
+                n = 0
+                for j in JOBS.values():
+                    if j.get('state') == 'wartet-netz' and (not d.get('id') or j.get('id') == d.get('id')):
+                        j['netgo'] = True
+                        n += 1
+                return self.send_json(200, {'ok': True, 'n': n})
             if path == '/api/pause':
                 for j in JOBS.values():
                     if d.get('slot') and j.get('slot') != d.get('slot'):

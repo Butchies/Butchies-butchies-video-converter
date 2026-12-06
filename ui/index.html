@@ -1297,6 +1297,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
   <div class="pg-par" id="pgPar"></div>
   <div class="netp"><div class="nett">📶 Netzwerk <small class="netsrc">– keine Umwandlung über Netzwerk –</small></div><div class="netg"><div><small>Lesen von NAS</small><b data-n="rd">–</b></div><div><small>Schreiben auf NAS</small><b data-n="wr">–</b></div><div><small>Gebraucht für volles Tempo</small><b data-n="need">–</b></div><div><small>Verbindung</small><b data-n="con">–</b></div></div><svg class="netsvg" viewBox="0 0 400 70" preserveAspectRatio="none"></svg><div class="netwarn" hidden></div></div><div class="log" id="pgLog" hidden></div>
   <div class="pg-actions">
+   <button type="button" class="btn" id="pgNetgo" hidden title="Nicht warten: sofort wieder versuchen weiterzumachen">Jetzt weiter versuchen</button>
    <button type="button" class="btn" id="pgPause">⏸ Pause</button>
    <button type="button" class="btn" id="pgHide">Im Hintergrund weiter</button>
    <button type="button" class="btn danger" id="pgCancel">Abbrechen</button>
@@ -2286,7 +2287,7 @@ function batchWin(b){let w=$('#batchWin');
   if(w._h!==t){w._h=t;w.innerHTML=t}}
 
 /* 2.16.0 Extern-Fenster: Netzwerk-Karte = Kabel (LAN) + Auslastung vom Extern statt WLAN dieses PCs */
-function extNetCard(){try{const on=document.body.classList.contains('ministudio');
+function extNetCard(){try{const on=document.body.classList.contains('ministudio')||(typeof isMini2==='function'&&isMini2());   /* 3.0.40: auch im Extern-Fenster ohne Studio-Ansicht (Fortschrittsfenster zeigte sonst WLAN) */
   $$('.netp:not(.extnet)').forEach(p=>{let c=p.parentNode.querySelector('.extnet');
     if(!on){p.hidden=false;if(c)c.remove();return}
     p.hidden=true;if(!c){c=document.createElement('div');c.className='netp extnet';p.parentNode.insertBefore(c,p.nextSibling)}
@@ -2618,6 +2619,7 @@ function pgSync(){if(!$('#progDlg').open)return;
   $('#pgTime').textContent=j&&q.dur?`${fmtT(j.t||0)} / ${fmtT(q.dur)}`:q&&q.dur?`${fmtT(q.dur*pct/100)} / ${fmtT(q.dur)}`:'–';
   $('#pgSpeed').textContent=$('#mSpd').textContent;$('#pgEta').textContent=$('#mEta').textContent;
   const runs=PGX&&PGX.runs||[];$('#pgPar').innerHTML=runs.length>1?runs.map(({q,j})=>`<div>${wIcon(q.slot)} <b>${esc(wName(q.slot))}</b>${doing(q)} · ${esc(q.name)} · ${Math.floor(j.pct)} %</div>`).join(''):'';
+  {const w=runs.find(x=>x.j&&x.j.state==='wartet-netz'),nb=$('#pgNetgo');nb.hidden=!w;if(w){nb.dataset.netgo=w.j.id;nb.disabled=false}}
   setT($('#pgPause'),RUN.pause?'▶ Weiter':'⏸ Pause')}
 /* nach dem Umwandeln (fertig/Stopp): KI-Analyse wieder aufklappen */
 function pgEnd(...x){const r=pgEnd_(...x);setTimeout(()=>{if(!RUN.on)anaFold(false)},300);return r}
@@ -2967,6 +2969,7 @@ function procEntries(list,autoGo,dest){autoGo=false; /* Nutzerwunsch: Hineinlege
   if(!selId&&Q.length)selId=Q[0].id;renderQ();update();renderCmp();
   toast(n?`${n} Datei(en) in die Konverter-Warteschlange gelegt.`:'Schon in der Warteschlange.','Zum Konverter',()=>showTab('conv'));
 }
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-netgo]');if(!b)return;b.disabled=true;api('/api/netgo',{id:b.dataset.netgo}).then(r=>toast(r&&r.n?'Versuche sofort weiterzumachen …':'Der Film wartet nicht mehr auf das Netz.')).catch(()=>{})});
 /* ---------- Info-Leiste unten mittig: Fortschritt im Hintergrund ---------- */
 const BG=new Map();let BGCUR=null;
 function bgSet(k,v){if(v)BG.set(k,v);else BG.delete(k);bgDraw()}
