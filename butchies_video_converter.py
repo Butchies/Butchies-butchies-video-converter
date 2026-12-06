@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.47'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.48'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -995,7 +995,7 @@ def throttle_loop():
 NET_RX = re.compile(r'input/output error|i/o error|network|netzwerk|connection (reset|refused|timed out)|timed out|broken pipe|'
                     r'host is down|no route to host|stale file handle|winerror (53|59|64|67|121|1231|1232)|'
                     r'semaphore timeout|resource temporarily unavailable|end of file|ssh: |could not resolve|'
-                    r'error reading header|invalid data found when processing input|error opening input|no such file or directory|error writing trailer|error muxing', re.I)
+                    r'error reading header|invalid data found when processing input', re.I)
 
 
 def log_line(msg):
@@ -1027,65 +1027,15 @@ def _reach(path, t=8):
     return bool(box.get('ok'))
 
 
-NET_POLL = 15   # Sekunden zwischen den Wiederverbindungs-Versuchen (Nutzerwunsch)
-
-
-def net_sleep(j, secs=NET_POLL):
-    """Warten bis zum nächsten Versuch – bricht sofort ab, wenn der Nutzer „Jetzt weiter versuchen“ drückt oder abbricht."""
-    end = time.time() + secs
-    while time.time() < end and not j.get('netgo') and not j.get('cancel'):
-        time.sleep(0.5)
-
-
-def safe_replace(tmp, final, j, tries=120, wait=5):
-    """Umbenennen mit Wiederholung: hält ein anderes Programm (Emby, NAS-Scan) die Datei kurz fest (WinError 32/5), wird bis ~10 min gewartet."""
-    for i in range(tries):
-        try:
-            tmp.replace(final)
-            j['hold_txt'] = ''
-            return
-        except (PermissionError, OSError) as e:
-            if i == tries - 1 or j.get('cancel') or not getattr(e, 'winerror', None) in (5, 32, 33, 53, 59, 64, 67, 1231):
-                raise
-            j['hold_txt'] = 'Datei wird gerade von einem anderen Programm benutzt – warte und versuche es erneut'
-            if i == 0:
-                log_line('Umbenennen von %s blockiert (%s) – versuche weiter' % (j.get('name'), e))
-            time.sleep(wait)
-
-
-def net_back(j):
-    """Netz wieder da – oder vom Nutzer von Hand freigegeben (einmalig)."""
-    if j.get('netgo'):
-        j['netgo'] = False
-        log_line('Von Hand weiter – %s wird sofort fortgesetzt' % j.get('name'))
-        return True
-    return net_ok(j)
-
-
 def net_ok(j):
-    """Sind Quelle, Ziel (und bei Extern der Extern-PC samt NAS-Ordner) erreichbar? Den Grund merkt sich j['netwhy']."""
-    j['netwhy'] = ''
+    """Sind Quelle, Ziel (und bei Extern der Extern-PC) erreichbar?"""
     try:
-        if not _reach(str(Path(j['src']).parent)):
-            j['netwhy'] = 'Quell-Ordner vom Windows-PC aus nicht erreichbar: %s' % Path(j['src']).parent
-            return False
-        if not _reach(str(Path(j['folder']))):
-            j['netwhy'] = 'Ziel-Ordner vom Windows-PC aus nicht erreichbar: %s' % j['folder']
+        if not _reach(str(Path(j['src']).parent)) or not _reach(str(Path(j['folder']))):
             return False
     except (KeyError, TypeError, ValueError):
         return True
     if j.get('slot') == 'mini':
-        if mini_run('true', 12)[0] != 0:
-            j['netwhy'] = 'Der Extern-PC antwortet nicht (ssh)'
-            return False
-        try:   # Ordner der Quelle auf dem Extern da? (ls weckt den Automount)
-            import shlex
-            d = mini_path(j['src']).rsplit('/', 1)[0] or '/'   # Linux-Pfad: nie Path() (unter Windows werden daraus Rückstriche)
-            if mini_run('ls %s >/dev/null 2>&1' % shlex.quote(d), 45)[0] != 0:
-                j['netwhy'] = 'Der Extern sieht den Ordner %s nicht' % d
-                return False
-        except Exception:  # noqa: BLE001
-            return True
+        return mini_run('true', 12)[0] == 0
     return True
 
 
@@ -1105,10 +1055,10 @@ def net_watch(j, p):
                     mini_signal(j, 'STOP')
                 except Exception:  # noqa: BLE001
                     pass
-        j['state'], j['hold'] = 'wartet-netz', '📡 Netz/NAS weg – angehalten, prüft alle %d s ob es wieder da ist%s' % (NET_POLL, (' · ' + j['netwhy']) if j.get('netwhy') else '')
+        j['state'], j['hold'] = 'wartet-netz', '📡 Netz/NAS weg – angehalten, wartet auf Verbindung'
         log_line('Netz weg – %s angehalten, warte auf Verbindung' % j.get('name'))
-        while not j.get('cancel') and p.poll() is None and not net_back(j):
-            net_sleep(j)
+        while not j.get('cancel') and p.poll() is None and not net_ok(j):
+            time.sleep(5)
         if sus:
             suspend(p, False)
         elif j.get('slot') == 'mini' and p.poll() is None:
@@ -1124,13 +1074,13 @@ def net_watch(j, p):
 def net_wait_restart(j):
     """Nach einem Abbruch durch Netzausfall: warten bis Netz/NAS wieder da sind, dann den Film von vorn neu starten (ohne Grenze)."""
     j['state'], j['error'], j['proc'] = 'wartet-netz', '', None
-    j['hold'] = '📡 Netz/NAS weg – startet neu, sobald die Verbindung wieder da ist (Prüfung alle %d s)%s' % (NET_POLL, (' · ' + j['netwhy']) if j.get('netwhy') else '')
+    j['hold'] = '📡 Netz/NAS weg – startet neu, sobald die Verbindung wieder da ist'
     j['netn'] = j.get('netn', 0) + 1
 
     def loop(jj=j):
-        net_sleep(jj, 10)
-        while not jj.get('cancel') and not net_back(jj):
-            net_sleep(jj)
+        time.sleep(10)
+        while not jj.get('cancel') and not net_ok(jj):
+            time.sleep(10)
         if jj.get('cancel'):
             jj['state'], jj['hold'] = 'abgebrochen', ''
             return
@@ -1140,12 +1090,9 @@ def net_wait_restart(j):
     threading.Thread(target=loop, daemon=True).start()
 
 
-NET_WAIT = False   # 3.0.46: Netz-Warten AUS (Nutzerwunsch: alles wie vor der Umstellung, Fehler wie früher)
-
-
 def net_failed(j, txt=''):
     """War der Fehler (wahrscheinlich) ein Netzausfall? Dann nicht als Fehler werten, sondern warten + neu starten."""
-    if j.get('cancel') or not NET_WAIT:
+    if j.get('cancel'):
         return False
     if j.get('netseen') or not net_ok(j):
         return True
@@ -1186,8 +1133,7 @@ def run_job(j):
             p = popen(cmd, cwd=str(work))
         j['proc'] = p
         apply_limit(p, slot=j.get('slot', 'cpu'))
-        if NET_WAIT:
-            threading.Thread(target=net_watch, args=(j, p), daemon=True).start()
+        threading.Thread(target=net_watch, args=(j, p), daemon=True).start()
         errbuf = []
         threading.Thread(target=lambda: errbuf.extend(p.stderr.read().decode('utf-8', 'replace').splitlines()[-40:]), daemon=True).start()
         cur = {}
@@ -1224,10 +1170,10 @@ def run_job(j):
                 pass
             txt = '\n'.join(log[-12:])
             if net_failed(j, txt):
-                log_line('Abbruch durch Netzausfall bei %s – warte und starte neu. Grund: %s | Fehlertext: %s' % (j.get('name'), j.get('netwhy') or 'nicht erkannt (Fehlertext klang nach Netz)', (txt or '')[-300:].replace('\n', ' / ')))
+                log_line('Abbruch durch Netzausfall bei %s – warte und starte neu' % j.get('name'))
                 net_wait_restart(j)
                 return
-            hw = any(a in HW_ENCODERS for a in args) and j.get('slot') != 'mini' and not NET_RX.search(txt or '') and not re.search(r'no such file or directory|error opening|muxing|error writing|permission denied', txt or '', re.I)
+            hw = any(a in HW_ENCODERS for a in args) and j.get('slot') != 'mini'
             j['error'] = ('Die Grafikkarte konnte dieses Video nicht kodieren – bitte beim Encoder „Software“ wählen.\n' if hw else '') + txt
             j['state'] = 'fehler'
             return
@@ -1235,7 +1181,7 @@ def run_job(j):
         j.update(state='fertig-lokal', pct=100.0, phase='fertig auf Extern-SSD – kommt aufs NAS, wenn der Stapel fertig ist',
                  final=str(final), work=str(work), secs=round(max(1.0, time.time() - j['started']), 1))
         return
-    safe_replace(tmp, final, j)
+    tmp.replace(final)
     j['out'], j['pct'], j['state'], j['size'] = str(final), 100.0, 'fertig', final.stat().st_size
     j['secs'] = round(max(1.0, time.time() - j['started'] - j.get('held', 0)), 1)
     j['load'] = 100 if plan_state()[0] >= 100 else load_pct()
@@ -1421,10 +1367,10 @@ def ssh_exe():
     return shutil.which('ssh') or 'ssh'
 
 
-def ssh_base(c=None, alive=4):
+def ssh_base(c=None):
     c = c or mini_conf()
     b = [ssh_exe(), '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=6',
-         '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=%d' % alive, '-p', str(c['port'])]
+         '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=4', '-p', str(c['port'])]
     if mini_key().is_file():
         b += ['-i', str(mini_key())]
     if not re.fullmatch(r'[A-Za-z0-9._-]{1,64}', str(c['user'] or '')) or not re.fullmatch(r'[A-Za-z0-9.:_\[\]-]{1,253}', str(c['host'] or '')) or str(c['host']).startswith('-'):
@@ -1756,10 +1702,7 @@ def mini_mounts_check():
     return out
 
 
-SETUP = {}
-
-
-def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True, emit=None):
+def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True):
     """2.14.9: richtet den Extern selbst ein (NAS fest einbinden + Grafik-Treiber).
     Passwörter werden NUR für diesen einen Aufruf benutzt, nie gespeichert oder protokolliert
     (das NAS-Passwort landet nur in /root/.nas-zugang auf dem Extern, chmod 600)."""
@@ -1767,28 +1710,17 @@ def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True, emit=None):
     c = mini_conf()
     u = c['user'] or 'butchies'
     b64 = lambda t: base64.b64encode(t.encode('utf-8')).decode()
-    L = ['set -u', 'export DEBIAN_FRONTEND=noninteractive', 'echo "@@ 1/5 Pakete installieren (kann 1–2 Minuten dauern) …"',
+    L = ['set -u', 'export DEBIAN_FRONTEND=noninteractive', 'echo "@@ Pakete werden installiert …"',
          'apt-get update -qq >/dev/null 2>&1 || true',
          'apt-get install -y -qq cifs-utils %s >/dev/null 2>&1 && echo "OK Pakete" || echo "FEHLER Pakete"' % ('mesa-va-drivers vainfo' if va else ''),
          'usermod -aG render,video %s && echo "OK Grafik-Freigabe"' % shlex_q(u)]
-    L.append('echo "@@ 2/5 NAS-Zugang speichern …"')
     if nas_user:
         L.append('echo %s | base64 -d > /root/.nas-zugang && chmod 600 /root/.nas-zugang && echo "OK NAS-Zugang"'
                  % shlex_q(b64('username=%s\npassword=%s\n' % (nas_user, nas_pw or ''))))
     # alle früher von uns eingetragenen NAS-Zeilen entfernen (z. B. altes /mnt/public)
-    L += ['echo "@@ 3/5 NAS-Ordner dauerhaft eintragen …"',
-          "for p in $(awk '/credentials=\\/root\\/\\.nas-zugang/ {print $2}' /etc/fstab); do umount -l \"$(printf '%b' \"$p\")\" 2>/dev/null; done; true",
+    L += ["for p in $(awk '/credentials=\\/root\\/\\.nas-zugang/ {print $2}' /etc/fstab); do umount -l \"$(printf '%b' \"$p\")\" 2>/dev/null; done; true",
           "sed -i '\\#credentials=/root/.nas-zugang#d' /etc/fstab"]
-    maps = list(c['map'])
-    if not maps:   # noch nichts eingetragen: die bekannten NAS-Ordner des Nutzers verwenden und merken
-        maps = [['\\\\MYCLOUDEX2ULTRA\\Public\\FULL HD CINEMA', '/mnt/cinema'], ['\\\\MYCLOUDEX2ULTRA\\Public\\Serien', '/mnt/serien']]
-        try:
-            update_config(mini=dict(load_config().get('mini') or {}, map=maps))
-        except Exception:  # noqa: BLE001
-            pass
-        if emit:
-            emit(line='INFO Keine Ordner eingetragen – nehme FULL HD CINEMA und Serien')
-    for m in maps:
+    for m in c['map']:
         win, lin = str(m[0]), str(m[1]).rstrip('/') or '/'
         mm = re.match(r'^\\\\([^\\]+)\\([^\\]+)(.*)$', win.replace('/', '\\'))
         if not mm:
@@ -1802,41 +1734,21 @@ def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True, emit=None):
               "sed -i %s /etc/fstab" % shlex_q('\\#%s cifs#d' % lp.replace('\\', '\\\\')),
               'echo %s | base64 -d >> /etc/fstab' % shlex_q(b64(line + '\n')),
               'umount -l %s 2>/dev/null; true' % shlex_q(lin)]
-    L += ['echo "@@ 4/5 NAS wird eingebunden …"', 'systemctl daemon-reload', 'mount -a 2>&1 | grep -v "^$" | sed "s/^/INFO /"']
-    L.append('echo "@@ 5/5 Prüfe, ob die Ordner erreichbar sind …"')
-    for m in maps:
+    L += ['systemctl daemon-reload', 'mount -a 2>&1 | grep -v "^$" | sed "s/^/INFO /"']
+    for m in c['map']:
         lin = str(m[1]).rstrip('/') or '/'
         L.append('if [ -n "$(ls -A %s 2>/dev/null | head -1)" ]; then echo "OK NAS %s"; else echo "FEHLER NAS %s nicht erreichbar (Benutzer/Passwort vom NAS prüfen)"; fi' % (shlex_q(lin), lin, lin))
     if va:
         L.append('if vainfo 2>/dev/null | grep -q "HEVCMain.*EncSlice"; then echo "OK Grafik HEVC"; else echo "INFO Grafik: vainfo zeigt kein HEVC-Umwandeln"; fi')
     script = '\n'.join(L) + '\n'
-    def say(**kw):
-        if emit:
-            emit(**kw)
-    say(step=0, phase='Verbinde mit dem Extern …')
-    out = ''
     try:
-        pr = subprocess.Popen(ssh_base(c) + ["sudo -S -p '' bash -s"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
-        pr.stdin.write(((sudo_pw or '') + '\n' + script).encode('utf-8'))
-        pr.stdin.close()
-        t0 = time.time()
-        for raw in pr.stdout:
-            ln = raw.decode('utf-8', 'replace').strip()
-            out += ln + '\n'
-            if ln.startswith('@@'):
-                m2 = re.match(r'^@@ (\d)/5 (.*)$', ln)
-                say(step=int(m2.group(1)) if m2 else None, phase=(m2.group(2) if m2 else ln[3:]))
-            elif ln.startswith(('OK', 'FEHLER', 'INFO')):
-                say(line=ln)
-            if time.time() - t0 > 900:
-                pr.kill()
-                return {'ok': False, 'lines': ['FEHLER Zeitüberschreitung']}
-        pr.wait(timeout=30)
-    except OSError as e:
-        return {'ok': False, 'lines': ['FEHLER ' + str(e)]}
+        r = subprocess.run(ssh_base(c) + ["sudo -S -p '' bash -s"], input=((sudo_pw or '') + '\n' + script).encode('utf-8'),
+                           capture_output=True, timeout=900, **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
+        out = (r.stdout or b'').decode('utf-8', 'replace') + (r.stderr or b'').decode('utf-8', 'replace')
     except subprocess.TimeoutExpired:
         return {'ok': False, 'lines': ['FEHLER Zeitüberschreitung']}
+    except OSError as e:
+        return {'ok': False, 'lines': ['FEHLER ' + str(e)]}
     lines = [x.strip() for x in out.splitlines() if x.strip() and not x.startswith('@@')]
     if any('incorrect password' in x.lower() or 'falsches passwort' in x.lower() or 'sorry, try again' in x.lower() for x in lines):
         return {'ok': False, 'lines': ['FEHLER Passwort vom Extern ist falsch.']}
@@ -1885,7 +1797,7 @@ def mini_cmd(j, args, tmp):
         cp = mini_cache_path(j)
         q = q.replace(MARK, '"$IN"').replace("'@@BVCOUT@@'", '"$OUT"').replace('@@BVCOUT@@', '"$OUT"')
         pre = 'mkdir -p "$HOME/bvc-out"; OUT="%s"; IN="%s"; [ -f "$IN" ] || IN=%s; ' % (j['lout'], cp, shlex.quote(rsrc))
-    return ssh_base(c, 40) + [pre + 'echo $$ > %s; exec %s' % (j['rpid'], q)]   # 40×15 s = 10 min Verbindungsausfall überstehen, statt FFmpeg zu verlieren
+    return ssh_base(c) + [pre + 'echo $$ > %s; exec %s' % (j['rpid'], q)]
 
 
 MINI_CACHE_N = 10        # so viele wartende Extern-Filme vorab auf die SSD vom Extern holen
@@ -1987,7 +1899,7 @@ def mini_push(j):
             break
         time.sleep(2)
     try:
-        safe_replace(tmp, final, j)
+        tmp.replace(final)
         j['out'], j['state'], j['size'], j['phase'] = str(final), 'fertig', final.stat().st_size, ''
         shutil.rmtree(j.get('work') or '', ignore_errors=True)
         if j.get('kind') != 'compat':
@@ -3796,30 +3708,7 @@ class Handler(BaseHTTPRequestHandler):
                     update_config(mini_bw=max(0, int(fnum(d.get('v'), 100))))
                     return self.send_json(200, {'ok': True, 'bw': mini_bw()})
                 if act == 'autosetup':
-                    if SETUP.get('run'):
-                        return self.send_json(200, {'ok': True, 'started': False})
-                    SETUP.update(run=True, step=0, phase='Starte …', lines=[], result=None)
-                    args = (str(d.get('sudo') or ''), str(d.get('nasuser') or '').strip(), str(d.get('naspass') or ''), bool(d.get('va', True)))
-
-                    def _emit(step=None, phase=None, line=None):
-                        if step is not None:
-                            SETUP['step'] = step
-                        if phase:
-                            SETUP['phase'] = phase
-                        if line:
-                            SETUP['lines'].append(line)
-
-                    def _go():
-                        try:
-                            SETUP['result'] = mini_autosetup(*args, emit=_emit)
-                        except Exception as e:  # noqa: BLE001
-                            SETUP['result'] = {'ok': False, 'lines': ['FEHLER ' + str(e)]}
-                        SETUP['run'] = False
-                    threading.Thread(target=_go, daemon=True).start()
-                    return self.send_json(200, {'ok': True, 'started': True})
-                if act == 'autosetup_state':
-                    return self.send_json(200, {'run': bool(SETUP.get('run')), 'step': SETUP.get('step', 0), 'phase': SETUP.get('phase', ''),
-                                                'lines': list(SETUP.get('lines', [])), 'result': SETUP.get('result')})
+                    return self.send_json(200, mini_autosetup(str(d.get('sudo') or ''), str(d.get('nasuser') or '').strip(), str(d.get('naspass') or ''), bool(d.get('va', True))))
                 if act == 'mounts':
                     return self.send_json(200, {'ok': True, 'mounts': mini_mounts_check(), 'user': mini_conf().get('user') or ''})
                 if act == 'nassetup':
@@ -3836,13 +3725,6 @@ class Handler(BaseHTTPRequestHandler):
                 for jid in d.get('ids') or list(JOBS):
                     cancel_job(jid)
                 return self.send_json(200, {'ok': True})
-            if path == '/api/netgo':   # „Jetzt weiter versuchen“ (Notfall-Schalter)
-                n = 0
-                for j in JOBS.values():
-                    if j.get('state') == 'wartet-netz' and (not d.get('id') or j.get('id') == d.get('id')):
-                        j['netgo'] = True
-                        n += 1
-                return self.send_json(200, {'ok': True, 'n': n})
             if path == '/api/pause':
                 for j in JOBS.values():
                     if d.get('slot') and j.get('slot') != d.get('slot'):
