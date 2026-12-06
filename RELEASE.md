@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **„Unterordner mitlesen“ bleibt aus:** Der Schalter im Abgleich steht jetzt von Anfang an auf aus, und der Modus Automatisch schaltet ihn nicht mehr von selbst ein. Wer ihn selbst einschaltet, behält die Einstellung.
 - **Netz-Warten wieder abgeschaltet (wie vor der Umstellung):** Das Programm hält Filme bei Netzausfall nicht mehr an und wartet nicht mehr auf „Netz/NAS weg“. Es läuft wieder wie in der Version davor, ein Fehler wird wie früher als Fehler gemeldet. Das Umbenennen mit Wiederholung bleibt.
 - **Fehler behoben: Extern-Filme blieben bei „Netz/NAS weg“ hängen, obwohl alles eingebunden war.** Das Programm hat den Ordner auf dem Extern mit falschen Rückstrichen (Windows-Schreibweise) gesucht und ihn deshalb nie gefunden. Jetzt wird er richtig geprüft. Steht doch einmal etwas im Weg, nennt die Statuszeile den genauen Grund, und das Netz-Protokoll enthält den ffmpeg-Text.
 - **NAS-Ordner selbst hinzufügen:** Im Fenster „Netzwerk“ gibt es jetzt eine Ordner-Liste statt des Textfelds. Neuen Ordner eintragen, „Hinzufügen“ drücken, „Einbindung einrichten“ – fertig. Bei jedem Ordner steht, ob er auf dem Extern eingebunden ist.

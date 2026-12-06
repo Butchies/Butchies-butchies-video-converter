@@ -1139,7 +1139,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
     <div class="adrawer"><div class="adin"><div class="form">
       <div class="f"><label>Ähnlich ab (%)</label><input type="number" id="cTh" value="60" min="30" max="99"></div>
       <div class="f"><label>Dateien</label><label class="chk" style="min-height:42px"><input type="checkbox" id="cVid" checked> nur Videodateien</label></div>
-      <div class="f full real-only"><label class="chk"><input type="checkbox" id="cSub" checked> Unterordner mitlesen (ein Ordner, der im anderen liegt, wird dabei immer ausgelassen)</label></div>
+      <div class="f full real-only"><label class="chk"><input type="checkbox" id="cSub"> Unterordner mitlesen (ein Ordner, der im anderen liegt, wird dabei immer ausgelassen)</label></div>
       <div class="f full"><label class="chk"><input type="checkbox" id="cImg"> 🔬 Tiefsuche (Bild-Abgleich): findet den gleichen Film trotz anderem Namen – vergleicht Standbilder, dauert deutlich länger</label></div>
       <div class="f full"><label class="chk"><input type="checkbox" id="cDb" checked> 🎬 Filmdatenbank: Titel + Jahr erkennen</label></div>
       <div class="f full real-only"><label>TMDB-Schlüssel (freiwillig, für deutsche Original-Titel)</label><input type="text" id="cTmdb" placeholder="kostenlos auf themoviedb.org → Einstellungen → API"><div class="hint" style="margin:0">Ohne Schlüssel liest die KI Titel und Jahr aus dem Dateinamen.</div></div>
@@ -3159,7 +3159,7 @@ function heurTitle(name){
 }
 function dbTitle(name){if(typeof DBC!=='undefined'&&DBC[name])return DBC[name];const h=heurTitle(name);if(!h)return null;return h.ep?`${h.t} - ${h.ep}`:`${h.t} (${h.y})`}
 const CS=()=>({vid:$('#cVid').checked,th:(+$('#cTh').value||60)/100,img:$('#cImg').checked,db:$('#cDb').checked});
-function applyCmpAuto(){if(AUTO.cmp){$('#cSub').checked=true;$('#cVid').checked=true;$('#cTh').value=60;$('#cImg').checked=false;$('#cDb').checked=true}
+function applyCmpAuto(){if(AUTO.cmp){$('#cVid').checked=true;$('#cTh').value=60;$('#cImg').checked=false;$('#cDb').checked=true}
   const c=CS();const e=$('#sum-cmp');if(e)e.textContent=(AUTO.cmp?'KI: ':'Manuell: ')+['Name',c.img?'Tiefsuche (Bild)':null,c.db?'Filmdatenbank':null].filter(Boolean).join(' + ')+` · ähnlich ab ${Math.round(c.th*100)} %${c.vid?' · nur Videos':''}`}
 ['#cImg','#cDb'].forEach(id=>$(id).onchange=()=>autoCmp());
 /* Bild-Fingerabdruck */
@@ -4794,6 +4794,7 @@ function loadSet(){let v;try{v=JSON.parse(KV.get('bvc-set')||'null')}catch(e){}i
   SETIDS.forEach(id=>{const e=$(id);if(!e||!(id in v)||id==='#sEnc')return;if(e.type==='checkbox')e.checked=!!v[id];else if(e.tagName==='SELECT'){if([...e.options].some(o=>o.value==v[id]))e.value=v[id]}else e.value=v[id]});
   try{applyUp(false)}catch(e){}}
 loadSet();
+if(!KV.get('bvc-subfix')){KV.set('bvc-subfix','1');$('#cSub').checked=false;setTimeout(saveSet,0)}
 if(!KV.get('bvc-namefix')){KV.set('bvc-namefix','1');if($('#oName').value==='db'){$('#oName').value='same';$('#oName').dispatchEvent(new Event('change'));setTimeout(saveSet,0)}}
 SETIDS.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>setTimeout(saveSet,0))});
 $$('#sFam button,#sMode button,.am button').forEach(b=>b.addEventListener('click',()=>setTimeout(saveSet,0)));
