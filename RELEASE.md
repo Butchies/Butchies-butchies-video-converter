@@ -1,5 +1,9 @@
 **Neu in 1.0 – Final**
 
+- **Neues Einstellungsfenster:** Links Suche und Liste (Programm, Info-Anzeigen, System), in der Mitte die Einstellung, rechts eine Vorschau der Seitenleiste für Monitor 1 und 2.
+- **Info-Anzeigen:** Netzwerk, Zähler und Fehlende Filme lassen sich je Monitor ein- oder ausschalten. Jeder Monitor zeigt die Werte seines eigenen Rechners. Neu: Zähler auch für Intern, Karte „Fehlende Filme“ (links, ausklappbar, standardmäßig aus).
+- **System:** „Temporäre Dateien“ zeigt alte Arbeitsordner, Update-Downloads und Zwischenspeicher und leert sie (Filme, Listen, Protokolle bleiben). „Auf Standard“ setzt die Einstellungen zurück, Listen, Zähler und Zugang bleiben.
+
 - Monitor 2 schließen (X) schließt nur dieses Fenster – das Programm läuft auf Monitor 1 weiter. Schließt du Monitor 1, geht alles zu.
 - **„Liste leeren“ räumt auf:** Fertige Filme gehen aus der Liste. Vorher prüft das Programm kurz, ob die neue Datei da ist (fertig, nicht winzig, gleich lang). Nur dann kommt das alte Original in den Papierkorb (Windows-Papierkorb bzw. Ordner „_Papierkorb“ auf dem NAS). Ohne Fenster, nur ein kurzer Hinweis. Wartende und laufende Filme bleiben samt Original unberührt.
 - **Nur der Hauptfilm beim Hineinziehen von Ordnern:** Sample-, Trailer- und Extra-Dateien (auch Ordner wie Sample oder Extras und sehr kleine Beispiele) werden ignoriert. Einzelne Dateien nimmt das Programm immer.

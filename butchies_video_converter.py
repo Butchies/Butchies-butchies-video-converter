@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.50'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.51'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -106,9 +106,12 @@ def update_config(**kw):
     with CONF_LOCK:
         conf = load_config()
         add = kw.pop('lsset', None)
+        dele = kw.pop('lsdel', None)
         conf.update(kw)
         if isinstance(add, dict):          # nur geänderte Werte (zwei Fenster überschreiben sich sonst gegenseitig)
             conf['ls'] = dict(conf.get('ls') or {}, **add)
+        if isinstance(dele, list):         # Schlüssel entfernen (Auf Standard)
+            conf['ls'] = {k: v for k, v in (conf.get('ls') or {}).items() if k not in dele}
         save_config(conf)
         return conf
 
@@ -3515,6 +3518,63 @@ def stream_cmd(e, t, aidx, snd=None):
 
 
 # ---------- Webserver ----------
+def temp_items():
+    """Temporäre Dateien: alte Arbeitsordner, Update-Downloads, Zwischenspeicher (nie Filme/Listen/Protokolle)."""
+    tmp = Path(tempfile.gettempdir())
+    now = time.time()
+    old, upd, cache = [], [], []
+    try:
+        for d in tmp.glob('butchies-converter-*'):
+            try:
+                if d.resolve() == STAGE.resolve() or now - d.stat().st_mtime < 600:
+                    continue
+            except OSError:
+                continue
+            old.append(d)
+        for d in tmp.glob('bvc-upd*'):
+            upd.append(d)
+        for d in tmp.glob('Butchies_Video_Converter-Setup*.exe'):
+            upd.append(d)
+        for d in list(tmp.glob('bvc-del-*')) + list(tmp.glob('bvc-undel-*')):
+            cache.append(d)
+    except OSError:
+        pass
+    for nm in ('scancache', 'probecache.json', 'fmtcache.json', 'cmpq.json'):
+        q = HOME / nm
+        if q.exists():
+            cache.append(q)
+    return {'old': old, 'upd': upd, 'cache': cache}
+
+
+def _psize(p):
+    try:
+        if p.is_file():
+            return p.stat().st_size
+        return sum(f.stat().st_size for f in p.rglob('*') if f.is_file())
+    except OSError:
+        return 0
+
+
+def temp_size():
+    it = temp_items()
+    return {k: sum(_psize(x) for x in v) for k, v in it.items()}
+
+
+def temp_clean():
+    freed = 0
+    for v in temp_items().values():
+        for x in v:
+            freed += _psize(x)
+            try:
+                if x.is_dir():
+                    shutil.rmtree(x, ignore_errors=True)
+                else:
+                    x.unlink()
+            except OSError:
+                pass
+    return {'freed': freed, **temp_size()}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.0'
 
@@ -3713,6 +3773,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/add':
                 fl = add_files([p for p in d.get('paths', []) if p])
                 return self.send_json(200, {'files': fl, 'ignored': LAST_IGN['n']})
+            if path == '/api/temp':
+                return self.send_json(200, temp_clean() if d.get('clean') else temp_size())
             if path == '/api/own':             # eigene Ergebnisse: Quellen + Namen (Format-Scan erkennt Fertiges sicher)
                 d0 = own_load()
                 return self.send_json(200, {'src': [str(x.get('src', '')).lower().replace('/', '\\') for x in d0 if x.get('src')],
@@ -3926,7 +3988,7 @@ class Handler(BaseHTTPRequestHandler):
                 power(d.get('action', 'cancel'))
                 return self.send_json(200, {'ok': True})
             if path == '/api/config':
-                update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'monoff', 'load', 'plan', 'beside') if k in d})
+                update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'lsdel', 'monoff', 'load', 'plan', 'beside') if k in d})
                 return self.send_json(200, {'ok': True, 'outdir': outdir()})
             if path == '/api/actlog':           # Film-Protokoll lesen bzw. im Explorer zeigen
                 if d.get('show'):
