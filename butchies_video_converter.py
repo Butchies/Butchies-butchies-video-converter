@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.48'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.49'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -541,20 +541,45 @@ def file_entry(path, quick=False):
     return e
 
 
+# Ordner hineingezogen: nur der Hauptfilm. Beispiel-/Extra-Dateien (Sample, Trailer, Extras …) werden ignoriert.
+EXTRA_DIRS = {'sample', 'samples', 'extras', 'extra', 'featurettes', 'featurette', 'trailers', 'trailer', 'behind the scenes',
+              'deleted scenes', 'bonus', 'bonus features', 'interviews', 'scenes', 'shorts', 'proof', 'proofs'}
+EXTRA_RX = re.compile(r'(?:^|[^a-z0-9])(sample|trailer|teaser|featurette|behind[ ._-]?the[ ._-]?scenes|making[ ._-]?of|deleted[ ._-]?scenes?)(?:[^a-z0-9]|$)', re.I)
+LAST_IGN = {'n': 0}
+
+
 def expand(paths, limit=5000):
-    out = []
+    out, ign = [], 0
     for p in paths:
         p = Path(p)
         if p.is_dir():
             for root, dirs, files in os.walk(p):
-                dirs[:] = sorted(d for d in dirs if d.lower() not in SKIP_DIRS)
-                for f in sorted(files):
-                    if Path(f).suffix.lower() in VIDEXT:
-                        out.append(Path(root) / f)
-                        if len(out) >= limit:
-                            return out
+                dirs[:] = sorted(d for d in dirs if d.lower() not in SKIP_DIRS and d.lower() not in EXTRA_DIRS)
+                vids = [f for f in sorted(files) if Path(f).suffix.lower() in VIDEXT]
+                keep = []
+                for f in vids:
+                    if EXTRA_RX.search(Path(f).stem):
+                        ign += 1
+                    else:
+                        keep.append(f)
+                if len(keep) > 1:   # Beispiel ohne „sample“ im Namen: viel kleiner als der größte Film im selben Ordner
+                    try:
+                        sz = {f: (Path(root) / f).stat().st_size for f in keep}
+                        big = max(sz.values())
+                        small = [f for f in keep if sz[f] < big * 0.15 and sz[f] < 150 * 1024 * 1024]
+                        if small and len(small) < len(keep):
+                            ign += len(small)
+                            keep = [f for f in keep if f not in small]
+                    except OSError:
+                        pass
+                for f in keep:
+                    out.append(Path(root) / f)
+                    if len(out) >= limit:
+                        LAST_IGN['n'] = ign
+                        return out
         elif p.is_file() and p.suffix.lower() in VIDEXT:
             out.append(p)
+    LAST_IGN['n'] = ign
     return out
 
 
@@ -569,7 +594,7 @@ def task_add(tid, paths):
     T = TASKS[tid]
     T['phase'] = 'Suche Videodateien …'
     files = expand(paths)
-    res = T['result'] = {'files': [], 'total': len(files)}
+    res = T['result'] = {'files': [], 'total': len(files), 'ignored': LAST_IGN['n']}
     done = [0]
     lock = threading.Lock()
 
@@ -3223,6 +3248,31 @@ def recycle_ok(path):
         return False
 
 
+def verify_pair(it):
+    """Kurzer Abgleich vor dem Löschen eines Originals: ist die neue Datei da, fertig, nicht winzig und gleich lang?"""
+    try:
+        src = Path(fpath(it.get('fid'))['path'])
+        out = Path(str(it.get('out') or ''))
+        if not src.is_file():
+            return {'ok': False, 'why': 'Original nicht mehr da'}
+        if not out.is_file():
+            return {'ok': False, 'why': 'neue Datei fehlt'}
+        if str(out).lower().replace('/', '\\') == str(src).lower().replace('/', '\\'):
+            return {'ok': False, 'why': 'neue Datei ist das Original selbst'}
+        if '.teil.' in out.name.lower():
+            return {'ok': False, 'why': 'neue Datei ist noch unfertig'}
+        osz, ssz = out.stat().st_size, src.stat().st_size
+        if osz < 1024 * 1024:
+            return {'ok': False, 'why': 'neue Datei ist zu klein'}
+        sd = fnum(it.get('dur')) or fnum(probe(src).get('dur'))
+        od = fnum(probe(out).get('dur'))
+        if sd and abs(sd - od) > max(5.0, sd * 0.01):
+            return {'ok': False, 'why': 'Länge weicht ab (%d s statt %d s)' % (od, sd)}
+        return {'ok': True, 'src': str(src), 'osz': osz, 'ssz': ssz}
+    except Exception as ex:  # noqa: BLE001
+        return {'ok': False, 'why': str(ex)[:120]}
+
+
 def delete_items(items):
     res = []
     for it in items:
@@ -3661,7 +3711,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/add' and d.get('task'):
                 return self.send_json(200, {'task': start_task(task_add, [p for p in d.get('paths', []) if p])})
             if path == '/api/add':
-                return self.send_json(200, {'files': add_files([p for p in d.get('paths', []) if p])})
+                fl = add_files([p for p in d.get('paths', []) if p])
+                return self.send_json(200, {'files': fl, 'ignored': LAST_IGN['n']})
             if path == '/api/own':             # eigene Ergebnisse: Quellen + Namen (Format-Scan erkennt Fertiges sicher)
                 d0 = own_load()
                 return self.send_json(200, {'src': [str(x.get('src', '')).lower().replace('/', '\\') for x in d0 if x.get('src')],
@@ -3831,6 +3882,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {'task': start_task(task_cmpq, prs, bool(d.get('deep')))})
             if path == '/api/fp':
                 return self.send_json(200, {'task': start_task(task_fp, [p for p in d.get('paths', [])][:500])})
+            if path == '/api/verify':          # neue Datei vorhanden? (vor dem Löschen des Originals)
+                return self.send_json(200, {'results': [verify_pair(it) for it in (d.get('items') or [])]})
             if path == '/api/delete':
                 return self.send_json(200, {'results': delete_items(d.get('items', []))})
             if path == '/api/deleted':          # Gelöschtes anzeigen / zurückholen

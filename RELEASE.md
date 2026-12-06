@@ -1,4 +1,7 @@
 **Neu in 1.0 – Final**
+- **„Liste leeren“ räumt auf:** Fertige Filme gehen aus der Liste. Vorher prüft das Programm kurz, ob die neue Datei da ist (fertig, nicht winzig, gleich lang). Nur dann kommt das alte Original in den Papierkorb (Windows-Papierkorb bzw. Ordner „_Papierkorb“ auf dem NAS). Ohne Fenster, nur ein kurzer Hinweis. Wartende und laufende Filme bleiben samt Original unberührt.
+- **Nur der Hauptfilm beim Hineinziehen von Ordnern:** Sample-, Trailer- und Extra-Dateien (auch Ordner wie Sample oder Extras und sehr kleine Beispiele) werden ignoriert. Einzelne Dateien nimmt das Programm immer.
+- **Extern im Modus Manuell:** Das Format-Fenster erscheint dort nicht mehr, dein gewähltes Format gilt.
 - **Zurück auf den Stand der Version 3.0.40:** Alles, was danach kam (Netz-Warten, neues Netzwerk-Fenster, Einrichtung der NAS-Ordner, Änderungen am Abgleich), ist wieder entfernt. Das Programm ist wie vor diesen Änderungen.
 - **„Unterordner mitlesen“ bleibt aus:** Der Schalter im Abgleich steht jetzt von Anfang an auf aus, und der Modus Automatisch schaltet ihn nicht mehr von selbst ein. Wer ihn selbst einschaltet, behält die Einstellung.
 - **Netz-Warten wieder abgeschaltet (wie vor der Umstellung):** Das Programm hält Filme bei Netzausfall nicht mehr an und wartet nicht mehr auf „Netz/NAS weg“. Es läuft wieder wie in der Version davor, ein Fehler wird wie früher als Fehler gemeldet. Das Umbenennen mit Wiederholung bleibt.

@@ -2067,7 +2067,32 @@ makeDrop($('#drop'),addFiles,'conv');
 $('#bFiles').onclick=()=>REAL?pickAdd('files'):$('#iFiles').click(); $('#bDir').onclick=()=>REAL?pickAdd('folder'):$('#iDir').click(); $('#bDemo').onclick=demo;
 $('#iFiles').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 $('#iDir').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
-$('#bClear').onclick=()=>{if(RUN.on)return;Q=[];selId=null;renderQ();update()};
+/* Liste leeren: nur FERTIGE Filme gehen aus der Liste; Wartende/Laufende bleiben unberührt (samt Original).
+   Ohne Fenster: Zu jedem fertigen Film wird kurz geprüft, ob die neue Datei da ist – nur dann kommt das alte Original in den Papierkorb. */
+let CLEARING=false;
+async function clearList(){
+  if(CLEARING)return;const done=Q.filter(q=>q.state==='done');
+  if(!done.length){toast('Nichts Fertiges in der Liste – Wartende und Laufende bleiben, wie sie sind.');return}
+  CLEARING=true;
+  const drop=()=>{const gone=new Set(done.map(q=>q.id));Q=Q.filter(q=>!gone.has(q.id));if(selId&&!Q.some(q=>q.id===selId))selId=null;renderQ();update();if(REAL&&INFO)setTimeout(saveSession,0)};
+  try{
+    if(!REAL){drop();return}
+    /* Neue Datei = der Pfad, den die Umwandlung ausgegeben hat (liegt in Ordner B). Kein Raten über Namen. */
+    const chk=done.filter(q=>q.fid&&q.outPath);let res=[];
+    if(chk.length){try{res=(await api('/api/verify',{items:chk.map(q=>({fid:q.fid,out:q.outPath,dur:q.dur||0}))})).results}catch(e){res=chk.map(()=>({ok:false,why:'Prüfung nicht möglich'}))}}
+    const ok=[],bad=[];chk.forEach((q,i)=>(res[i]&&res[i].ok?ok:bad).push({q,r:res[i]||{}}));
+    let n=0,sv=0,fail=[];
+    if(ok.length){
+      const {results}=await api('/api/delete',{items:ok.map(x=>({path:x.r.src,by:'Liste leeren (neue Datei geprüft)'}))});
+      ok.forEach((x,i)=>{const r=results[i];if(r&&r.ok){n++;sv+=Math.max(0,x.r.ssz-x.r.osz);['A','B'].forEach(sd=>{RAW[sd]=RAW[sd].filter(y=>y.full!==x.r.src);DIR[sd]=DIR[sd].filter(y=>y.full!==x.r.src)})}else fail.push(r&&r.error||'Fehler')});
+      try{cntDir('A');cntDir('B');autoCmp();updMk()}catch(e){}
+    }
+    drop();
+    const keep=bad.length+(done.length-chk.length);
+    toast(`Liste geleert · ${n} alte Datei(en) entfernt (Papierkorb)${n?`, ${fmtMB(sv/1048576)} frei`:''}`+(keep?` · ${keep} Original(e) bleiben, neue Datei nicht sicher da`:'')+(fail.length?` · ${fail.length} nicht entfernt (${fail[0]})`:'')+'.');
+  }catch(e){toast('Fehler: '+e.message)}finally{CLEARING=false}
+}
+$('#bClear').onclick=()=>{clearList()};
 
 /* ---------- Log + Chart ---------- */
 /* 2.5.0: Netzwerk-Überwachung – Meldungen im Protokoll, nur wenn die Datei auf der NAS/im Netzwerk liegt */
@@ -3521,7 +3546,7 @@ async function realAdd(paths,open){
   const many=paths.length>3||(paths.length===1&&/\\$|[^.]{6}$/.test(paths[0])); /* viele Dateien oder ein Ordner */
   if(!many)toast(`Prüfe ${paths.length>1||/\\$|[^.]{6}$/.test(paths[0])?'Dateien':'Datei'} … (Auflösung, Spuren, HDR, Defekt-Check)`);
   try{
-    let n=0,first=null;const seen=new Set();
+    let n=0,first=null,ign=0;const seen=new Set();
     const take=list=>{for(const e of list||[]){if(seen.has(e.id))continue;seen.add(e.id);let q=Q.find(x=>x.fid===e.id);if(!q){q=eToQ(e);Q.push(q);n++;if(e.bad)log('warn',`KI-Prüflauf: „${esc(e.name)}“ – ${esc(e.bad)}. Wird übersprungen.`)}first=first||q}};
     let files;
     if(many){ /* 2.9.8: viele Dateien (z. B. aus dem Abgleich) – mit Fortschritt, Liste füllt sich nach und nach */
@@ -3529,12 +3554,12 @@ async function realAdd(paths,open){
       const show=t=>{const p=t.pct||0,tx=`🔍 Prüfe Dateien für den Konverter · ${t.phase||''}`;if($('#v-cmp').classList.contains('on'))prog('cmpProg','cmpProgTxt','cmpProgPct',p,tx);
         bgSet('add',{txt:tx,pct:p,stop:task,show:()=>showTab('conv')});
         if(t.result){take(t.result.files);const now=Date.now();if(now-lt>1500){lt=now;renderQ();update()}}};
-      try{files=(await waitTask(task,show,true)).files}catch(e){if(!e.abort){window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);throw e}files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
+      try{const wr=await waitTask(task,show,true);files=wr.files;ign=wr.ignored||0}catch(e){if(!e.abort){window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);throw e}files=(e.partial||{}).files||[];toast('Prüfen abgebrochen – bis dahin geprüfte Dateien sind in der Warteschlange.')}
       window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);
-    }else files=(await api('/api/add',{paths})).files;
+    }else{const ar=await api('/api/add',{paths});files=ar.files;ign=ar.ignored||0}
     take(files);
     if(!files.length){toast('Keine Videodateien gefunden.');return}
-    if(!selId&&Q.length)selId=Q[0].id;renderQ();update();log('',`${n} Datei(en) hinzugefügt.`);toast(`${n} Datei(en) hinzugefügt.`);
+    if(!selId&&Q.length)selId=Q[0].id;renderQ();update();{const ig=ign?` · ${ign} Beispiel-/Extra-Datei(en) ignoriert`:'';log('',`${n} Datei(en) hinzugefügt${ig}.`);toast(`${n} Datei(en) hinzugefügt${ig}.`)}
     const r={files};
     if(open&&first){openInPlayer(first);showTab('play')}
     return r.files;
@@ -3759,7 +3784,7 @@ async function realStart0(opts){
   const side=opts.only?null:(isMini2()?'mini':'main');
   let todo=Q.filter(q=>(side==='main'?!q.mini:side==='mini'?q.mini:true)&&(opts.snd?!['run','queued'].includes(q.state):!['done','run','queued'].includes(q.state))&&!(q.bad&&!q.force)&&(opts.only?opts.only.has(q.id):!q.off));
   if(!todo.length){const ob=opts.only?Q.filter(q=>opts.only.has(q.id)):[],nd=ob.filter(q=>q.state==='done').length,nb=ob.filter(q=>q.bad&&!q.force).length;const t=opts.snd?'Keine Datei ausgewählt.':ob.length?`Nichts zu tun – ${nd} schon fertig, ${nb} defekt/nicht lesbar.`:'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
-  if(!opts.snd&&todo.length&&todo.every(q=>q.mini)){ /* 3.0.30: Extern fragt IMMER erst nach dem Format – in beiden Fenstern (Start kann vom Hauptfenster kommen) */
+  if(!opts.snd&&todo.length&&todo.every(q=>q.mini)&&!MINIST()){ /* Manuell im Extern: Format wählt der Nutzer selbst im Studio – keine Frage, kein Zwangsformat. 3.0.30: Extern fragt IMMER erst nach dem Format – in beiden Fenstern (Start kann vom Hauptfenster kommen) */
     if(!window.EXT_FMT_OK){if(window.EXT_ASKING)return;const v=await extFmtAsk(todo.length);if(v===null)return;window.EXT_FMT_OK=true;try{if(isMini2())mnFmtApply()}catch(e){}}
     const em=EXTFMT();if(em&&CP[em])return compatStart(todo,em)}
   if(!opts.snd&&cpMode())return compatStart(todo);
@@ -4086,7 +4111,7 @@ function qdRender(){const d=$('#queueDlg');if(!d||!d.open)return;
   $$('#qdList [data-qup]').forEach(b=>b.onclick=()=>mv(+b.dataset.qup,-1));$$('#qdList [data-qdn]').forEach(b=>b.onclick=()=>mv(+b.dataset.qdn,1));
   $$('#qdList [data-qinfo]').forEach(b=>b.onclick=()=>openDet(+b.dataset.qinfo));
   $$('#qdList [data-qx]').forEach(b=>b.onclick=()=>{const q=Q.find(x=>x.id==b.dataset.qx);if(q){QDSIG='';rmQ(q)}});
-  $('#qdStart').disabled=$('#bStart').disabled;$('#qdPause').disabled=$('#bPause').disabled;$('#qdPause').textContent=$('#bPause').textContent;$('#qdStop').disabled=$('#bStop').disabled;$('#qdClear').disabled=RUN.on||!Q.length;$('#qdSort').disabled=RUN.on||Q.length<2}
+  $('#qdStart').disabled=$('#bStart').disabled;$('#qdPause').disabled=$('#bPause').disabled;$('#qdPause').textContent=$('#bPause').textContent;$('#qdStop').disabled=$('#bStop').disabled;$('#qdClear').disabled=!Q.some(q=>q.state==='done');$('#bClear').disabled=!Q.some(q=>q.state==='done');$('#qdSort').disabled=RUN.on||Q.length<2}
 $('#queueBtn').onclick=()=>{QDSIG='';const d=$('#queueDlg');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}qdRender()};
 $('#qdClose').onclick=()=>$('#queueDlg').close();
 $('#qdStart').onclick=()=>{$('#queueDlg').close();$('#bStart').click()};
@@ -4260,7 +4285,7 @@ $('#bMissing').onclick=async()=>{
     try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
     finally{b.disabled=false}}
   missOpen()};
-window.bvcCp={cpSrcScore,cpAutoScore,cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
+window.bvcCp={clearList,cpSrcScore,cpAutoScore,cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
 window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){
