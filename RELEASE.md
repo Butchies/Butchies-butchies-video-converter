@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Zurück auf den Stand von Bau 3.0.48 (Nutzerwunsch): alle späteren Änderungen (3.0.49–3.0.60) sind wieder raus.
+
 - **„Liste leeren“ löscht die Originale wieder (auch Intern):** Der Pfad der fertigen Datei wurde nur im Extern-Fenster gemerkt. Jetzt prüft das Programm bei jedem Film die neue Datei (da, fertig, gleich lang) und legt das Original in den Papierkorb.
 - **Fertige Datei wird erkannt:** Gibt es die Ausgabedatei (gleicher Name im Ausgabeordner bzw. neben dem Original) schon, wird der Film übersprungen und nicht noch einmal umgewandelt.
 

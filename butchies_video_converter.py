@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.60'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.61'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -106,12 +106,9 @@ def update_config(**kw):
     with CONF_LOCK:
         conf = load_config()
         add = kw.pop('lsset', None)
-        dele = kw.pop('lsdel', None)
         conf.update(kw)
         if isinstance(add, dict):          # nur geänderte Werte (zwei Fenster überschreiben sich sonst gegenseitig)
             conf['ls'] = dict(conf.get('ls') or {}, **add)
-        if isinstance(dele, list):         # Schlüssel entfernen (Auf Standard)
-            conf['ls'] = {k: v for k, v in (conf.get('ls') or {}).items() if k not in dele}
         save_config(conf)
         return conf
 
@@ -437,23 +434,6 @@ def probe(path):
             'tracks': {'audio': audio, 'subs': subs, 'chapters': len(d.get('chapters') or [])}}
 
 
-def echo_check(path):
-    """Prüft die fertige Datei: Bild H.265 Main 8 Bit, ALLE Tonspuren AAC-LC 2 Kanäle 48 kHz. Leer = in Ordnung, sonst der Grund."""
-    r = run([FFPROBE, '-v', 'error', '-print_format', 'json', '-show_streams', str(path)], timeout=60)
-    if r.returncode != 0:
-        return 'Datei nicht lesbar'
-    st = json.loads(r.stdout.decode('utf-8', 'replace') or '{}').get('streams') or []
-    v = next((s for s in st if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')), None)
-    if not v or v.get('codec_name') != 'hevc':
-        return 'Bild ist nicht H.265'
-    if str(v.get('profile') or '').lower() != 'main' or (v.get('pix_fmt') or '') != 'yuv420p':
-        return 'Bild ist nicht Main / 8 Bit'
-    for a in [s for s in st if s.get('codec_type') == 'audio']:
-        if a.get('codec_name') != 'aac' or str(a.get('profile') or 'LC') != 'LC' or int(a.get('channels') or 0) != 2 or str(a.get('sample_rate')) != '48000':
-            return 'Ton ist nicht AAC Stereo 48 kHz'
-    return ''
-
-
 def tail_check(path, dur):
     """Kurzer Prüflauf: lassen sich die letzten Sekunden dekodieren? (findet abgebrochene Downloads)"""
     if dur <= 0:
@@ -561,45 +541,20 @@ def file_entry(path, quick=False):
     return e
 
 
-# Ordner hineingezogen: nur der Hauptfilm. Beispiel-/Extra-Dateien (Sample, Trailer, Extras …) werden ignoriert.
-EXTRA_DIRS = {'sample', 'samples', 'extras', 'extra', 'featurettes', 'featurette', 'trailers', 'trailer', 'behind the scenes',
-              'deleted scenes', 'bonus', 'bonus features', 'interviews', 'scenes', 'shorts', 'proof', 'proofs'}
-EXTRA_RX = re.compile(r'(?:^|[^a-z0-9])(sample|trailer|teaser|featurette|behind[ ._-]?the[ ._-]?scenes|making[ ._-]?of|deleted[ ._-]?scenes?)(?:[^a-z0-9]|$)', re.I)
-LAST_IGN = {'n': 0}
-
-
 def expand(paths, limit=5000):
-    out, ign = [], 0
+    out = []
     for p in paths:
         p = Path(p)
         if p.is_dir():
             for root, dirs, files in os.walk(p):
-                dirs[:] = sorted(d for d in dirs if d.lower() not in SKIP_DIRS and d.lower() not in EXTRA_DIRS)
-                vids = [f for f in sorted(files) if Path(f).suffix.lower() in VIDEXT]
-                keep = []
-                for f in vids:
-                    if EXTRA_RX.search(Path(f).stem):
-                        ign += 1
-                    else:
-                        keep.append(f)
-                if len(keep) > 1:   # Beispiel ohne „sample“ im Namen: viel kleiner als der größte Film im selben Ordner
-                    try:
-                        sz = {f: (Path(root) / f).stat().st_size for f in keep}
-                        big = max(sz.values())
-                        small = [f for f in keep if sz[f] < big * 0.15 and sz[f] < 150 * 1024 * 1024]
-                        if small and len(small) < len(keep):
-                            ign += len(small)
-                            keep = [f for f in keep if f not in small]
-                    except OSError:
-                        pass
-                for f in keep:
-                    out.append(Path(root) / f)
-                    if len(out) >= limit:
-                        LAST_IGN['n'] = ign
-                        return out
+                dirs[:] = sorted(d for d in dirs if d.lower() not in SKIP_DIRS)
+                for f in sorted(files):
+                    if Path(f).suffix.lower() in VIDEXT:
+                        out.append(Path(root) / f)
+                        if len(out) >= limit:
+                            return out
         elif p.is_file() and p.suffix.lower() in VIDEXT:
             out.append(p)
-    LAST_IGN['n'] = ign
     return out
 
 
@@ -614,7 +569,7 @@ def task_add(tid, paths):
     T = TASKS[tid]
     T['phase'] = 'Suche Videodateien …'
     files = expand(paths)
-    res = T['result'] = {'files': [], 'total': len(files), 'ignored': LAST_IGN['n']}
+    res = T['result'] = {'files': [], 'total': len(files)}
     done = [0]
     lock = threading.Lock()
 
@@ -844,7 +799,7 @@ def new_job(item):
     j = {'id': jid, 'slot': slot, 'fid': e['id'], 'src': e['path'], 'name': e['name'], 'folder': str(folder), 'outname': name, 'passes': passes,
          'dur': e.get('dur') or 0, 'state': 'wartet', 'pct': 0.0, 'fps': 0, 'speed': 0, 'kbps': 0, 'size': 0, 'eta': None,
          'error': '', 'out': '', 'proc': None, 'paused': False, 'cancel': False, 'started': 0, 'pass': 0,
-         'held': 0.0, 'hold': '', 'phase': '', 'frames': 0, 'kind': str(item.get('kind') or 'video')[:10], 'echo': bool(item.get('echo')), 'sdet': str(item.get('sdet') or '')[:120], 'enc': str(item.get('enc') or '')[:20],
+         'held': 0.0, 'hold': '', 'phase': '', 'frames': 0, 'kind': str(item.get('kind') or 'video')[:10], 'enc': str(item.get('enc') or '')[:20],
          'score': fnum(item.get('score')), 'ssize': e.get('size') or 0, 'after': bool(item.get('after'))}
     with QLOCK:
         JOBS[jid] = j
@@ -1226,16 +1181,6 @@ def run_job(j):
         j.update(state='fertig-lokal', pct=100.0, phase='fertig auf Extern-SSD – kommt aufs NAS, wenn der Stapel fertig ist',
                  final=str(final), work=str(work), secs=round(max(1.0, time.time() - j['started']), 1))
         return
-    if j.get('echo'):                     # Echo-Show-Pflicht: H.265 Main 8 Bit + nur AAC-LC Stereo 48 kHz – sonst Fehler
-        bad = echo_check(tmp)
-        if bad:
-            try:
-                tmp.unlink(missing_ok=True)
-            except OSError:
-                pass
-            j['error'] = 'Die fertige Datei erfüllt das Echo-Show-Format nicht: ' + bad
-            j['state'] = 'fehler'
-            return
     tmp.replace(final)
     j['out'], j['pct'], j['state'], j['size'] = str(final), 100.0, 'fertig', final.stat().st_size
     j['secs'] = round(max(1.0, time.time() - j['started'] - j.get('held', 0)), 1)
@@ -1284,7 +1229,7 @@ def act_read(limit=3000):
 
 def act_converted(j, final):
     act_log('umgewandelt', Path(final).name, final, j.get('size'), by=j.get('slot') or 'cpu', src=j.get('src'), srcname=Path(str(j.get('src') or '')).name,
-            ssize=j.get('ssize'), secs=j.get('secs'), enc=j.get('enc'), q=j.get('score'), mode=j.get('kind') or 'normal', sd=j.get('sdet'))
+            ssize=j.get('ssize'), secs=j.get('secs'), enc=j.get('enc'), q=j.get('score'), mode=j.get('kind') or 'normal')
 
 
 # ---------- Spar-Statistik ----------
@@ -2951,34 +2896,6 @@ def grp_rename(items):
     return {'renamed': len([1 for a, b in done if Path(a).suffix.lower() in VIDEXT]), 'files': len(done), 'errors': errs}
 
 
-SUF_RX = re.compile(r' \((Schärfe \+ Ton|Schärfe|Ton)\)(?=\.[^.\\/]+$)', re.I)
-
-
-def unsuffix(dirs):
-    """Dateien mit „ (Ton)“ / „ (Schärfe)“ / „ (Schärfe + Ton)“ im Namen wieder normal benennen."""
-    roots = set()
-    for x in list(dirs or []) + [str(outdir())]:
-        if x:
-            roots.add(str(x))
-    for e in act_read(20000):
-        p = str(e.get('path') or '')
-        if p and SUF_RX.search(Path(p).name):
-            roots.add(str(Path(p).parent))
-    items = []
-    seen = set()
-    for r in roots:
-        try:
-            for f in Path(r).rglob('*'):
-                if f.suffix.lower() in VIDEXT and SUF_RX.search(f.name) and str(f) not in seen and f.is_file():
-                    seen.add(str(f))
-                    items.append({'full': str(f), 'new': SUF_RX.sub('', f.name)})
-        except OSError:
-            pass
-    r = grp_rename(items) if items else {'renamed': 0, 'files': 0, 'errors': []}
-    r['found'] = len(items)
-    return r
-
-
 def grp_undo():
     try:
         u = json.loads(UNDO_FILE.read_text(encoding='utf-8'))
@@ -3306,31 +3223,6 @@ def recycle_ok(path):
         return False
 
 
-def verify_pair(it):
-    """Kurzer Abgleich vor dem Löschen eines Originals: ist die neue Datei da, fertig, nicht winzig und gleich lang?"""
-    try:
-        src = Path(fpath(it.get('fid'))['path'])
-        out = Path(str(it.get('out') or ''))
-        if not src.is_file():
-            return {'ok': False, 'why': 'Original nicht mehr da'}
-        if not out.is_file():
-            return {'ok': False, 'why': 'neue Datei fehlt'}
-        if str(out).lower().replace('/', '\\') == str(src).lower().replace('/', '\\'):
-            return {'ok': False, 'why': 'neue Datei ist das Original selbst'}
-        if '.teil.' in out.name.lower():
-            return {'ok': False, 'why': 'neue Datei ist noch unfertig'}
-        osz, ssz = out.stat().st_size, src.stat().st_size
-        if osz < 1024 * 1024:
-            return {'ok': False, 'why': 'neue Datei ist zu klein'}
-        sd = fnum(it.get('dur')) or fnum(probe(src).get('dur'))
-        od = fnum(probe(out).get('dur'))
-        if sd and abs(sd - od) > max(5.0, sd * 0.01):
-            return {'ok': False, 'why': 'Länge weicht ab (%d s statt %d s)' % (od, sd)}
-        return {'ok': True, 'src': str(src), 'osz': osz, 'ssz': ssz}
-    except Exception as ex:  # noqa: BLE001
-        return {'ok': False, 'why': str(ex)[:120]}
-
-
 def delete_items(items):
     res = []
     for it in items:
@@ -3573,63 +3465,6 @@ def stream_cmd(e, t, aidx, snd=None):
 
 
 # ---------- Webserver ----------
-def temp_items():
-    """Temporäre Dateien: alte Arbeitsordner, Update-Downloads, Zwischenspeicher (nie Filme/Listen/Protokolle)."""
-    tmp = Path(tempfile.gettempdir())
-    now = time.time()
-    old, upd, cache = [], [], []
-    try:
-        for d in tmp.glob('butchies-converter-*'):
-            try:
-                if d.resolve() == STAGE.resolve() or now - d.stat().st_mtime < 600:
-                    continue
-            except OSError:
-                continue
-            old.append(d)
-        for d in tmp.glob('bvc-upd*'):
-            upd.append(d)
-        for d in tmp.glob('Butchies_Video_Converter-Setup*.exe'):
-            upd.append(d)
-        for d in list(tmp.glob('bvc-del-*')) + list(tmp.glob('bvc-undel-*')):
-            cache.append(d)
-    except OSError:
-        pass
-    for nm in ('scancache', 'probecache.json', 'fmtcache.json', 'cmpq.json'):
-        q = HOME / nm
-        if q.exists():
-            cache.append(q)
-    return {'old': old, 'upd': upd, 'cache': cache}
-
-
-def _psize(p):
-    try:
-        if p.is_file():
-            return p.stat().st_size
-        return sum(f.stat().st_size for f in p.rglob('*') if f.is_file())
-    except OSError:
-        return 0
-
-
-def temp_size():
-    it = temp_items()
-    return {k: sum(_psize(x) for x in v) for k, v in it.items()}
-
-
-def temp_clean():
-    freed = 0
-    for v in temp_items().values():
-        for x in v:
-            freed += _psize(x)
-            try:
-                if x.is_dir():
-                    shutil.rmtree(x, ignore_errors=True)
-                else:
-                    x.unlink()
-            except OSError:
-                pass
-    return {'freed': freed, **temp_size()}
-
-
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.0'
 
@@ -3826,10 +3661,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/add' and d.get('task'):
                 return self.send_json(200, {'task': start_task(task_add, [p for p in d.get('paths', []) if p])})
             if path == '/api/add':
-                fl = add_files([p for p in d.get('paths', []) if p])
-                return self.send_json(200, {'files': fl, 'ignored': LAST_IGN['n']})
-            if path == '/api/temp':
-                return self.send_json(200, temp_clean() if d.get('clean') else temp_size())
+                return self.send_json(200, {'files': add_files([p for p in d.get('paths', []) if p])})
             if path == '/api/own':             # eigene Ergebnisse: Quellen + Namen (Format-Scan erkennt Fertiges sicher)
                 d0 = own_load()
                 return self.send_json(200, {'src': [str(x.get('src', '')).lower().replace('/', '\\') for x in d0 if x.get('src')],
@@ -3927,8 +3759,6 @@ class Handler(BaseHTTPRequestHandler):
                                                                GROUP_TAG, ex)})
             if path == '/api/grp-rename':
                 return self.send_json(200, grp_rename(list(d.get('items') or [])))
-            if path == '/api/unsuffix':
-                return self.send_json(200, unsuffix([str(x) for x in (d.get('dirs') or [])][:10]))
             if path == '/api/grp-undo':
                 return self.send_json(200, grp_undo())
             if path == '/api/bench':
@@ -4001,8 +3831,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {'task': start_task(task_cmpq, prs, bool(d.get('deep')))})
             if path == '/api/fp':
                 return self.send_json(200, {'task': start_task(task_fp, [p for p in d.get('paths', [])][:500])})
-            if path == '/api/verify':          # neue Datei vorhanden? (vor dem Löschen des Originals)
-                return self.send_json(200, {'results': [verify_pair(it) for it in (d.get('items') or [])]})
             if path == '/api/delete':
                 return self.send_json(200, {'results': delete_items(d.get('items', []))})
             if path == '/api/deleted':          # Gelöschtes anzeigen / zurückholen
@@ -4045,7 +3873,7 @@ class Handler(BaseHTTPRequestHandler):
                 power(d.get('action', 'cancel'))
                 return self.send_json(200, {'ok': True})
             if path == '/api/config':
-                update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'lsdel', 'monoff', 'load', 'plan', 'beside') if k in d})
+                update_config(**{k: d[k] for k in ('outdir', 'theme', 'intro', 'tmdb', 'ntfy', 'auto', 'presets', 'ls', 'lsset', 'monoff', 'load', 'plan', 'beside') if k in d})
                 return self.send_json(200, {'ok': True, 'outdir': outdir()})
             if path == '/api/actlog':           # Film-Protokoll lesen bzw. im Explorer zeigen
                 if d.get('show'):
@@ -4054,10 +3882,7 @@ class Handler(BaseHTTPRequestHandler):
                         ACT_LOG.write_text('', encoding='utf-8')
                     show_in_folder(str(ACT_LOG))
                     return self.send_json(200, {'ok': True})
-                its = act_read(int(d.get('limit') or 3000) if not d.get('sd') else 200000)
-                if d.get('sd'):                 # nur Filme mit neu gemachtem Ton/Bild (Datenbank „Ton neu“)
-                    its = [x for x in its if x.get('sd')]
-                return self.send_json(200, {'items': its, 'path': str(ACT_LOG)})
+                return self.send_json(200, {'items': act_read(int(d.get('limit') or 3000)), 'path': str(ACT_LOG)})
             if path == '/api/errlog':          # Fehler-Protokoll lesen bzw. im Explorer zeigen
                 if d.get('show'):
                     ERR_LOG.parent.mkdir(parents=True, exist_ok=True)
@@ -5199,7 +5024,7 @@ def native_window(url):
             if self.role.startswith('pop:'):
                 return dual.pop_close(self.role[4:])
             if self.role == 'm2':
-                return dual.to('main', 'dualToggle()')   # nur Monitor 2 schließen, Programm läuft weiter
+                return dual.to('main', "document.getElementById('quitBtn').click()")
             frame.close()
 
         def toggle_fullscreen(self):
