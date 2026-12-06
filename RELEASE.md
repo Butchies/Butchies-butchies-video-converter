@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Beim Hineinziehen wird sofort geprüft, ob die fertige Datei schon da ist (auch Name+Jahr in Ordner B) – Anzeige „übersprungen“, nichts wird gelöscht. Nicht bei „Schärfe + Ton“ (dort entscheidet die Ton-Datenbank).
+
 - Zurück auf den Stand von Bau 3.0.60 (Nutzerwunsch): alles aus 3.0.49–3.0.60 ist wieder drin.
 
 - Zurück auf den Stand von Bau 3.0.48 (Nutzerwunsch): alle späteren Änderungen (3.0.49–3.0.60) sind wieder raus.

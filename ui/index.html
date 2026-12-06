@@ -3736,6 +3736,7 @@ async function realAdd(paths,open){
       window.ADDING=false;prog('cmpProg',null,null,null);bgSet('add',null);
     }else{const ar=await api('/api/add',{paths});files=ar.files;ign=ar.ignored||0}
     take(files);
+    try{await preExists()}catch(e){}
     if(!files.length){toast('Keine Videodateien gefunden.');return}
     if(!selId&&Q.length)selId=Q[0].id;renderQ();update();{const ig=ign?` · ${ign} Beispiel-/Extra-Datei(en) ignoriert`:'';log('',`${n} Datei(en) hinzugefügt${ig}.`);toast(`${n} Datei(en) hinzugefügt${ig}.`)}
     const r={files};
@@ -3743,6 +3744,24 @@ async function realAdd(paths,open){
     return r.files;
   }catch(err){toast('Fehler: '+err.message)}
 }
+/* 3.0.63 (Nutzerwunsch): Beim Hineinziehen sofort prüfen, ob die fertige Datei schon da ist – Anzeige wie nach dem Start, nichts wird gelöscht oder umgewandelt */
+async function preExists(){
+  if(!REAL||RUN.on)return;
+  if($('#sShp')&&$('#sShp').checked&&cpMode()==='auto')return; /* Schärfe + Ton: dort entscheidet die Ton-Datenbank, nicht „Datei gibt es schon“ */
+  const od=settings().out.dir,m=cpMode();
+  Q.forEach(q=>{if(q.state==='skip'&&String(q.cpSkip||'').startsWith('schon umgewandelt')){q.state='wait';q.cpSkip='';q.skipped=false}});
+  const items=[],bk=new Map();
+  try{(DIR.B||[]).forEach(y=>{if(VID.test(y.name)&&/butchies-groove/i.test(y.name)){const k=fmtName(y.name);if(k.length>=3&&!bk.has(k))bk.set(k,y)}})}catch(e){}
+  Q.forEach(q=>{if(q.state==='wait'&&!q.mini&&!q.forceQ&&!(q.bad&&!q.force)){const y=bk.get(fmtName(q.name));if(y&&String(y.path||'').toLowerCase()!==String(q.path||'').toLowerCase()){q.state='skip';q.run=null;q.skipped=true;q.cpSkip='schon umgewandelt (in Ordner B): '+y.name}}});
+  Q.forEach(q=>{if(q.state!=='wait'||q.mini||q.forceQ||(q.bad&&!q.force))return;
+    let n='';try{n=m?cpName(q,m):((q.a&&q.a.job&&q.a.job.outname)||'')}catch(e){}
+    if(!n)return;const d=od||String(q.path||'').replace(/[\\/][^\\/]*$/,'');
+    if(lqk(d+'\\'+n)===lqk(q.path))n=n.replace(/(\.[^.]+)$/,' (2)$1');
+    items.push({q,d,n})});
+  if(!items.length)return;
+  const r=await api('/api/exists',{outdir:od,dirs:items.map(x=>x.d),names:items.map(x=>x.n)});let c=0;
+  items.forEach((x,i)=>{if(r.exists[i]){x.q.state='skip';x.q.run=null;x.q.skipped=true;x.q.cpSkip='schon umgewandelt: '+x.n;c++}});
+  if(c)log('ok',`${c} Film(e) gibt es schon fertig – als „übersprungen“ markiert.`)}
 async function pickAdd(kind){try{const r=await api('/api/pick',{kind});if(r.paths.length)realAdd(r.paths)}catch(err){toast(err.message)}}
 window.nativeDrop=async paths=>{
   const z=window.dropZone||($('#v-cmp').classList.contains('on')?'A':'conv');window.dropZone=null;
@@ -4023,7 +4042,7 @@ async function realStart0(opts){
   if(!RUN.on)Q.forEach(q=>{if(q.state==='queued'||q.state==='run'){q.state='wait';q.prog=0}}); /* hängengebliebene Reste (z. B. abgebrochener Extern) wieder startbar */
   const side=opts.only?null:(isMini2()?'mini':'main');
   let todo=Q.filter(q=>(side==='main'?!q.mini:side==='mini'?q.mini:true)&&(opts.snd?!['run','queued'].includes(q.state):!['done','run','queued'].includes(q.state))&&!(q.bad&&!q.force)&&(opts.only?opts.only.has(q.id):!q.off));
-  if(!opts.snd)todo=todo.filter(q=>{const r=sndSkip(q);if(r){q.state='skip';q.run=null;q.sndDone=r;q.skipped=true;return false}q.sndDone='';return true});
+  if(!opts.snd)todo=todo.filter(q=>{if(String(q.cpSkip||'').startsWith('schon umgewandelt (in Ordner B)')&&!q.forceQ){q.state='skip';return false}const r=sndSkip(q);if(r){q.state='skip';q.run=null;q.sndDone=r;q.skipped=true;return false}q.sndDone='';return true});
   if(!opts.snd&&Q.some(q=>q.sndDone))renderQ();
   if(!todo.length){const ob=opts.only?Q.filter(q=>opts.only.has(q.id)):[],nd=ob.filter(q=>q.state==='done').length,nb=ob.filter(q=>q.bad&&!q.force).length;const t=opts.snd?'Keine Datei ausgewählt.':ob.length?`Nichts zu tun – ${nd} schon fertig, ${nb} defekt/nicht lesbar.`:'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
   if(!opts.snd&&todo.length&&todo.every(q=>q.mini)&&!MINIST()){ /* Manuell im Extern: Format wählt der Nutzer selbst im Studio – keine Frage, kein Zwangsformat. 3.0.30: Extern fragt IMMER erst nach dem Format – in beiden Fenstern (Start kann vom Hauptfenster kommen) */
@@ -4549,7 +4568,7 @@ $('#bMissing').onclick=async()=>{
   if(REAL&&(SRC.A||SRC.B)&&!window.MISSBG){window.MISSBG=1;
     (async()=>{try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],true,true)}}finally{window.MISSBG=0;missWatch()}})()}};
 window.bvcCp={clearList,cpSrcScore,cpAutoScore,cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
-window.bvcMissFeed=(o,s)=>missFeed(o,s);window.bvcFN=fmtName;window.bvcMS=missStore;window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
+window.bvcDIR=DIR;window.bvcPre=()=>preExists();window.bvcMissFeed=(o,s)=>missFeed(o,s);window.bvcFN=fmtName;window.bvcMS=missStore;window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){
   let items=[];
