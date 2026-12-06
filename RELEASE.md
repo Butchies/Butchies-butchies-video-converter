@@ -1,5 +1,8 @@
 **Neu in 1.0 – Final**
 
+- **Dateinamen ohne „(Ton)“:** Ton- und Schärfe-Dateien bekommen keinen Zusatz mehr im Namen. Alte Dateien mit „(Ton)“, „(Schärfe)“ oder „(Schärfe + Ton)“ werden beim Start wieder normal benannt (nur wenn der Name frei ist).
+
+
 - **Datenbank „Ton neu“:** Das Programm merkt sich, welche Filme schon den neuen Ton/das neue Bild haben (neue Datei und Original). Zu sehen im Film-Protokoll im Reiter „Ton neu“. Beim Umwandeln werden diese Filme automatisch übersprungen („Ton schon neu“), nur der Knopf „trotzdem“ oder die eigene Auswahl per Rechtsklick/„In Datei“ rechnet sie neu.
 
 - **Fehlende Filme sofort aktuell:** Ein fertig umgewandelter Film wird gleich in die Ordner-Liste eingetragen und mit „Fehlende Filme“ abgeglichen, ohne neu einzulesen. Der Knopf „Fehlende Filme“ zeigt die Liste sofort, das Neu-Einlesen läuft danach im Hintergrund.

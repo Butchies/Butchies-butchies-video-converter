@@ -3295,6 +3295,9 @@ setInterval(()=>{if(!document.hidden&&FSHOWN&&!FRUN&&fmtSig()!==FSIG)fmtRender()
 
 /* Toast */
 let tsTimer=null;
+setTimeout(async()=>{try{if(!REAL||M2)return;const r=await api('/api/unsuffix',{dirs:[KV.get('bvc-lastA'),KV.get('bvc-lastB')].filter(Boolean)});
+  if(r&&r.renamed){toast(`${r.renamed} Datei(en) wieder normal benannt (ohne „(Ton)“).`)}
+  if(r&&r.errors&&r.errors.length)log('ai',`Umbenennen nicht möglich (Ziel gibt es schon): ${r.errors.map(x=>esc(x.name)).join(', ')}`)}catch(e){}},12000);
 function toast(msg,btn,fn){$('#tsT').textContent=msg;const b=$('#tsB');b.hidden=!btn;if(btn){b.textContent=btn;b.onclick=()=>{$('#toast').classList.remove('on');fn()}}
   $('#toast').classList.add('on');clearTimeout(tsTimer);tsTimer=setTimeout(()=>$('#toast').classList.remove('on'),7000)}
 async function quickHash(f){const n=4*1048576,parts=[f.slice(0,n),f.slice(Math.max(0,f.size-n))];const buf=new Uint8Array(await new Blob([...parts,String(f.size)]).arrayBuffer());const h=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}
@@ -3968,7 +3971,7 @@ function shJob(q,o,w){
   M.push('-map','0:t?');
   const enc=amt>0||shNeedV(q),V=cpVideo(q,{video:enc},'auto',w);
   if(enc&&amt>0){const k=V.indexOf('-vf'),us=`unsharp=5:5:${amt}:5:5:0`;if(k<0)V.push('-vf',us);else V[k+1]=us+(V[k+1]?','+V[k+1]:'')}
-  const suf=o.img.on&&o.snd.on?' (Schärfe + Ton)':o.img.on?' (Schärfe)':' (Ton)';
+  const suf='';
   const base=cpName(q,'auto').replace(/\.[^.]+$/,'').replace(/ \((Schärfe|Ton|Schärfe \+ Ton)\)$/,'')+suf+'.mkv';
   const passes=[[...(w&&w.slot==='mini'?['-vaapi_device',w.dev]:[]),'-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI','{OUT}']];
   const [outW,outH]=enc?cpDim(q):[q.w,q.h];
@@ -4006,7 +4009,7 @@ function sndJob(q,c){
   const s={aud:'copy',snd:c,abr:192},aud=(q.tracks&&q.tracks.audio)||[];
   const M=cont==='mkv'?['-map','0']:['-map','0:v','-map','0:a?','-map','0:s?'],A=[];
   if(aud.length)aud.forEach((t,i)=>A.push(...sndTrackArgs(t,i,s)));else A.push('-c:a','aac','-b:a','192k','-af',sndPh('2.0',c));
-  const outname=grpApply(q.name.replace(/\.[^.]+$/,''),$('#oGrp').value)+' (Ton).'+cont;
+  const outname=grpApply(q.name.replace(/\.[^.]+$/,''),$('#oGrp').value)+'.'+cont;
   const passes=[['-i','{IN}',...M,'-c','copy',...A,'-map_metadata','0','-map_chapters','0','-metadata','comment=Butchies Video Converter AI',...(cont==='mkv'?[]:['-movflags','+faststart']),'{OUT}']];
   return {outW:q.w,outH:q.h,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:0,score:0,encTime:(q.dur||600)/120,encFps0:0,job:{passes,outname,vargs:[]},snd:true};
 }

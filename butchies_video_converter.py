@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.56'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.57'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -2951,6 +2951,34 @@ def grp_rename(items):
     return {'renamed': len([1 for a, b in done if Path(a).suffix.lower() in VIDEXT]), 'files': len(done), 'errors': errs}
 
 
+SUF_RX = re.compile(r' \((Schärfe \+ Ton|Schärfe|Ton)\)(?=\.[^.\\/]+$)', re.I)
+
+
+def unsuffix(dirs):
+    """Dateien mit „ (Ton)“ / „ (Schärfe)“ / „ (Schärfe + Ton)“ im Namen wieder normal benennen."""
+    roots = set()
+    for x in list(dirs or []) + [str(outdir())]:
+        if x:
+            roots.add(str(x))
+    for e in act_read(20000):
+        p = str(e.get('path') or '')
+        if p and SUF_RX.search(Path(p).name):
+            roots.add(str(Path(p).parent))
+    items = []
+    seen = set()
+    for r in roots:
+        try:
+            for f in Path(r).rglob('*'):
+                if f.suffix.lower() in VIDEXT and SUF_RX.search(f.name) and str(f) not in seen and f.is_file():
+                    seen.add(str(f))
+                    items.append({'full': str(f), 'new': SUF_RX.sub('', f.name)})
+        except OSError:
+            pass
+    r = grp_rename(items) if items else {'renamed': 0, 'files': 0, 'errors': []}
+    r['found'] = len(items)
+    return r
+
+
 def grp_undo():
     try:
         u = json.loads(UNDO_FILE.read_text(encoding='utf-8'))
@@ -3899,6 +3927,8 @@ class Handler(BaseHTTPRequestHandler):
                                                                GROUP_TAG, ex)})
             if path == '/api/grp-rename':
                 return self.send_json(200, grp_rename(list(d.get('items') or [])))
+            if path == '/api/unsuffix':
+                return self.send_json(200, unsuffix([str(x) for x in (d.get('dirs') or [])][:10]))
             if path == '/api/grp-undo':
                 return self.send_json(200, grp_undo())
             if path == '/api/bench':
