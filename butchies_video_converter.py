@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.49'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.50'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -5077,7 +5077,7 @@ def native_window(url):
             if self.role.startswith('pop:'):
                 return dual.pop_close(self.role[4:])
             if self.role == 'm2':
-                return dual.to('main', "document.getElementById('quitBtn').click()")
+                return dual.to('main', 'dualToggle()')   # nur Monitor 2 schließen, Programm läuft weiter
             frame.close()
 
         def toggle_fullscreen(self):

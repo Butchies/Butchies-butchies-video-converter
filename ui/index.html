@@ -4569,7 +4569,7 @@ function markEnc(){if(!INFO)return;[...$('#sEnc').options].forEach(o=>{const ok=
 function nativeReady(){
   if(!window.pywebview||!window.pywebview.api||document.body.classList.contains('native'))return;
   document.body.classList.add('native');const w=window.pywebview.api;
-  $('#winMin').onclick=()=>w.minimize();$('#winMax').onclick=()=>w.toggle_max();$('#winClose').onclick=()=>$('#quitBtn').click();
+  $('#winMin').onclick=()=>w.minimize();$('#winMax').onclick=()=>w.toggle_max();$('#winClose').onclick=()=>{if(M2)w.send('main','dualToggle()');else $('#quitBtn').click()};
   $$('.dragzone').forEach(z=>{z.addEventListener('mousedown',e=>{if(e.button===0&&e.detail<2&&!document.body.classList.contains('full')){e.preventDefault();w.drag()}});z.addEventListener('dblclick',e=>{e.preventDefault();w.toggle_max()})});
   $$('.grips i').forEach(g=>g.addEventListener('mousedown',e=>{if(e.button===0){e.preventDefault();w.resize(g.dataset.edge)}}));
 }

@@ -1,4 +1,6 @@
 **Neu in 1.0 – Final**
+
+- Monitor 2 schließen (X) schließt nur dieses Fenster – das Programm läuft auf Monitor 1 weiter. Schließt du Monitor 1, geht alles zu.
 - **„Liste leeren“ räumt auf:** Fertige Filme gehen aus der Liste. Vorher prüft das Programm kurz, ob die neue Datei da ist (fertig, nicht winzig, gleich lang). Nur dann kommt das alte Original in den Papierkorb (Windows-Papierkorb bzw. Ordner „_Papierkorb“ auf dem NAS). Ohne Fenster, nur ein kurzer Hinweis. Wartende und laufende Filme bleiben samt Original unberührt.
 - **Nur der Hauptfilm beim Hineinziehen von Ordnern:** Sample-, Trailer- und Extra-Dateien (auch Ordner wie Sample oder Extras und sehr kleine Beispiele) werden ignoriert. Einzelne Dateien nimmt das Programm immer.
 - **Extern im Modus Manuell:** Das Format-Fenster erscheint dort nicht mehr, dein gewähltes Format gilt.
