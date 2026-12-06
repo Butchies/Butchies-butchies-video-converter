@@ -1,14 +1,25 @@
-# Übergabe-Prompt – Butchies Video Converter AI (Stand 30.11.2026)
+# Übergabe für Claude (Stand 06.12.2026, Bau 3.0.63)
 
-Eigenständiges Windows-Programm (Filme umwandeln, Ordner-Abgleich, Qualitätsprüfung). Aufbau, alle Funktionen je Version und Regeln stehen in `CLAUDE.md` – zuerst lesen. Nutzer: Deutsch, technisch unerfahren, einfach erklären; bei Releases Fortschritt in Prozent (ca. alle 5 %) angeben. Nicht mit dem Encode Studio zusammenlegen.
+Lies zuerst `CLAUDE.md`. Der Nutzer schreibt Deutsch, ist technisch unerfahren: kurz und einfach erklären, nicht raten, bei Unklarheit EINE kurze Frage stellen. Nichts hochladen ohne sein ausdrückliches „ok“. Bei Releases Ladebalken in Prozent (ca. alle 5 %).
 
-## Was gemacht wurde
-- Version **2.9.10** (29.11.2026): Konverter mit mehreren Arbeitern (Prozessor + 2 Grafikkarten), Auto-Qualität/Zielgröße, VMAF-Suche, Ton-Aufbereiter, Nacht-Planer, Zwei-Monitor-Ansicht, Ordner-Abgleich mit Rechtsklick-Menü, Qualitätsprüfung Kopie vs. Original, Gruppen-Namen, Selbst-Update direkt von GitHub (ab 2.9.5), Systemprüfung.
-- Letzte Änderungen: 2.9.4 (fehlende Spuren blockieren Vormerken nicht), 2.9.7 „Alle markieren“, 2.9.8 „Markierte verarbeiten“ startet direkt + Fortschritt beim Prüfen, 2.9.9 Grafikkarten-Bitrate richtig begrenzt (keine falschen „Qualität 73“-Sprünge), 2.9.10 Fortschrittsbalken springt nicht mehr zurück.
+## Stand
+- Veröffentlicht: 3.0.63 = Code von 3.0.60 + Prüfung beim Hineinziehen (`preExists`).
+- 3.0.61 war nur ein Test (Code von 3.0.48), 3.0.62 = Code von 3.0.60. Die Nummern werden nur hochgezählt, weil der Updater höhere Tags braucht. Angezeigte Version bleibt „1.0“.
 
-## Was offen ist
-- In den Dateien ist keine offene Aufgabenliste geführt – offen ist, was der Nutzer als Nächstes meldet. Zuerst nachfragen, ob 2.9.9/2.9.10 bei ihm (342 Filme von der NAS) jetzt sauber laufen.
-- Wiederkehrende Risiken: 2 Monitore mit gemischten GPUs (iGPU 760M + externe RX 7600M XT), Bitrate/Qualität je Encoder, Dateien „in Arbeit“ im Ordner-Abgleich.
+## Was geht (vom Nutzer bestätigt oder getestet)
+- Bau 3.0.48 (Commit 5de79a1): Prüfung „schon umgewandelt“ im Format-Modus beim Start (`compatStart`) – Nutzer sagt: geht.
+- 3.0.57: keine Namenszusätze „(Ton)/(Schärfe)“, alte Dateien werden beim Start zurückbenannt (`unsuffix`).
+- 3.0.58: fertige Filme werden sofort mit „Fehlende Filme“ abgeglichen (`missFeed`).
+- 3.0.59: „Schärfe + Ton“ nimmt nur Arbeiter aus der Nutzerauswahl (`parSlots`), Ton immer automatisch.
 
-## Ablauf bei Änderungen
-`VERSION` in `butchies_video_converter.py` erhöhen → „Neu in …“ oben in `RELEASE.md` → push `main` → Workflow `build.yml` baut `Butchies_Video_Converter-Setup.exe` (Release `v<VERSION>`); das Programm aktualisiert sich selbst.
+## Was NICHT ging / offen
+- „Liste leeren“ (3.0.49–3.0.60) löschte die Originale automatisch in den Papierkorb. Der Nutzer fühlte sich getäuscht: er will, dass das Programm NICHTS von selbst löscht, nur anzeigt. In 3.0.63 ist das noch so drin (`clearList`); in der Arbeitskopie wurde zwischenzeitlich der alte Stand (Liste nur leeren, `$('#bClear').onclick=()=>{if(RUN.on)return;Q=[];selId=null;renderQ();update()}`) vorbereitet, aber NICHT veröffentlicht. Vor dem nächsten Release klären, was er genau will.
+- Extern-Fenster: Der Nutzer zeigte ein Foto von 2.17.4 (Knöpfe oben rechts, Karte „Heute“, Format-Auswahl sichtbar, ohne KI-Monitor/„Fehlende Filme“/Zurücksetzen, Name groß statt in der Leiste). Änderungen dafür wurden gebaut, dann auf seinen Wunsch zurückgenommen („es geht nicht um Extern“). Nichts davon ist im Code. Nur nach klarer Ansage und mit Vorschau-Bild wieder angehen.
+- „Schon da“-Prüfung: Beim Hineinziehen gab es nie eine. 3.0.63 prüft jetzt sofort (Ausgabeordner per `/api/exists` + Name/Jahr in Ordner B bei `*butchies-groove*`). Der Teil mit Ordner B wurde im Test nicht sauber durchgespielt (`DIR.B` füllte sich im Testlauf nicht). Mit Häkchen `#sShp` (Schärfe + Ton) ist die Prüfung absichtlich AUS: dort entscheidet die Ton-Datenbank (`sndSkip`), denn die Datei existiert und soll neu gerechnet werden.
+- Ungeklärt: Kann bei „Schärfe + Ton“ ein zweites Exemplar (Doppelte) entstehen? Der Start-Check in `realRun` sucht nur nach genau demselben Dateinamen.
+- Nutzerwunsch unklar geblieben: Was er an den Warteschlangen-Zeilen („übersprungen“, „ca. 2 Min“, „−31 %“) ändern wollte. Nachfragen statt raten.
+
+## Arbeitsregeln aus diesem Gespräch
+- Nicht ungefragt Dinge ändern, die nicht verlangt wurden. Erst genau verstehen, dann bauen, dann ein Bild/Test zeigen, dann auf „ok“ warten.
+- Nutzer testet selbst auf seinem PC; lokale Tests nur mit Testdateien (`python3 butchies_video_converter.py --no-window` + Playwright).
+- Vor dem Release: Syntaxprüfung der Skripte in `ui/index.html`, `VERSION` + `FINAL.txt` erhöhen, `RELEASE.md` und `CLAUDE.md` ergänzen.
