@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Datenbank „Ton neu“:** Das Programm merkt sich, welche Filme schon den neuen Ton/das neue Bild haben (neue Datei und Original). Zu sehen im Film-Protokoll im Reiter „Ton neu“. Beim Umwandeln werden diese Filme automatisch übersprungen („Ton schon neu“), nur der Knopf „trotzdem“ oder die eigene Auswahl per Rechtsklick/„In Datei“ rechnet sie neu.
+
 - **Fehlende Filme sofort aktuell:** Ein fertig umgewandelter Film wird gleich in die Ordner-Liste eingetragen und mit „Fehlende Filme“ abgeglichen, ohne neu einzulesen. Der Knopf „Fehlende Filme“ zeigt die Liste sofort, das Neu-Einlesen läuft danach im Hintergrund.
 
 - **Kein Flackern mehr:** Beim Anklicken wird die Liste (auch bei Extern) und die Analyse-Box nicht mehr komplett neu gezeichnet, sondern nur das, was sich wirklich ändert. Markierte Filme (Strg/Shift-Klick) sehen jetzt aus wie die ausgewählte Zeile (blau).

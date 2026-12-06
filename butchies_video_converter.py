@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.55'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.56'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -844,7 +844,7 @@ def new_job(item):
     j = {'id': jid, 'slot': slot, 'fid': e['id'], 'src': e['path'], 'name': e['name'], 'folder': str(folder), 'outname': name, 'passes': passes,
          'dur': e.get('dur') or 0, 'state': 'wartet', 'pct': 0.0, 'fps': 0, 'speed': 0, 'kbps': 0, 'size': 0, 'eta': None,
          'error': '', 'out': '', 'proc': None, 'paused': False, 'cancel': False, 'started': 0, 'pass': 0,
-         'held': 0.0, 'hold': '', 'phase': '', 'frames': 0, 'kind': str(item.get('kind') or 'video')[:10], 'echo': bool(item.get('echo')), 'enc': str(item.get('enc') or '')[:20],
+         'held': 0.0, 'hold': '', 'phase': '', 'frames': 0, 'kind': str(item.get('kind') or 'video')[:10], 'echo': bool(item.get('echo')), 'sdet': str(item.get('sdet') or '')[:120], 'enc': str(item.get('enc') or '')[:20],
          'score': fnum(item.get('score')), 'ssize': e.get('size') or 0, 'after': bool(item.get('after'))}
     with QLOCK:
         JOBS[jid] = j
@@ -1284,7 +1284,7 @@ def act_read(limit=3000):
 
 def act_converted(j, final):
     act_log('umgewandelt', Path(final).name, final, j.get('size'), by=j.get('slot') or 'cpu', src=j.get('src'), srcname=Path(str(j.get('src') or '')).name,
-            ssize=j.get('ssize'), secs=j.get('secs'), enc=j.get('enc'), q=j.get('score'), mode=j.get('kind') or 'normal')
+            ssize=j.get('ssize'), secs=j.get('secs'), enc=j.get('enc'), q=j.get('score'), mode=j.get('kind') or 'normal', sd=j.get('sdet'))
 
 
 # ---------- Spar-Statistik ----------
@@ -4024,7 +4024,10 @@ class Handler(BaseHTTPRequestHandler):
                         ACT_LOG.write_text('', encoding='utf-8')
                     show_in_folder(str(ACT_LOG))
                     return self.send_json(200, {'ok': True})
-                return self.send_json(200, {'items': act_read(int(d.get('limit') or 3000)), 'path': str(ACT_LOG)})
+                its = act_read(int(d.get('limit') or 3000) if not d.get('sd') else 200000)
+                if d.get('sd'):                 # nur Filme mit neu gemachtem Ton/Bild (Datenbank „Ton neu“)
+                    its = [x for x in its if x.get('sd')]
+                return self.send_json(200, {'items': its, 'path': str(ACT_LOG)})
             if path == '/api/errlog':          # Fehler-Protokoll lesen bzw. im Explorer zeigen
                 if d.get('show'):
                     ERR_LOG.parent.mkdir(parents=True, exist_ok=True)

@@ -2027,12 +2027,13 @@ function renderQ(){
       <div class="nm" title="${esc(q.path)}"><input type="checkbox" class="qpick" data-pick="${q.id}" ${q.off?'':'checked'} title="Diese Datei mit umwandeln"><button class="pb" data-play="${q.id}" title="Im Player abspielen">▶</button>${esc(q.name)}</div>
       <div class="sc"><span style="color:${cv?cv.col:c}">${cv?cv.t:`${a.score} · ${lb}`}</span><button class="rm" data-rm="${q.id}" title="${q.state==='run'||q.state==='queued'?'Abbrechen und aus der Liste nehmen':'Aus der Liste nehmen (Datei bleibt erhalten)'}">✕</button></div>
       <div class="meta">${cv?cv.line:`${q.w?q.w+'×'+q.h:'? × ?'} · ${q.dur?fmtT(q.dur):'?'} · ${fmtMB(q.size/1048576)} → ${a.outW}×${a.outH}, ~${fmtMB(a.est)}${a.same?`<span class="samec" title="Die Datei hat schon diesen Codec – die KI prüft, ob sich ein erneutes Umwandeln lohnt">♻️ schon ${a.same}</span>`:''}${q.hdr||/\.(DV|DoVi|HDR10?\+?)\./i.test(q.name||'')?`<span class="samec" style="color:var(--warn,#b45309)" title="HDR/Dolby Vision: Farben und Helligkeit werden komplett neu berechnet. Das macht der Prozessor – dieser Film dauert deutlich länger als normale Filme (oft 3–5× so lange).">HDR · wird komplett umgerechnet, dauert länger</span>`:''}`}</div>
-      <div class="meta" style="text-align:right">${lowTxt}${q.mini&&mnUse()?'<span class="samec" title="Dieser Film läuft auf dem Extern">🖧 Extern</span> ':''}${st}<button class="fold qd" data-det="${q.id}" title="Alle Details zu diesem Film">ⓘ Details</button></div>
+      <div class="meta" style="text-align:right">${q.sndDone?'':lowTxt}${q.sndDone?`<span class="samec" title="${esc(q.sndDone)}">Ton schon neu</span> <button class="fold" data-fs="${q.id}">trotzdem</button> `:''}${q.mini&&mnUse()?'<span class="samec" title="Dieser Film läuft auf dem Extern">🖧 Extern</span> ':''}${st}<button class="fold qd" data-det="${q.id}" title="Alle Details zu diesem Film">ⓘ Details</button></div>
       <div class="bar"><i style="width:${q.prog*100}%"></i></div></div>`});
   qPatch($('#queue'),show.map(q=>q.id),qRows,many?`<button class="qmore" id="qMore">${QOPEN?'▴ Liste einklappen':`▾ Alle ${Q.length} Dateien anzeigen (${Q.length-show.length} weitere)`}</button>`:'');
   const qm=$('#qMore');if(qm)qm.onclick=()=>{QOPEN=!QOPEN;KV.set('bvc-qopen',QOPEN?'1':'0');renderQ()};
   $$('#queue [data-pick]').forEach(b=>{b.onclick=e=>e.stopPropagation();b.onchange=()=>{const q=Q.find(x=>x.id==b.dataset.pick);if(q){q.off=!b.checked;renderQ()}}});
   $$('#queue [data-fq]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.fq);if(q){q.forceQ=!q.forceQ;if(q.state==='skip'&&q.forceQ)q.state='wait';renderQ()}});
+  $$('#queue [data-fs]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=Q.find(x=>x.id==b.dataset.fs);if(q){q.forceSnd=true;q.sndDone='';if(q.state==='skip')q.state='wait';renderQ()}});
   $$('#queue [data-det]').forEach(b=>b.onclick=e=>{e.stopPropagation();openDet(+b.dataset.det)});
   try{qdRender();detRefresh();qBadge();apMini()}catch(e){}
   }
@@ -2367,7 +2368,7 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet-netz':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
       r.jobs.filter(j=>j.slot==='mini').forEach(j=>by.set(String(j.src||'').toLowerCase(),j));let ch=false;
       Q.forEach(q=>{if(!q.mini)return;const j=by.get(String(q.path||'').toLowerCase());if(!j||(q.ignJ&&q.ignJ===j.id))return;const s=SM[j.state]||q.state,p=(j.pct||0)/100;if(s==='err'&&j.error&&q.err!==j.error){q.err=j.error;ch=true}
-        if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;const el=document.querySelector(`.qi[data-id="${q.id}"] .bar i`);if(el)el.style.width=p*100+'%';else ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size;try{missFeed(j.out,j.size)}catch(e){}}});
+        if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;const el=document.querySelector(`.qi[data-id="${q.id}"] .bar i`);if(el)el.style.width=p*100+'%';else ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size;try{missFeed(j.out,j.size)}catch(e){}setTimeout(sndDbLoad,1500)}});
       if(ch){try{renderQ()}catch(e){}try{mnDraw()}catch(e){}}}}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2())mnModeMark(r.jobs.some(j=>j.slot==='mini'&&['läuft','wartet','fertig-lokal','wartet-neu','wartet-netz'].includes(j.state)))}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2()&&$('#mnMonCard')){const j=r.jobs.find(x=>x.slot==='mini'&&x.state==='läuft');
@@ -3939,6 +3940,15 @@ async function realStart(opts){
   catch(e){console.error(e);log('bad','Start fehlgeschlagen: '+esc(e.message||String(e)));RUN.on=false;$('#bStart').disabled=!Q.length;$('#bPause').disabled=true;$('#bStop').disabled=true;try{pgEnd('stop')}catch(_){}toast('Umwandlung konnte nicht starten: '+(e.message||e))}
 }
 
+/* ---------- 3.0.55: Datenbank „Ton neu“ (aus dem Film-Protokoll): welche Filme haben schon den neuen Ton/das neue Bild ---------- */
+let SNDDB={src:new Set(),out:new Set(),n:0};
+const SNDRX=/\((Schärfe \+ Ton|Schärfe|Ton)\)\.[^.\/\\]+$/i,lkp=x=>String(x||'').replace(/\\/g,'/').toLowerCase();
+async function sndDbLoad(){if(!REAL)return;try{const r=await api('/api/actlog',{sd:true});SNDDB={src:new Set(),out:new Set(),n:0};
+  (r.items||[]).forEach(x=>{if(x.src)SNDDB.src.add(lkp(x.src));if(x.path)SNDDB.out.add(lkp(x.path));SNDDB.n++})}catch(e){}}
+function sndSkip(q){if(q.forceSnd)return '';const p=lkp(q.path);
+  if(SNDDB.out.has(p)||SNDRX.test(q.name||''))return 'Ton schon neu gemacht (das ist schon die neue Datei)';
+  if(SNDDB.src.has(p))return 'Ton schon neu gemacht (es gibt schon eine neue Datei davon)';return ''}
+setTimeout(sndDbLoad,3000);
 /* ---------- Schärfe + Ton neu rechnen (Echo Show: H.265 Main 8 Bit, nur AAC Stereo 48 kHz – feste Vorgabe) ---------- */
 const SHL={'1':{n:'Leicht',a:.5},'2':{n:'Stark',a:1},auto:{n:'KI automatisch',a:0}};
 function shAuto(q){const px=(q.w||1920)*(q.h||1080),fps=q.fps||25,bpp=(q.size||0)*8/Math.max(1,px*fps*(q.dur||1));
@@ -3962,7 +3972,7 @@ function shJob(q,o,w){
   const base=cpName(q,'auto').replace(/\.[^.]+$/,'').replace(/ \((Schärfe|Ton|Schärfe \+ Ton)\)$/,'')+suf+'.mkv';
   const passes=[[...(w&&w.slot==='mini'?['-vaapi_device',w.dev]:[]),'-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI','{OUT}']];
   const [outW,outH]=enc?cpDim(q):[q.w,q.h];
-  return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:cpEst(q,{video:enc},'auto'),score:95,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true};
+  return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:cpEst(q,{video:enc},'auto'),score:95,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true,sdet:[o.img.on?'Bild nachgeschärft ('+(o.img.lvl==='auto'?'KI':SHL[o.img.lvl].n)+')':'',o.snd.on?'Ton aufbereitet (Stimmen im Vordergrund)':''].filter(Boolean).join(' · ')||'Format Echo Show'};
 }
 async function shStart(list,o){
   if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
@@ -4005,6 +4015,8 @@ async function realStart0(opts){
   if(!RUN.on)Q.forEach(q=>{if(q.state==='queued'||q.state==='run'){q.state='wait';q.prog=0}}); /* hängengebliebene Reste (z. B. abgebrochener Extern) wieder startbar */
   const side=opts.only?null:(isMini2()?'mini':'main');
   let todo=Q.filter(q=>(side==='main'?!q.mini:side==='mini'?q.mini:true)&&(opts.snd?!['run','queued'].includes(q.state):!['done','run','queued'].includes(q.state))&&!(q.bad&&!q.force)&&(opts.only?opts.only.has(q.id):!q.off));
+  if(!opts.snd)todo=todo.filter(q=>{const r=sndSkip(q);if(r){q.state='skip';q.run=null;q.sndDone=r;q.skipped=true;return false}q.sndDone='';return true});
+  if(!opts.snd&&Q.some(q=>q.sndDone))renderQ();
   if(!todo.length){const ob=opts.only?Q.filter(q=>opts.only.has(q.id)):[],nd=ob.filter(q=>q.state==='done').length,nb=ob.filter(q=>q.bad&&!q.force).length;const t=opts.snd?'Keine Datei ausgewählt.':ob.length?`Nichts zu tun – ${nd} schon fertig, ${nb} defekt/nicht lesbar.`:'Nichts zu tun – keine ausgewählte Datei offen.';log('ok',t);toast(t);return}
   if(!opts.snd&&todo.length&&todo.every(q=>q.mini)&&!MINIST()){ /* Manuell im Extern: Format wählt der Nutzer selbst im Studio – keine Frage, kein Zwangsformat. 3.0.30: Extern fragt IMMER erst nach dem Format – in beiden Fenstern (Start kann vom Hauptfenster kommen) */
     if(!window.EXT_FMT_OK){if(window.EXT_ASKING)return;const v=await extFmtAsk(todo.length);if(v===null)return;window.EXT_FMT_OK=true;try{if(isMini2())mnFmtApply()}catch(e){}}
@@ -4070,7 +4082,7 @@ async function vmSearch(pl,s){
 async function realRun(pl,s,startMsg){
   USER_ABORT=false;
   const items=pl.plan.map(p=>{p.q.a=p.a;p.q.run=p.a;p.q.slot=p.slot;return {id:p.q.fid,passes:p.a.job.passes,outname:p.a.job.outname,outdir:settings().out.dir,beside:!settings().out.dir,slot:p.slot,
-    kind:p.a.compat?'compat':p.a.snd?'snd':'video',after:!!(p.a.snd&&!p.a.compat&&p.slot!=='cpu'),echo:!!p.a.echo,enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
+    kind:p.a.compat?'compat':p.a.snd?'snd':'video',after:!!(p.a.snd&&!p.a.compat&&p.slot!=='cpu'),echo:!!p.a.echo,sdet:p.a.sdet||'',enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
   if(pl.slots.length>1){log('ai','KI verteilt: '+pl.plan.map(p=>`${esc(p.q.name)} → ${wIcon(p.slot)} ${esc(wName(p.slot))}${p.slot==='cpu'?' (x265)':''}`).join(' · '));
     if(pl.single>pl.par*1.1)log('ai',`Geschätzt fertig in ${fmtT(pl.par)} statt ${fmtT(pl.single)} nacheinander.`)}
   try{const r=await api('/api/convert',{items});r.jobs.forEach((j,i)=>{const q=pl.plan[i].q;q.jid=j.id;q.state='queued';q.prog=0})}
@@ -4526,6 +4538,7 @@ async function actOpen(){
   const slot=x=>{try{const n=typeof wName==='function'?wName(x):'';if(n&&n!==x)return n}catch(e){}return ({cpu:'Prozessor',gpu1:'Grafikkarte',gpu2:'Grafikkarte 2',mini:'Extern'})[x]||x||''};
   const dt=t=>new Date(t*1000).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
   const det=x=>{
+    if(tab==='sd'&&x.sd)return `${esc(x.sd)} · Aus: ${esc(x.srcname||'?')} · ${fmtMB((x.size||0)/1048576)}`;
     if(x.kind==='umgewandelt'){const sv=x.ssize&&x.size?Math.round((1-x.size/x.ssize)*100):null;
       return `Aus: ${esc(x.srcname||'?')}${x.ssize?' ('+fmtMB(x.ssize/1048576)+')':''} → neu ${fmtMB((x.size||0)/1048576)}${sv!==null?` (${sv>=0?'−':'+'}${Math.abs(sv)} %)`:''}${x.secs?' · '+fmtT(x.secs):''} · ${esc(slot(x.by))}${x.mode==='compat'?' · Geräte-Kopie':''}${x.q?' · Note '+x.q:''}`}
     if(x.kind==='gelöscht')return `Gelöscht von: <b style="color:var(--text)">${esc(x.by||'unbekannt')}</b> · ${esc(x.where||'')}${x.size?' · '+fmtMB(x.size/1048576):''}`;
@@ -4533,9 +4546,9 @@ async function actOpen(){
   let tab='all',q='',lim=300;
   const draw=()=>{
     const cnt=k=>items.filter(x=>x.kind===k).length;
-    $('#alTabs').innerHTML=[['all','Alle',items.length],['umgewandelt','Umgewandelt',cnt('umgewandelt')],['gelöscht','Gelöscht',cnt('gelöscht')],['wiederhergestellt','Wiederhergestellt',cnt('wiederhergestellt')]]
+    $('#alTabs').innerHTML=[['all','Alle',items.length],['umgewandelt','Umgewandelt',cnt('umgewandelt')],['gelöscht','Gelöscht',cnt('gelöscht')],['wiederhergestellt','Wiederhergestellt',cnt('wiederhergestellt')],['sd','Ton neu',items.filter(x=>x.sd).length]]
       .map(([k,t,n])=>`<button type="button" class="btn sm ${tab===k?'pri':''}" data-at="${k}">${t} (${n})</button>`).join(' ');
-    const l=items.filter(x=>(tab==='all'||x.kind===tab)&&(!q||(x.name+' '+(x.srcname||'')+' '+(x.by||'')).toLowerCase().includes(q)));
+    const l=items.filter(x=>(tab==='all'||(tab==='sd'?!!x.sd:x.kind===tab))&&(!q||(x.name+' '+(x.srcname||'')+' '+(x.by||'')).toLowerCase().includes(q)));
     $('#alList').innerHTML=l.length?l.slice(0,lim).map(x=>{const k=KIND[x.kind]||['📄',x.kind];
       return `<div class="row" style="gap:10px;flex-wrap:nowrap;border-top:1px solid var(--line);padding:7px 0;align-items:flex-start"><span style="width:20px;text-align:center">${k[0]}</span><span style="flex:1;min-width:0"><b style="color:var(--text);display:block;overflow-wrap:anywhere">${esc(x.name)}</b><span class="muted" style="font-size:12px;display:block">${det(x)}</span></span><span class="muted" style="white-space:nowrap;font-size:12px;text-align:right">${k[1]}<br>${dt(x.t)}</span></div>`}).join('')
       +(l.length>lim?`<div style="padding:10px 0"><button type="button" class="btn sm" id="alMore">Mehr anzeigen (${l.length-lim})</button></div>`:''):`<div class="muted" style="padding:10px 0">${items.length?'Nichts gefunden.':'Noch keine Einträge – ab jetzt wird jede Umwandlung und jedes Löschen hier festgehalten.'}</div>`;
