@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.42'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.43'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1743,7 +1743,10 @@ def mini_mounts_check():
     return out
 
 
-def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True):
+SETUP = {}
+
+
+def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True, emit=None):
     """2.14.9: richtet den Extern selbst ein (NAS fest einbinden + Grafik-Treiber).
     Passwörter werden NUR für diesen einen Aufruf benutzt, nie gespeichert oder protokolliert
     (das NAS-Passwort landet nur in /root/.nas-zugang auf dem Extern, chmod 600)."""
@@ -1751,17 +1754,28 @@ def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True):
     c = mini_conf()
     u = c['user'] or 'butchies'
     b64 = lambda t: base64.b64encode(t.encode('utf-8')).decode()
-    L = ['set -u', 'export DEBIAN_FRONTEND=noninteractive', 'echo "@@ Pakete werden installiert …"',
+    L = ['set -u', 'export DEBIAN_FRONTEND=noninteractive', 'echo "@@ 1/5 Pakete installieren (kann 1–2 Minuten dauern) …"',
          'apt-get update -qq >/dev/null 2>&1 || true',
          'apt-get install -y -qq cifs-utils %s >/dev/null 2>&1 && echo "OK Pakete" || echo "FEHLER Pakete"' % ('mesa-va-drivers vainfo' if va else ''),
          'usermod -aG render,video %s && echo "OK Grafik-Freigabe"' % shlex_q(u)]
+    L.append('echo "@@ 2/5 NAS-Zugang speichern …"')
     if nas_user:
         L.append('echo %s | base64 -d > /root/.nas-zugang && chmod 600 /root/.nas-zugang && echo "OK NAS-Zugang"'
                  % shlex_q(b64('username=%s\npassword=%s\n' % (nas_user, nas_pw or ''))))
     # alle früher von uns eingetragenen NAS-Zeilen entfernen (z. B. altes /mnt/public)
-    L += ["for p in $(awk '/credentials=\\/root\\/\\.nas-zugang/ {print $2}' /etc/fstab); do umount -l \"$(printf '%b' \"$p\")\" 2>/dev/null; done; true",
+    L += ['echo "@@ 3/5 NAS-Ordner dauerhaft eintragen …"',
+          "for p in $(awk '/credentials=\\/root\\/\\.nas-zugang/ {print $2}' /etc/fstab); do umount -l \"$(printf '%b' \"$p\")\" 2>/dev/null; done; true",
           "sed -i '\\#credentials=/root/.nas-zugang#d' /etc/fstab"]
-    for m in c['map']:
+    maps = list(c['map'])
+    if not maps:   # noch nichts eingetragen: die bekannten NAS-Ordner des Nutzers verwenden und merken
+        maps = [['\\\\MYCLOUDEX2ULTRA\\Public\\FULL HD CINEMA', '/mnt/cinema'], ['\\\\MYCLOUDEX2ULTRA\\Public\\Serien', '/mnt/serien']]
+        try:
+            update_config(mini=dict(load_config().get('mini') or {}, map=maps))
+        except Exception:  # noqa: BLE001
+            pass
+        if emit:
+            emit(line='INFO Keine Ordner eingetragen – nehme FULL HD CINEMA und Serien')
+    for m in maps:
         win, lin = str(m[0]), str(m[1]).rstrip('/') or '/'
         mm = re.match(r'^\\\\([^\\]+)\\([^\\]+)(.*)$', win.replace('/', '\\'))
         if not mm:
@@ -1775,21 +1789,41 @@ def mini_autosetup(sudo_pw, nas_user, nas_pw, va=True):
               "sed -i %s /etc/fstab" % shlex_q('\\#%s cifs#d' % lp.replace('\\', '\\\\')),
               'echo %s | base64 -d >> /etc/fstab' % shlex_q(b64(line + '\n')),
               'umount -l %s 2>/dev/null; true' % shlex_q(lin)]
-    L += ['systemctl daemon-reload', 'mount -a 2>&1 | grep -v "^$" | sed "s/^/INFO /"']
-    for m in c['map']:
+    L += ['echo "@@ 4/5 NAS wird eingebunden …"', 'systemctl daemon-reload', 'mount -a 2>&1 | grep -v "^$" | sed "s/^/INFO /"']
+    L.append('echo "@@ 5/5 Prüfe, ob die Ordner erreichbar sind …"')
+    for m in maps:
         lin = str(m[1]).rstrip('/') or '/'
         L.append('if [ -n "$(ls -A %s 2>/dev/null | head -1)" ]; then echo "OK NAS %s"; else echo "FEHLER NAS %s nicht erreichbar (Benutzer/Passwort vom NAS prüfen)"; fi' % (shlex_q(lin), lin, lin))
     if va:
         L.append('if vainfo 2>/dev/null | grep -q "HEVCMain.*EncSlice"; then echo "OK Grafik HEVC"; else echo "INFO Grafik: vainfo zeigt kein HEVC-Umwandeln"; fi')
     script = '\n'.join(L) + '\n'
+    def say(**kw):
+        if emit:
+            emit(**kw)
+    say(step=0, phase='Verbinde mit dem Extern …')
+    out = ''
     try:
-        r = subprocess.run(ssh_base(c) + ["sudo -S -p '' bash -s"], input=((sudo_pw or '') + '\n' + script).encode('utf-8'),
-                           capture_output=True, timeout=900, **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
-        out = (r.stdout or b'').decode('utf-8', 'replace') + (r.stderr or b'').decode('utf-8', 'replace')
-    except subprocess.TimeoutExpired:
-        return {'ok': False, 'lines': ['FEHLER Zeitüberschreitung']}
+        pr = subprocess.Popen(ssh_base(c) + ["sudo -S -p '' bash -s"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
+        pr.stdin.write(((sudo_pw or '') + '\n' + script).encode('utf-8'))
+        pr.stdin.close()
+        t0 = time.time()
+        for raw in pr.stdout:
+            ln = raw.decode('utf-8', 'replace').strip()
+            out += ln + '\n'
+            if ln.startswith('@@'):
+                m2 = re.match(r'^@@ (\d)/5 (.*)$', ln)
+                say(step=int(m2.group(1)) if m2 else None, phase=(m2.group(2) if m2 else ln[3:]))
+            elif ln.startswith(('OK', 'FEHLER', 'INFO')):
+                say(line=ln)
+            if time.time() - t0 > 900:
+                pr.kill()
+                return {'ok': False, 'lines': ['FEHLER Zeitüberschreitung']}
+        pr.wait(timeout=30)
     except OSError as e:
         return {'ok': False, 'lines': ['FEHLER ' + str(e)]}
+    except subprocess.TimeoutExpired:
+        return {'ok': False, 'lines': ['FEHLER Zeitüberschreitung']}
     lines = [x.strip() for x in out.splitlines() if x.strip() and not x.startswith('@@')]
     if any('incorrect password' in x.lower() or 'falsches passwort' in x.lower() or 'sorry, try again' in x.lower() for x in lines):
         return {'ok': False, 'lines': ['FEHLER Passwort vom Extern ist falsch.']}
@@ -3749,7 +3783,30 @@ class Handler(BaseHTTPRequestHandler):
                     update_config(mini_bw=max(0, int(fnum(d.get('v'), 100))))
                     return self.send_json(200, {'ok': True, 'bw': mini_bw()})
                 if act == 'autosetup':
-                    return self.send_json(200, mini_autosetup(str(d.get('sudo') or ''), str(d.get('nasuser') or '').strip(), str(d.get('naspass') or ''), bool(d.get('va', True))))
+                    if SETUP.get('run'):
+                        return self.send_json(200, {'ok': True, 'started': False})
+                    SETUP.update(run=True, step=0, phase='Starte …', lines=[], result=None)
+                    args = (str(d.get('sudo') or ''), str(d.get('nasuser') or '').strip(), str(d.get('naspass') or ''), bool(d.get('va', True)))
+
+                    def _emit(step=None, phase=None, line=None):
+                        if step is not None:
+                            SETUP['step'] = step
+                        if phase:
+                            SETUP['phase'] = phase
+                        if line:
+                            SETUP['lines'].append(line)
+
+                    def _go():
+                        try:
+                            SETUP['result'] = mini_autosetup(*args, emit=_emit)
+                        except Exception as e:  # noqa: BLE001
+                            SETUP['result'] = {'ok': False, 'lines': ['FEHLER ' + str(e)]}
+                        SETUP['run'] = False
+                    threading.Thread(target=_go, daemon=True).start()
+                    return self.send_json(200, {'ok': True, 'started': True})
+                if act == 'autosetup_state':
+                    return self.send_json(200, {'run': bool(SETUP.get('run')), 'step': SETUP.get('step', 0), 'phase': SETUP.get('phase', ''),
+                                                'lines': list(SETUP.get('lines', [])), 'result': SETUP.get('result')})
                 if act == 'mounts':
                     return self.send_json(200, {'ok': True, 'mounts': mini_mounts_check(), 'user': mini_conf().get('user') or ''})
                 if act == 'nassetup':

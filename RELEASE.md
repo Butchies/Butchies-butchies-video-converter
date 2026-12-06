@@ -1,4 +1,8 @@
 **Neu in 1.0 – Final**
+- **NAS-Ordner selbst hinzufügen:** Im Fenster „Netzwerk“ gibt es jetzt eine Ordner-Liste statt des Textfelds. Neuen Ordner eintragen, „Hinzufügen“ drücken, „Einbindung einrichten“ – fertig. Bei jedem Ordner steht, ob er auf dem Extern eingebunden ist.
+- **Netzwerk liegt jetzt in den Einstellungen** als ein Punkt („Netzwerk“ → „Netzwerk-Einstellungen öffnen“). Im Extern-Fenster gibt es dafür keine zweite Stelle mehr.
+- **NAS-Einbindung auf dem Extern zeigt jetzt live, was passiert:** „Schritt 3 von 5“ mit Balken und Meldungen. Das Fenster ist größer, scrollbar und in zwei klare Schritte (Extern-PC, NAS) geteilt. Der NAS-Benutzer ist nicht mehr mit „sshd“ vorbelegt.
+- **Ordner werden wirklich eingebunden:** Vorher passierte nichts, wenn keine Ordner-Zuordnung eingetragen war. Jetzt wird die Zuordnung aus dem Fenster zuerst gespeichert, und ohne Eintrag werden FULL HD CINEMA und Serien verwendet.
 - **Ein Fenster „Netzwerk“:** Alle Netzwerk-Einstellungen sind jetzt an einer Stelle, sauber in fünf Abschnitte sortiert (Verbindung zum Extern, NAS-Ordner, NAS-Überwachung, Kopieren aufs NAS, Verhalten bei Netzausfall). Neu darin: „Einbindung prüfen“ und „Einbindung einrichten“ für die NAS-Ordner auf dem Extern. Ohne Emojis, im gewohnten Design.
 - **Fertiger Film bleibt nicht mehr als „.teil“ liegen:** Ist die fertige Datei beim Umbenennen kurz gesperrt (z. B. durch Emby oder einen NAS-Scan, „WinError 32“), versucht das Programm es bis zu 10 Minuten alle 5 Sekunden erneut.
 - **Keine falsche „Grafikkarte“-Meldung mehr** bei Netz- oder Schreibfehlern. Solche Fehler gelten als Netzausfall (warten, neu versuchen).

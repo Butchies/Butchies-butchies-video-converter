@@ -704,6 +704,7 @@ body.mini2 #hdrExt{display:inline-flex;align-items:center;gap:6px;margin-left:8p
 .mn-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:46vh;overflow:auto}.mn-it{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:7px 9px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-width:0}
 .mn-it .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.mn-it .pr{grid-column:2/4;height:6px;border-radius:6px;background:var(--panel2);overflow:hidden}.mn-it .pr i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.mn-it small{color:var(--muted)}
 .mn-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mn-k>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;min-width:0}.mn-k b{font-size:19px;display:block}
+.nwlist{display:flex;flex-direction:column;gap:6px}.nwrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}.nwrow .p{flex:1;min-width:0;word-break:break-all;font-size:13px}.nwrow .p small{display:block;color:var(--muted)}.nwrow .st{font-size:12px;font-weight:700;white-space:nowrap}.nwrow .st.ok{color:var(--ok,#16a34a)}.nwrow .st.no{color:var(--bad,#dc2626)}
 .nwsec{display:flex;flex-direction:column;gap:8px}.nwsec>b{font-size:14px}.nwsec>small{color:var(--muted);line-height:1.45}.nwsec select{font:inherit;font-weight:400;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}.nwchk{flex-direction:row!important;align-items:center;gap:8px!important;font-weight:400!important;flex-wrap:nowrap}.nwchk input{flex:none}
 .mn-form{display:flex;flex-direction:column;gap:12px;padding:4px 2px}.mn-form label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13px}.mn-form input,.mn-form textarea{font:inherit;font-weight:400;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
 .mn-cmd{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);font-family:var(--fm);font-size:12px;word-break:break-all;user-select:all}
@@ -1036,8 +1037,8 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
         <div class="f" style="margin-bottom:10px"><label>🤖 Auto-Nachschub</label><label class="chk" style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12px"><input type="checkbox" id="extAuto"> <span>Extern holt sich selbst je <input type="number" id="extAutoN" min="1" value="5" style="width:48px;padding:1px 4px"> offene Filme aus dem Format-Scan (Ordner B) und startet sie. Wenn die fertig sind, kommen die nächsten. Filme, die schon in einer Liste stehen, nimmt er nie.</span></label><div class="hint" id="extAutoSt"></div></div><div class="f" style="margin-bottom:10px"><label>Wer arbeitet mit?</label><div id="mnWho2" class="trk"></div></div><div class="f" style="margin-bottom:10px"><label>Verteilung</label><select id="mnDist"><option value="auto">KI: wählt pro Film Grafikkarte oder Prozessor</option><option value="fast">So schnell wie möglich (Grafikkarte)</option><option value="quality">Beste Qualität (nur Prozessor, x265)</option></select></div><div class="hint" id="mnWhoInfo2" style="margin:0 0 12px"></div>
         <div class="arows">
           <div class="arow" style="display:none"><div class="ahead"><span class="aic">🌍</span><div class="atx"><b>Format</b><small id="mnFmt">–</small></div><select id="mnFmtSel" style="width:auto;max-width:210px"><option value="auto">Automatisch (KI entscheidet)</option><option value="h265">Echo Show (8 Bit + AAC Stereo)</option><option value="h264">Alle Geräte (H.264 · 8 Bit + AAC)</option><option value="">wie gewohnt</option></select></div></div>
-          <div class="arow"><div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ordner-Zuordnung</b><small id="mnMapSum">–</small></div><button type="button" class="btn sm pri" id="mnMapBtn">📁 Ordner ändern</button></div></div>
-          <div class="arow"><div class="ahead"><span class="aic">🔌</span><div class="atx"><b>Extern &amp; Zugang</b><small id="mnHostSum">–</small></div><button type="button" class="btn sm pri" id="mnSet">Netzwerk</button></div></div>
+          <div class="arow" style="display:none"><div class="ahead"><span class="aic">📁</span><div class="atx"><b>Ordner-Zuordnung</b><small id="mnMapSum">–</small></div><button type="button" class="btn sm pri" id="mnMapBtn">📁 Ordner ändern</button></div></div>
+          <div class="arow" style="display:none"><div class="ahead"><span class="aic">🔌</span><div class="atx"><b>Extern &amp; Zugang</b><small id="mnHostSum">–</small></div><button type="button" class="btn sm pri" id="mnSet">Netzwerk</button></div></div>
         </div>
         <div class="hint" style="margin:10px 0 0">Das Format fragt der Extern vor jedem Start selbst (Fenster mit 60 Sekunden, Standard: Automatisch).</div>
       </div>
@@ -1221,9 +1222,11 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
       <div class="row" style="gap:8px"><button class="btn sm" id="msKey">Schlüssel erzeugen</button><button class="btn sm" id="msCopy" hidden>Befehl kopieren</button><button class="btn sm pri" id="msProbe">Verbindung prüfen</button></div>
       <code id="msCmd" class="mn-cmd" hidden></code>
       <div id="msSteps" class="mn-steps"><small style="color:var(--muted)">Noch nicht geprüft.</small></div></div>
-    <div class="card nwsec"><b>2 · NAS-Ordner auf dem Extern</b><small>Welcher Windows-Ordner liegt auf dem Extern wo. Eine Zeile je Ordner, zum Beispiel <code>\\MYCLOUDEX2ULTRA\Public\Serien = /mnt/serien</code>.</small>
-      <textarea id="msMap" rows="3" placeholder="\\NAS\Public = /mnt/nas/Public"></textarea>
-      <div class="row" style="gap:8px"><button class="btn sm" id="msMnt">Einbindung prüfen</button><button class="btn sm" id="msMntSet">Einbindung einrichten</button></div></div>
+    <div class="card nwsec"><b>2 · NAS-Ordner auf dem Extern</b><small>Diese Ordner vom NAS sind auf dem Extern eingebunden. Neuen Ordner unten eintragen, dann „Einbindung einrichten“ drücken.</small>
+      <div id="nwList" class="nwlist"></div>
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><input id="nwAdd" style="flex:1;min-width:0" placeholder="Neuer Ordner, z. B. \\MYCLOUDEX2ULTRA\Public\Serien"><button class="btn sm pri" id="nwAddB">Hinzufügen</button></div>
+      <textarea id="msMap" rows="3" hidden></textarea>
+      <div class="row" style="gap:8px"><button class="btn sm" id="msMnt">Einbindung prüfen</button><button class="btn sm pri" id="msMntSet">Einbindung einrichten</button></div></div>
     <div class="card nwsec"><b>3 · NAS-Überwachung</b><small>Zeigt Auslastung und Wärme des NAS im Extern-Fenster. Einmalig einrichten, bleibt auch nach einem NAS-Neustart.</small>
       <div class="row" style="gap:8px"><button class="btn sm" id="msNas">PowerShell öffnen und einrichten</button></div></div>
     <div class="card nwsec"><b>4 · Kopieren aufs NAS</b><small>Bremse fürs Holen und Zurückkopieren, damit das Netzwerk nicht ausgelastet wird.</small>
@@ -2358,6 +2361,9 @@ function extResume(){if(window.EXT_RESTORED)return;window.EXT_RESTORED=true;let 
 setInterval(()=>{try{if(REAL&&!FRUN&&FMT.size&&(DIR.B||[]).length)fmtScan()}catch(e){}},3600000);
 /* Optionen 1 + 2 in den Einstellungen */
 function viewOpts(){document.body.classList.toggle('apcompact',KV.get('bvc-apcompact')==='1');document.body.classList.toggle('cmpcompact',KV.get('bvc-cmpcompact')==='1');
+  {const sn=$('#sdBody');if(sn&&!$('#nwOpts')){const d=document.createElement('div');d.className='stsec';d.id='nwOpts';
+    d.innerHTML='<h3>🖧 Netzwerk</h3><p class="hint" style="margin:0 0 8px">Verbindung zum Extern, NAS-Ordner, NAS-Überwachung, Kopier-Bremse und Verhalten bei Netzausfall – alles an einer Stelle.</p><button type="button" class="btn sm pri" id="nwOpen">Netzwerk-Einstellungen öffnen</button>';
+    sn.appendChild(d);$('#nwOpen').onclick=()=>{try{$('#setDlg').close()}catch(e){}msOpen()}}}
   const sd=$('#sdBody');if(sd&&!$('#vwOpts')){const d=document.createElement('div');d.className='stsec';d.id='vwOpts';
     d.innerHTML=`<h3>Ansicht</h3><label class="chk"><input type="checkbox" id="vwAp"> Autopilot kompakt (nur „Alles Auto“-Zeile, Details per Klick)</label><label class="chk" style="margin-top:6px"><input type="checkbox" id="vwCmp"> Ordner-Abgleich kompakt (Status-Spalte kurz, Klick klappt auf)</label>`;
     sd.appendChild(d);const a=$('#vwAp'),c=$('#vwCmp');a.checked=KV.get('bvc-apcompact')==='1';c.checked=KV.get('bvc-cmpcompact')==='1';
@@ -2547,16 +2553,28 @@ function mnGuessMap(i){const win=[];try{[SRC&&SRC.A,SRC&&SRC.B,$('#oDir').value]
   const out=[],seen=new Set();for(const w of win){const base=w.split('\\').pop().toLowerCase();if(!base||seen.has(w))continue;
     const hit=(i.dirs||[]).find(d=>d.split('/').pop().toLowerCase()===base);if(hit){seen.add(w);out.push([w,hit])}}return out}
 /* Verbinden-Fenster mit KI-Prüfung */
+function nwMaps(){return $('#msMap').value.split('\n').map(l=>l.split('=').map(x=>x.trim())).filter(a=>a.length===2&&a[0]&&a[1])}
+function nwRender(st){const L=nwMaps(),box=$('#nwList');if(!box)return;
+  if(!L.length){box.innerHTML='<small style="color:var(--muted)">Noch kein Ordner eingetragen.</small>';return}
+  box.innerHTML=L.map((m,i)=>{const x=st&&st.find(k=>(k.lin||'').replace(/\/$/,'')===m[1].replace(/\/$/,''));const t=x?(x.ok?'<span class="st ok">eingebunden</span>':'<span class="st no">fehlt auf dem Extern</span>'):'';
+    return `<div class="nwrow"><div class="p">${esc(m[0])}<small>auf dem Extern: ${esc(m[1])}</small></div>${t}<button class="btn sm" data-nwdel="${i}">Entfernen</button></div>`}).join('');
+  box.querySelectorAll('[data-nwdel]').forEach(b=>b.onclick=async()=>{const l=nwMaps();l.splice(+b.dataset.nwdel,1);$('#msMap').value=l.map(a=>a.join(' = ')).join('\n');try{await msSave(MN.conf.on)}catch(e){}nwRender(st)})}
+async function nwCheck(){let r=null;try{r=await api('/api/mini',{action:'mounts'})}catch(e){}nwRender(r&&r.mounts)}
 function nwInit(){if(window._nwI)return;window._nwI=1;
+  $('#nwAddB').onclick=async()=>{let v=$('#nwAdd').value.trim().replace(/\//g,'\\').replace(/^"|"$/g,'');if(!/^\\\\[^\\]+\\[^\\]+/.test(v)){toast('Bitte den Ordner so eintragen: \\\\NAS\\Freigabe\\Ordner');return}
+    v=v.replace(/\\+$/,'');const last=v.split('\\').pop().toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-').replace(/^-+|-+$/g,'')||'nas';let lin='/mnt/'+last;const L=nwMaps();
+    if(L.some(a=>a[0].toLowerCase()===v.toLowerCase())){toast('Dieser Ordner ist schon eingetragen.');return}
+    let n=2;while(L.some(a=>a[1]===lin)){lin='/mnt/'+last+n++}
+    L.push([v,lin]);$('#msMap').value=L.map(a=>a.join(' = ')).join('\n');$('#nwAdd').value='';try{await msSave(MN.conf.on)}catch(e){}nwRender();$('#nwAdd').value='';toast('Eingetragen. Jetzt „Einbindung einrichten“ drücken.')};
   $('#extBw').onchange=e=>api('/api/mini',{action:'bw',v:+e.target.value}).then(r=>toast('Kopier-Bremse: '+(r.bw?r.bw+' Mbit/s':'aus'))).catch(()=>{});
   [['#extOB','mini_batch','Stapel über die SSD'],['#extOH','mini_hold','Intern wartet beim 1. Stapel']].forEach(([id,k,t])=>$(id).onchange=e=>api('/api/mini',{action:'opt',k,v:e.target.checked}).then(()=>toast(t+': '+(e.target.checked?'an':'aus'))).catch(()=>{}));
-  $('#msMnt').onclick=async()=>{const t=$('#msMnt');t.disabled=true;t.textContent='prüfe …';let r=null;try{r=await api('/api/mini',{action:'mounts'})}catch(e){}t.disabled=false;t.textContent='Einbindung prüfen';
+  $('#msMnt').onclick=async()=>{try{await msSave(MN.conf.on)}catch(e){}const t=$('#msMnt');t.disabled=true;t.textContent='prüfe …';let r=null;try{r=await api('/api/mini',{action:'mounts'})}catch(e){}t.disabled=false;t.textContent='Einbindung prüfen';
     if(!r){toast('Extern nicht erreichbar – Netzwerk und Extern-PC prüfen.');return}
     const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length){toast('NAS-Ordner sind auf dem Extern eingebunden.');return}
     window._exSet=0;extSetup('Der Extern findet den NAS-Ordner '+bad.map(m=>m.win||m.lin).join(', ')+' nicht.',()=>extMountHelp(bad,r.user))};
-  $('#msMntSet').onclick=async()=>{let r=null;try{r=await api('/api/mini',{action:'mounts'})}catch(e){}const l=r&&(r.mounts||[]);window._exSet=0;extSetup('Einbindung der NAS-Ordner auf dem Extern einrichten.',l&&l.length?()=>extMountHelp(l.filter(m=>!m.ok).length?l.filter(m=>!m.ok):l,r.user):null)};
+  $('#msMntSet').onclick=async()=>{try{await msSave(MN.conf.on)}catch(e){}let r=null;try{r=await api('/api/mini',{action:'mounts'})}catch(e){}const l=r&&(r.mounts||[]);window._exSet=0;extSetup('Einbindung der NAS-Ordner auf dem Extern einrichten.',l&&l.length?()=>extMountHelp(l.filter(m=>!m.ok).length?l.filter(m=>!m.ok):l,r.user):null)};
   $('#msNas').onclick=()=>api('/api/mini',{action:'nassetup'}).then(k=>toast(k.ok?'PowerShell geöffnet – nur das NAS-Passwort eintippen.':'Konnte PowerShell nicht öffnen: '+(k.error||'')+(k.file?' (Datei: '+k.file+')':'')))}
-async function msOpen(){nwInit();api('/api/info').then(r=>{if(r&&r.minibw!=null)$('#extBw').value=String(r.minibw);if(r){$('#extOB').checked=!!r.minibatch;$('#extOH').checked=!!r.minihold}}).catch(()=>{});const c=MN.conf||{};$('#msHost').value=c.host||'butchies-ki';$('#msUser').value=c.user||'butchies';$('#msMap').value=(c.map||[]).map(m=>m.join(' = ')).join('\n');
+async function msOpen(){nwInit();setTimeout(()=>{nwRender();nwCheck()},0);api('/api/info').then(r=>{if(r&&r.minibw!=null)$('#extBw').value=String(r.minibw);if(r){$('#extOB').checked=!!r.minibatch;$('#extOH').checked=!!r.minihold}}).catch(()=>{});const c=MN.conf||{};$('#msHost').value=c.host||'butchies-ki';$('#msUser').value=c.user||'butchies';$('#msMap').value=(c.map||[]).map(m=>m.join(' = ')).join('\n');
   $('#msCmd').hidden=$('#msCopy').hidden=true;const d=$('#miniSet');try{d.showModal()}catch(e){d.setAttribute('open','')}}
 const msSave=async(on)=>{const map=$('#msMap').value.split('\n').map(l=>l.split('=').map(x=>x.trim())).filter(a=>a.length===2&&a[0]&&a[1]);
   const r=await api('/api/mini',{action:'save',host:$('#msHost').value.trim(),user:$('#msUser').value.trim(),map,on});MN.conf=r.conf;mnBtn()};
@@ -2585,6 +2603,7 @@ $('#msProbe').onclick=async()=>{const S=$('#msSteps');S.innerHTML='<small>🤖 S
   R.push(['ok',`Empfehlung: ${gpu?'Grafikkarte':'Prozessor'} nutzen, jeder zweite Film vom Haupt-PC geht an den Extern.`]);
   S.innerHTML=R.map(r=>r[0]==='cmd'?`<code class="mn-cmd">${esc(r[1])}</code>`:`<div class="${r[0]}">${r[0]==='ok'?'✓':r[0]==='bad'?'✕':'!'} ${r[1]}</div>`).join('');
   const c=MN.conf.setup||{};c.mode=gpu?'gpu':'cpu';MN.conf.setup=c;await api('/api/mini',{action:'save',setup:c,every:'second'});MN.conf.every='second'};
+{const _pr=$('#msProbe').onclick;$('#msProbe').onclick=async()=>{await _pr();nwRender();nwCheck()}}
 $('#msSave').onclick=async()=>{await msSave(true);if(!MN.ok)await mnProbe();$('#miniSet').close();mnBtn();if(MN.ok)mnOpen()};
 $('#msCancel').onclick=$('#msClose').onclick=()=>$('#miniSet').close();
 $('#mnSet').onclick=msOpen;
@@ -3454,18 +3473,28 @@ function toVaapi(args,a,dev,fam){const A=[...args],drop=new Set(['-preset','-x26
 async function extMountOk(){let r;try{r=await api('/api/mini',{action:'mounts'})}catch(e){return true}
   const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length)return true;extSetup('Der Extern findet den NAS-Ordner '+bad.map(m=>m.win||m.lin).join(', ')+' nicht. Darum wurde für Extern nichts gestartet.',()=>extMountHelp(bad,r.user));return false}
 function extSetup(why,manual){if(window._exSet)return;window._exSet=1;setTimeout(()=>window._exSet=0,30000);
-  const u=(MN.conf&&MN.conf.user)||'butchies';
-  ask('Extern einrichten',`<p>${esc(why||'Der Extern ist noch nicht fertig eingerichtet.')}</p>
-   <p>Das Programm richtet alles selbst ein (NAS fest einbinden, Grafik-Treiber). Es braucht dafür nur deine Anmeldungen – sie werden <b>nicht gespeichert</b>.</p>
-   <label style="display:block;margin:10px 0 4px">Passwort vom Extern (Benutzer „${esc(u)}“)</label><input type="password" id="exPw" style="width:100%" autocomplete="off">
-   <label style="display:block;margin:10px 0 4px">NAS-Benutzer (wie unter Windows)</label><input id="exNu" value="${esc(KV.get('bvc-nasuser')||'')}" style="width:100%" autocomplete="off">
-   <label style="display:block;margin:10px 0 4px">NAS-Passwort</label><input type="password" id="exNp" style="width:100%" autocomplete="off">
-   <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" id="exGo">Jetzt einrichten</button>${manual?'<button class="btn" id="exMan">Befehle selbst eingeben</button>':''}</div>
-   <div id="exOut" class="hint" style="margin-top:10px;white-space:pre-wrap"></div>`,[{t:'Schließen'}]);
+  const u=(MN.conf&&MN.conf.user)||'butchies',nuv0=KV.get('bvc-nasuser')||'',nuv=/^(sshd|root)$/i.test(nuv0)?'':nuv0;
+  ask('Extern einrichten',`<div style="overflow:auto;flex:1;min-height:0;padding-right:4px">
+   <p style="margin:0 0 6px"><b>${esc(why||'Der Extern ist noch nicht fertig eingerichtet.')}</b></p>
+   <p class="hint" style="margin:0 0 12px">Das Programm bindet den NAS-Ordner auf dem Extern selbst ein. Dafür braucht es zwei Anmeldungen. Sie werden nicht gespeichert.</p>
+   <div class="stsec" style="margin-bottom:10px"><h3>1 · Extern-PC</h3>
+    <label style="display:block;margin:0 0 4px">Passwort vom Extern (Benutzer „${esc(u)}“)</label><input type="password" id="exPw" style="width:100%" autocomplete="off"></div>
+   <div class="stsec" style="margin-bottom:10px"><h3>2 · NAS</h3>
+    <p class="hint" style="margin:0 0 8px">Die Anmeldung, mit der du unter Windows das NAS öffnest.</p>
+    <label style="display:block;margin:0 0 4px">NAS-Benutzer</label><input id="exNu" value="${esc(nuv)}" style="width:100%" autocomplete="off">
+    <label style="display:block;margin:10px 0 4px">NAS-Passwort</label><input type="password" id="exNp" style="width:100%" autocomplete="off"></div>
+   <div style="display:flex;gap:8px"><button class="btn pri" id="exGo">Jetzt einrichten</button>${manual?'<button class="btn" id="exMan">Befehle selbst eingeben</button>':''}</div>
+   <div id="exOut" class="hint" style="margin-top:10px;white-space:pre-wrap"></div></div>`,[{t:'Schließen'}]);mdBig();
   setTimeout(()=>{const go=$('#exGo');if($('#exMan'))$('#exMan').onclick=()=>{$('#modal').classList.remove('on');window._exSet=0;manual()};
    go.onclick=async()=>{const pw=$('#exPw').value,nu=$('#exNu').value.trim(),np=$('#exNp').value;if(!pw){toast('Bitte Passwort vom Extern eingeben.');return}
-    go.disabled=true;$('#exOut').textContent='Richte ein … (kann 1–3 Minuten dauern)';
-    let r;try{r=await api('/api/mini',{action:'autosetup',sudo:pw,nasuser:nu,naspass:np,va:true})}catch(e){r={ok:false,lines:['FEHLER '+e]}}
+    go.disabled=true;
+    const draw=(st)=>{const n=st.step||0,pct=Math.round(n/5*100);
+      $('#exOut').innerHTML=`<div style="margin:6px 0 4px"><b>Schritt ${Math.max(n,1)} von 5</b> · ${esc(st.phase||'')}</div><div style="height:10px;border-radius:6px;background:var(--inset);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(pct,4)}%;background:linear-gradient(90deg,var(--a),var(--b,var(--a)));transition:width .4s"></i></div>`+(st.lines||[]).map(l=>`<div style="color:${l.startsWith('OK')?'var(--good,#16a34a)':l.startsWith('FEHLER')?'var(--bad,#dc2626)':'var(--muted)'}">${l.startsWith('OK')?'✓':l.startsWith('FEHLER')?'✕':'·'} ${esc(l.replace(/^(OK|FEHLER|INFO) /,''))}</div>`).join('')};
+    draw({step:0,phase:'Verbinde mit dem Extern …'});
+    let r=null;try{const k=await api('/api/mini',{action:'autosetup',sudo:pw,nasuser:nu,naspass:np,va:true});if(k&&k.started===false){r={ok:false,lines:['FEHLER Es läuft schon eine Einrichtung – bitte kurz warten.']}}
+      else{for(let i=0;i<1000&&!r;i++){await new Promise(z=>setTimeout(z,1000));let st;try{st=await api('/api/mini',{action:'autosetup_state'})}catch(e){continue}
+        if(st.run)draw(st);else if(st.result)r=st.result;else if(i>3)r={ok:false,lines:['FEHLER Keine Antwort']}}}}catch(e){r={ok:false,lines:['FEHLER '+e]}}
+    if(!r)r={ok:false,lines:['FEHLER Zeitüberschreitung']};
     $('#exPw').value='';$('#exNp').value='';if(nu)KV.set('bvc-nasuser',nu);go.disabled=false;
     $('#exOut').innerHTML=(r.lines||[]).map(l=>`<div style="color:${l.startsWith('OK')?'var(--good,#16a34a)':l.startsWith('FEHLER')?'var(--bad,#dc2626)':'var(--muted)'}">${l.startsWith('OK')?'✓':l.startsWith('FEHLER')?'✕':'·'} ${esc(l.replace(/^(OK|FEHLER|INFO) /,''))}</div>`).join('')+(r.ok?'<p style="margin-top:8px"><b>Fertig! Du kannst jetzt im Extern-Fenster Start drücken.</b></p>':'');
     if(r.ok)toast('Extern ist eingerichtet.')}},60)}
