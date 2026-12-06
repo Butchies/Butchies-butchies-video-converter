@@ -1,5 +1,9 @@
 **Neu in 1.0 – Final**
 
+- **„Liste leeren“ löscht die Originale wieder (auch Intern):** Der Pfad der fertigen Datei wurde nur im Extern-Fenster gemerkt. Jetzt prüft das Programm bei jedem Film die neue Datei (da, fertig, gleich lang) und legt das Original in den Papierkorb.
+- **Fertige Datei wird erkannt:** Gibt es die Ausgabedatei (gleicher Name im Ausgabeordner bzw. neben dem Original) schon, wird der Film übersprungen und nicht noch einmal umgewandelt.
+
+
 - **Grafikkarte nur nach deiner Auswahl:** „Schärfe + Ton neu rechnen“ nimmt nur noch die Arbeiter, die du ausgewählt hast, und sucht sich nie selbst eine Grafikkarte aus. Bleibt das Bild unverändert (nur Ton), wird gar keine Grafikkarte benutzt. Der Ton ist immer „KI entscheidet“.
 
 

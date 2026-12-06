@@ -2366,6 +2366,8 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     try{batchWin(r.batch||{})}catch(e){}
     /* 3.0.58: JEDER fertige Film (Intern und Extern) wird sofort mit „Fehlende Filme“ abgeglichen */
     try{window.FED=window.FED||new Set();r.jobs.forEach(j=>{if(j.state==='fertig'&&j.out&&!FED.has(j.id)){FED.add(j.id);missFeed(j.out,j.size)}})}catch(e){}
+    /* 3.0.61: Ausgabe-Pfad jedes fertigen Films (auch Intern) merken – ohne ihn kann „Liste leeren“ das Original nicht prüfen und löschen */
+    try{r.jobs.forEach(j=>{if(j.state==='fertig'&&j.out){const q=Q.find(x=>x.jid===j.id)||Q.find(x=>!x.outPath&&x.state==='done'&&String(x.path||'').toLowerCase()===String(j.src||'').toLowerCase());if(q&&!q.outPath){q.outPath=j.out;q.outSize=j.size;if(!q.jid)q.jid=j.id}}})}catch(e){}
     /* 2.17.12: Extern-Liste mit dem echten Stand vom Server abgleichen (auch nach Neustart / wenn Jobs ohne Verknüpfung laufen) */
     try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet-netz':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
       r.jobs.filter(j=>j.slot==='mini').forEach(j=>by.set(String(j.src||'').toLowerCase(),j));let ch=false;
@@ -4087,6 +4089,13 @@ async function vmSearch(pl,s){
 }
 async function realRun(pl,s,startMsg){
   USER_ABORT=false;
+  /* 3.0.60: Gibt es die fertige Ausgabedatei schon (gleicher Name im Ausgabeordner bzw. neben dem Original), wird der Film übersprungen statt noch einmal umgewandelt */
+  try{const od=settings().out.dir,chk=pl.plan.filter(p=>p.slot!=='mini'&&!p.q.mini&&!p.q.forceQ&&p.a&&p.a.job);
+    if(chk.length){const dirs=chk.map(p=>od||String(p.q.path||'').replace(/[\\/][^\\/]*$/,'')),r=await api('/api/exists',{outdir:od,dirs,names:chk.map(p=>p.a.job.outname)});
+      const gone=new Set();chk.forEach((p,i)=>{if(r.exists[i]&&lqk(dirs[i]+'\\'+p.a.job.outname)!==lqk(p.q.path)){gone.add(p);p.q.state='skip';p.q.run=null;p.q.skipped=true;p.q.cpSkip='schon umgewandelt: '+p.a.job.outname}});
+      if(gone.size){pl.plan=pl.plan.filter(p=>!gone.has(p));log('ok',`${gone.size} Film(e) übersprungen – die fertige Datei gibt es schon.`);
+        if(!pl.plan.length){RUN.on=false;$('#bStart').disabled=false;$('#bStop').disabled=true;renderQ();update();return toast('Nichts umzuwandeln – alle Dateien gibt es schon.')}}}}catch(e){}
+  USER_ABORT=false;
   const items=pl.plan.map(p=>{p.q.a=p.a;p.q.run=p.a;p.q.slot=p.slot;return {id:p.q.fid,passes:p.a.job.passes,outname:p.a.job.outname,outdir:settings().out.dir,beside:!settings().out.dir,slot:p.slot,
     kind:p.a.compat?'compat':p.a.snd?'snd':'video',after:!!(p.a.snd&&!p.a.compat&&p.slot!=='cpu'),echo:!!p.a.echo,sdet:p.a.sdet||'',enc:p.a.snd?'':(p.a.job.vargs[p.a.job.vargs.indexOf('-c:v')+1]||''),score:p.a.score||0}});
   if(pl.slots.length>1){log('ai','KI verteilt: '+pl.plan.map(p=>`${esc(p.q.name)} → ${wIcon(p.slot)} ${esc(wName(p.slot))}${p.slot==='cpu'?' (x265)':''}`).join(' · '));
@@ -4104,7 +4113,7 @@ async function realRun(pl,s,startMsg){
       const ns={läuft:'run','wartet-netz':'run',wartet:'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'}[j.state]||q.state;
       if(ns!==q.state){
         if(ns==='run'){log('',(q.run||q.a).compat?`▶ 🌍 ${esc(q.name)}`:(q.run||q.a).snd?`▶ 🎙️ Ton überarbeiten: ${esc(q.name)}`:`▶ ${esc(q.name)} → ${(q.run||q.a).outW}×${(q.run||q.a).outH}, ${(q.run||q.a).vk} kbit/s`);pts.length=0;warned={}}
-        if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;learnJob(q,j)}
+        if(ns==='done'){log('ok',`✓ Fertig: ${esc(q.name)} · ${fmtMB(j.size/1048576)} → ${esc(j.out)}`);q.out=j.out;q.outPath=j.out;q.outSize=j.size;try{missFeed(j.out,j.size)}catch(e){}learnJob(q,j)}
         if(ns==='err'){q.err=j.error;if(q.mini&&/VA display|vaapi_device|vaInitialize|Device creation failed/i.test(j.error||''))extSetup('Der Extern kann seine Grafikkarte nicht benutzen – der Treiber fehlt.',()=>{window._vaHelp=0;extVaHelp()});log('bad',`✕ Fehler bei ${esc(q.name)}: ${esc((j.error||'').split('\n')[0])}`)}
         if(ns==='stop')log('bad',`Abgebrochen: ${esc(q.name)}`);
         q.state=ns;renderQ();
