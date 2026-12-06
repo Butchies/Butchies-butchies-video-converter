@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Fehlende Filme sofort aktuell:** Ein fertig umgewandelter Film wird gleich in die Ordner-Liste eingetragen und mit „Fehlende Filme“ abgeglichen, ohne neu einzulesen. Der Knopf „Fehlende Filme“ zeigt die Liste sofort, das Neu-Einlesen läuft danach im Hintergrund.
+
 - **Kein Flackern mehr:** Beim Anklicken wird die Liste (auch bei Extern) und die Analyse-Box nicht mehr komplett neu gezeichnet, sondern nur das, was sich wirklich ändert. Markierte Filme (Strg/Shift-Klick) sehen jetzt aus wie die ausgewählte Zeile (blau).
 
 - **Schärfe + Ton neu rechnen (Echo Show):** Neue Datei „… (Schärfe + Ton)“ aus einem fertigen Film, das Original bleibt. Bild und Ton haben getrennte Haken, jeweils „KI entscheidet“ oder eigene Auswahl. Die KI schärft höchstens Leicht bis Mittel, die Stimmen stehen im Vordergrund. Ergebnis immer H.265 Main 8 Bit mit AAC Stereo 48 kHz, die fertige Datei wird noch einmal geprüft. Aufruf: Knopf „In Datei“ im Player, Rechtsklick in der Liste oder der Haken „+ Schärfe & Ton“ neben „Automatisch“.

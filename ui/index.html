@@ -2367,7 +2367,7 @@ function ieBar(){try{let b=$('#ieBar');if(!b){const q=$('#queueBtn')||$('#miniBt
     try{if(typeof isMini2==='function'&&isMini2()){const SM={'läuft':'run','wartet-netz':'run','wartet':'queued','wartet-neu':'queued','fertig-lokal':'queued',fertig:'done',fehler:'err',abgebrochen:'stop'},by=new Map();
       r.jobs.filter(j=>j.slot==='mini').forEach(j=>by.set(String(j.src||'').toLowerCase(),j));let ch=false;
       Q.forEach(q=>{if(!q.mini)return;const j=by.get(String(q.path||'').toLowerCase());if(!j||(q.ignJ&&q.ignJ===j.id))return;const s=SM[j.state]||q.state,p=(j.pct||0)/100;if(s==='err'&&j.error&&q.err!==j.error){q.err=j.error;ch=true}
-        if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;const el=document.querySelector(`.qi[data-id="${q.id}"] .bar i`);if(el)el.style.width=p*100+'%';else ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size}});
+        if(!q.jid)q.jid=j.id;if(q.state!==s&&!(q.state==='done'&&s!=='done')){q.state=s;ch=true}if(s==='run'&&Math.abs((q.prog||0)-p)>.004){q.prog=p;const el=document.querySelector(`.qi[data-id="${q.id}"] .bar i`);if(el)el.style.width=p*100+'%';else ch=true}if(s==='done'&&j.out&&!q.outPath){q.outPath=j.out;q.outSize=j.size;try{missFeed(j.out,j.size)}catch(e){}}});
       if(ch){try{renderQ()}catch(e){}try{mnDraw()}catch(e){}}}}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2())mnModeMark(r.jobs.some(j=>j.slot==='mini'&&['läuft','wartet','fertig-lokal','wartet-neu','wartet-netz'].includes(j.state)))}catch(e){}
     try{if(typeof isMini2==='function'&&isMini2()&&$('#mnMonCard')){const j=r.jobs.find(x=>x.slot==='mini'&&x.state==='läuft');
@@ -4492,6 +4492,15 @@ function missOpen(){
   ask(`🔎 ${all.filter(e=>!e.ok).length} Film(e) fehlen`,`<p class="muted">Zu diesen Filmen liegt noch das Cover (Poster), aber der Film selbst ist nirgends mehr da (weder in A noch in B). <b style="color:var(--text)">Haken setzen = Film ist wieder da.</b> <b style="color:var(--text)">Klick auf den Namen = Filmtitel kopieren.</b> Taucht der Film später wieder im Ordner auf, hakt das Programm ihn von selbst ab.</p><div id="msTabs" style="margin:8px 0"></div><input id="msQ" placeholder="Film suchen …" style="width:100%;margin-bottom:6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit"><div id="msList" class="bigl" style="max-height:380px;overflow:auto"></div>`,
     [{t:'Schließen'},{t:'📋 Liste kopieren',fn:()=>{const t=all.filter(e=>!e.ok).sort((a,b)=>a.n.localeCompare(b.n,'de')).map(e=>missTitle(e.n)).join('\n');try{navigator.clipboard.writeText(t);toast('Liste mit '+t.split('\n').length+' Filmen kopiert.')}catch(e){toast('Kopieren nicht möglich.')}}}]);
   mdBig();$('#msQ').oninput=e=>{q=e.target.value.toLowerCase().trim();draw()};draw()}
+/* 3.0.55: fertiger Film wird sofort in die Ordner-Listen eingetragen (kein Neu-Einlesen nötig) und mit „Fehlende Filme“ abgeglichen */
+function missFeed(out,size){
+  const nf=String(out||'').replace(/\\/g,'/');if(!nf)return;
+  for(const sd of ['A','B']){const root=String(SRC[sd]||'').replace(/\\/g,'/').replace(/\/$/,'');if(!root)continue;
+    if(nf.toLowerCase().startsWith(root.toLowerCase()+'/')){
+      if(RAW[sd].some(y=>y.full===out))break;
+      const rel=nf.slice(root.length+1),name=rel.split('/').pop(),e={u:++EUID,side:sd,name,path:rel,full:out,size:size||0,mt:Date.now()/1000,n:norm(name)};
+      RAW[sd].push(e);DIR[sd].push(Object.assign({},e));break}}
+  missWatch()}
 let MISSW=0;
 /* 3.0.26: statt langer Meldung ein grüner Zähler am Knopf „Fehlende Filme“ (neue Funde, die du noch nicht angesehen hast) */
 function missBadge(){const b=$('#bMissing');if(!b)return;let n=0;try{Object.values(missStore()).forEach(e=>{if(e.ok&&!e.man&&!e.seen)n++})}catch(e){}
@@ -4501,15 +4510,14 @@ function missBadge(){const b=$('#bMissing');if(!b)return;let n=0;try{Object.valu
 function missWatch(){ /* 3.0.24: nach jedem Einlesen still prüfen, ob fehlende Filme wieder aufgetaucht sind */
   if(!REAL||MISSW)return;MISSW=setTimeout(()=>{MISSW=0;try{if(!Object.keys(missStore()).length)return;
     const r=missScan();if(r.back&&r.back.length){const t=r.back.slice(0,3).map(missTitle).join(', ')+(r.back.length>3?` … (+${r.back.length-3})`:'');
-      log('ai',`Fehlende Filme: ${r.back.length} wieder da – ${t}`)}missBadge()}catch(e){}},900)}
+      log('ai',`Fehlende Filme: ${r.back.length} wieder da – ${t}`)}missBadge();try{missCard()}catch(e){}}catch(e){}},300)}
 $('#bMissing').onclick=async()=>{
-  /* 3.0.21: erst beide Ordner wirklich neu einlesen (wie „Neu abgleichen“), dann suchen */
-  if(REAL&&(SRC.A||SRC.B)){const b=$('#bMissing');b.disabled=true;toast('🔎 Lese die Ordner neu ein … einen Moment.');
-    try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],false,true)}}
-    finally{b.disabled=false}}
-  missOpen()};
+  /* 3.0.55: Liste sofort zeigen, Ordner im Hintergrund neu einlesen (dauert auf dem NAS lange) – danach aktualisiert sich alles still */
+  missOpen();
+  if(REAL&&(SRC.A||SRC.B)&&!window.MISSBG){window.MISSBG=1;
+    (async()=>{try{for(const x of ['A','B'])if(SRC[x]){while(SCANNING[x])await new Promise(r=>setTimeout(r,300));await realScan(x,SRC[x],true,true)}}finally{window.MISSBG=0;missWatch()}})()}};
 window.bvcCp={clearList,cpSrcScore,cpAutoScore,cfgText,cfgShow,realStart,Q,MN,get info(){return INFO},cpJob,cpName,cpEst,compatStart,cpGpus,cpCheck,cpView,cpRate,cpScoreK,extFmtAsk};
-window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
+window.bvcMissFeed=(o,s)=>missFeed(o,s);window.bvcMiss=()=>{const r=missScan();return Object.values(r.st).map(e=>[e.n,e.ok,e.f.join('+')])};
 /* ---------- Film-Protokoll (3.0.25) ---------- */
 async function actOpen(){
   let items=[];
