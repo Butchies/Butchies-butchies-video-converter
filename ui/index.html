@@ -3982,21 +3982,22 @@ function shJob(q,o,w){
 async function shStart(list,o){
   if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
   list=list.filter(q=>!['run','queued'].includes(q.state)&&!(q.bad&&!q.force));if(!list.length)return toast('Keine passende Datei ausgewählt.');
-  const gp=cpGpus('auto').filter(g=>g.hevc),slot=gp.length?gp[0].slot:'cpu',w=gp.length?gp[0]:null;
-  const plan=list.map(q=>{q.state='wait';return {q,slot,a:shJob(q,o,w)}});
+  /* 3.0.59: Grafikkarte nur für das BILD und nur aus deiner Auswahl (parSlots). Bleibt das Bild unverändert (nur Ton), wird keine Grafikkarte benutzt. */
+  const sel=parSlots(),gp=cpGpus('auto').filter(g=>g.hevc&&sel.includes(g.slot)),encSlot=gp.length&&!sel.includes('cpu')?gp[0].slot:(sel.includes('cpu')?'cpu':(gp.length?gp[0].slot:sel[0]||'cpu'));
+  const plan=list.map(q=>{q.state='wait';const enc=o.img.on||shNeedV(q),slot=enc?encSlot:'cpu',w=enc&&slot!=='cpu'?(gp.find(g=>g.slot===slot)||null):null;return {q,slot,a:shJob(q,o,w)}});
+  const slots=[...new Set(plan.map(x=>x.slot))];
   RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
-  return realRun({plan,slots:[slot],single:0,par:0},settings(),`${[o.img.on?'Schärfe':'',o.snd.on?'Ton':''].filter(Boolean).join(' + ')||'Format'} · Echo Show · ${plan.length} Datei(en)`);
+  return realRun({plan,slots,single:0,par:0},settings(),`${[o.img.on?'Schärfe':'',o.snd.on?'Ton':''].filter(Boolean).join(' + ')||'Format'} · Echo Show · ${plan.length} Datei(en)`);
 }
 const SHO0={img:{on:true,lvl:'auto'},snd:{on:true,voice:'auto',loud:true,night:true}};
-function shOpts(){try{return Object.assign({},SHO0,JSON.parse(KV.get('bvc-shopts')||'null')||{})}catch(e){return SHO0}}
+function shOpts(){let o;try{o=Object.assign({},SHO0,JSON.parse(KV.get('bvc-shopts')||'null')||{})}catch(e){o=Object.assign({},SHO0)}o.snd=Object.assign({},o.snd,{voice:'auto',loud:true,night:true});return o} /* 3.0.59: Ton immer KI */
 function shAsk(list,go){
   const o=shOpts(),sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select>`;
   ask('Schärfe + Ton neu rechnen',`<p>${list.length} Film(e) · es entsteht je eine <b style="color:var(--text)">neue Datei</b>, das Original bleibt. Ergebnis immer: <b style="color:var(--text)">H.265 Main 8 Bit · Ton AAC Stereo 48 kHz</b> (Echo Show).</p>
    <div class="shrow"><label><input type="checkbox" id="shI"${o.img.on?' checked':''}> <b>Bild nachschärfen</b></label> ${sel('shIl',[['auto','KI entscheidet'],['1','Leicht'],['2','Stark']],o.img.lvl)}<div class="hint">KI entscheidet: je Film Leicht bis Mittel, nie zu scharf. Ohne Haken bleibt das Bild, wie es ist (nur das Format wird bei Bedarf angepasst).</div></div>
-   <div class="shrow"><label><input type="checkbox" id="shS"${o.snd.on?' checked':''}> <b>Ton aufbereiten</b></label> ${sel('shSv',[['auto','KI entscheidet'],['light','Stimmen leicht'],['strong','Stimmen stark']],o.snd.voice)}
-     <div class="shsub"><label><input type="checkbox" id="shSl"${o.snd.loud?' checked':''}> Gleiche Lautstärke</label> <label><input type="checkbox" id="shSn"${o.snd.night?' checked':''}> Leise Stellen anheben</label></div>
-     <div class="hint">Die Stimmen stehen im Vordergrund. Ohne Haken bleibt der Ton, wie er ist (nur AAC Stereo, falls nötig).</div></div>`,
-   [{t:'Abbrechen'},{t:'Neu rechnen',cls:'pri',fn:()=>{const v={img:{on:$('#shI').checked,lvl:$('#shIl').value},snd:{on:$('#shS').checked,voice:$('#shSv').value,loud:$('#shSl').checked,night:$('#shSn').checked}};
+   <div class="shrow"><label><input type="checkbox" id="shS"${o.snd.on?' checked':''}> <b>Ton aufbereiten</b></label> <span class="muted">KI entscheidet immer</span>
+     <div class="hint">Die Stimmen stehen im Vordergrund, gleiche Lautstärke, leise Stellen werden angehoben. Ohne Haken bleibt der Ton, wie er ist (nur AAC Stereo, falls nötig).</div></div>`,
+   [{t:'Abbrechen'},{t:'Neu rechnen',cls:'pri',fn:()=>{const v={img:{on:$('#shI').checked,lvl:$('#shIl').value},snd:{on:$('#shS').checked,voice:'auto',loud:true,night:true}};
      KV.set('bvc-shopts',JSON.stringify(v));if(go)go(v);else shStart(list,v)}}]);try{mdBig()}catch(e){}}
 
 (()=>{const c=$('#sShp'),L=$('#shpL'),b=$('#shpSet'),sel=$('#sCompat');

@@ -1,5 +1,8 @@
 **Neu in 1.0 – Final**
 
+- **Grafikkarte nur nach deiner Auswahl:** „Schärfe + Ton neu rechnen“ nimmt nur noch die Arbeiter, die du ausgewählt hast, und sucht sich nie selbst eine Grafikkarte aus. Bleibt das Bild unverändert (nur Ton), wird gar keine Grafikkarte benutzt. Der Ton ist immer „KI entscheidet“.
+
+
 - **Fehlende Filme sofort abgehakt:** Ist ein Film fertig umgewandelt, wird er sofort per Filmname bei „Fehlende Filme“ als „wieder da“ eingetragen – egal in welchem Ordner er liegt, ohne Neu-Einlesen und ohne Suche. Gilt für Intern und Extern.
 
 
