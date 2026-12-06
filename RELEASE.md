@@ -1,4 +1,8 @@
 **Neu in 1.0 – Final**
+- **Ein Fenster „Netzwerk“:** Alle Netzwerk-Einstellungen sind jetzt an einer Stelle, sauber in fünf Abschnitte sortiert (Verbindung zum Extern, NAS-Ordner, NAS-Überwachung, Kopieren aufs NAS, Verhalten bei Netzausfall). Neu darin: „Einbindung prüfen“ und „Einbindung einrichten“ für die NAS-Ordner auf dem Extern. Ohne Emojis, im gewohnten Design.
+- **Fertiger Film bleibt nicht mehr als „.teil“ liegen:** Ist die fertige Datei beim Umbenennen kurz gesperrt (z. B. durch Emby oder einen NAS-Scan, „WinError 32“), versucht das Programm es bis zu 10 Minuten alle 5 Sekunden erneut.
+- **Keine falsche „Grafikkarte“-Meldung mehr** bei Netz- oder Schreibfehlern. Solche Fehler gelten als Netzausfall (warten, neu versuchen).
+- **Extern: fehlende NAS-Einbindung** wird beim Warten geprüft – der Film wartet, statt als Fehler in der Liste zu landen.
 - **Netzausfall überstehen:** Die Verbindung zum Extern hält jetzt bis zu 10 Minuten Ausfall aus (vorher 1 Minute – dann ging der laufende Film verloren und begann bei 0 %). Beim Warten wird alle 15 Sekunden geprüft, ob das Netz wieder da ist (Intern und Extern). Neuer Notfall-Knopf **„Jetzt weiter versuchen“** im Fortschrittsfenster (nur sichtbar, solange ein Film aufs Netz wartet).
 - **Extern zeigt überall Kabel (LAN) statt WLAN:** Im Fortschrittsfenster des Extern-Fensters stand noch „WLAN 85 %“ samt Tipp „Netzwerkkabel nutzen“. Jetzt erscheinen auch dort die LAN-Werte vom Extern selbst.
 - **Schimmer am „AI“ oben links nur noch alle 10 Sekunden** (kurz, gleiche Optik) statt dauerhaft – spart Prozessor und Grafik im Leerlauf. Start- und Abschiedsbild unverändert.

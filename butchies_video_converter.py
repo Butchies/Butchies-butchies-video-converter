@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.41'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.42'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -995,7 +995,7 @@ def throttle_loop():
 NET_RX = re.compile(r'input/output error|i/o error|network|netzwerk|connection (reset|refused|timed out)|timed out|broken pipe|'
                     r'host is down|no route to host|stale file handle|winerror (53|59|64|67|121|1231|1232)|'
                     r'semaphore timeout|resource temporarily unavailable|end of file|ssh: |could not resolve|'
-                    r'error reading header|invalid data found when processing input', re.I)
+                    r'error reading header|invalid data found when processing input|error opening input|no such file or directory|error writing trailer|error muxing', re.I)
 
 
 def log_line(msg):
@@ -1037,6 +1037,22 @@ def net_sleep(j, secs=NET_POLL):
         time.sleep(0.5)
 
 
+def safe_replace(tmp, final, j, tries=120, wait=5):
+    """Umbenennen mit Wiederholung: hält ein anderes Programm (Emby, NAS-Scan) die Datei kurz fest (WinError 32/5), wird bis ~10 min gewartet."""
+    for i in range(tries):
+        try:
+            tmp.replace(final)
+            j['hold_txt'] = ''
+            return
+        except (PermissionError, OSError) as e:
+            if i == tries - 1 or j.get('cancel') or not getattr(e, 'winerror', None) in (5, 32, 33, 53, 59, 64, 67, 1231):
+                raise
+            j['hold_txt'] = 'Datei wird gerade von einem anderen Programm benutzt – warte und versuche es erneut'
+            if i == 0:
+                log_line('Umbenennen von %s blockiert (%s) – versuche weiter' % (j.get('name'), e))
+            time.sleep(wait)
+
+
 def net_back(j):
     """Netz wieder da – oder vom Nutzer von Hand freigegeben (einmalig)."""
     if j.get('netgo'):
@@ -1054,7 +1070,13 @@ def net_ok(j):
     except (KeyError, TypeError, ValueError):
         return True
     if j.get('slot') == 'mini':
-        return mini_run('true', 12)[0] == 0
+        if mini_run('true', 12)[0] != 0:
+            return False
+        try:   # Ordner der Quelle auf dem Extern da? (ls weckt den Automount) – sonst ist die NAS-Einbindung weg
+            import shlex
+            return mini_run('ls %s >/dev/null 2>&1' % shlex.quote(str(Path(mini_path(j['src'])).parent)), 20)[0] == 0
+        except Exception:
+            return True
     return True
 
 
@@ -1192,7 +1214,7 @@ def run_job(j):
                 log_line('Abbruch durch Netzausfall bei %s – warte und starte neu' % j.get('name'))
                 net_wait_restart(j)
                 return
-            hw = any(a in HW_ENCODERS for a in args) and j.get('slot') != 'mini'
+            hw = any(a in HW_ENCODERS for a in args) and j.get('slot') != 'mini' and not NET_RX.search(txt or '') and not re.search(r'no such file or directory|error opening|muxing|error writing|permission denied', txt or '', re.I)
             j['error'] = ('Die Grafikkarte konnte dieses Video nicht kodieren – bitte beim Encoder „Software“ wählen.\n' if hw else '') + txt
             j['state'] = 'fehler'
             return
@@ -1200,7 +1222,7 @@ def run_job(j):
         j.update(state='fertig-lokal', pct=100.0, phase='fertig auf Extern-SSD – kommt aufs NAS, wenn der Stapel fertig ist',
                  final=str(final), work=str(work), secs=round(max(1.0, time.time() - j['started']), 1))
         return
-    tmp.replace(final)
+    safe_replace(tmp, final, j)
     j['out'], j['pct'], j['state'], j['size'] = str(final), 100.0, 'fertig', final.stat().st_size
     j['secs'] = round(max(1.0, time.time() - j['started'] - j.get('held', 0)), 1)
     j['load'] = 100 if plan_state()[0] >= 100 else load_pct()
@@ -1918,7 +1940,7 @@ def mini_push(j):
             break
         time.sleep(2)
     try:
-        tmp.replace(final)
+        safe_replace(tmp, final, j)
         j['out'], j['state'], j['size'], j['phase'] = str(final), 'fertig', final.stat().st_size, ''
         shutil.rmtree(j.get('work') or '', ignore_errors=True)
         if j.get('kind') != 'compat':
