@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.45'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.46'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1140,9 +1140,12 @@ def net_wait_restart(j):
     threading.Thread(target=loop, daemon=True).start()
 
 
+NET_WAIT = False   # 3.0.46: Netz-Warten AUS (Nutzerwunsch: alles wie vor der Umstellung, Fehler wie früher)
+
+
 def net_failed(j, txt=''):
     """War der Fehler (wahrscheinlich) ein Netzausfall? Dann nicht als Fehler werten, sondern warten + neu starten."""
-    if j.get('cancel'):
+    if j.get('cancel') or not NET_WAIT:
         return False
     if j.get('netseen') or not net_ok(j):
         return True
@@ -1183,7 +1186,8 @@ def run_job(j):
             p = popen(cmd, cwd=str(work))
         j['proc'] = p
         apply_limit(p, slot=j.get('slot', 'cpu'))
-        threading.Thread(target=net_watch, args=(j, p), daemon=True).start()
+        if NET_WAIT:
+            threading.Thread(target=net_watch, args=(j, p), daemon=True).start()
         errbuf = []
         threading.Thread(target=lambda: errbuf.extend(p.stderr.read().decode('utf-8', 'replace').splitlines()[-40:]), daemon=True).start()
         cur = {}
