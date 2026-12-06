@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- **Fehler behoben: Extern-Filme blieben bei „Netz/NAS weg“ hängen, obwohl alles eingebunden war.** Das Programm hat den Ordner auf dem Extern mit falschen Rückstrichen (Windows-Schreibweise) gesucht und ihn deshalb nie gefunden. Jetzt wird er richtig geprüft. Steht doch einmal etwas im Weg, nennt die Statuszeile den genauen Grund, und das Netz-Protokoll enthält den ffmpeg-Text.
 - **NAS-Ordner selbst hinzufügen:** Im Fenster „Netzwerk“ gibt es jetzt eine Ordner-Liste statt des Textfelds. Neuen Ordner eintragen, „Hinzufügen“ drücken, „Einbindung einrichten“ – fertig. Bei jedem Ordner steht, ob er auf dem Extern eingebunden ist.
 - **Netzwerk liegt jetzt in den Einstellungen** als ein Punkt („Netzwerk“ → „Netzwerk-Einstellungen öffnen“). Im Extern-Fenster gibt es dafür keine zweite Stelle mehr.
 - **NAS-Einbindung auf dem Extern zeigt jetzt live, was passiert:** „Schritt 3 von 5“ mit Balken und Meldungen. Das Fenster ist größer, scrollbar und in zwei klare Schritte (Extern-PC, NAS) geteilt. Der NAS-Benutzer ist nicht mehr mit „sshd“ vorbelegt.

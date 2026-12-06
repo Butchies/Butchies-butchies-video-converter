@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.43'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.45'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1063,19 +1063,28 @@ def net_back(j):
 
 
 def net_ok(j):
-    """Sind Quelle, Ziel (und bei Extern der Extern-PC) erreichbar?"""
+    """Sind Quelle, Ziel (und bei Extern der Extern-PC samt NAS-Ordner) erreichbar? Den Grund merkt sich j['netwhy']."""
+    j['netwhy'] = ''
     try:
-        if not _reach(str(Path(j['src']).parent)) or not _reach(str(Path(j['folder']))):
+        if not _reach(str(Path(j['src']).parent)):
+            j['netwhy'] = 'Quell-Ordner vom Windows-PC aus nicht erreichbar: %s' % Path(j['src']).parent
+            return False
+        if not _reach(str(Path(j['folder']))):
+            j['netwhy'] = 'Ziel-Ordner vom Windows-PC aus nicht erreichbar: %s' % j['folder']
             return False
     except (KeyError, TypeError, ValueError):
         return True
     if j.get('slot') == 'mini':
         if mini_run('true', 12)[0] != 0:
+            j['netwhy'] = 'Der Extern-PC antwortet nicht (ssh)'
             return False
-        try:   # Ordner der Quelle auf dem Extern da? (ls weckt den Automount) – sonst ist die NAS-Einbindung weg
+        try:   # Ordner der Quelle auf dem Extern da? (ls weckt den Automount)
             import shlex
-            return mini_run('ls %s >/dev/null 2>&1' % shlex.quote(str(Path(mini_path(j['src'])).parent)), 20)[0] == 0
-        except Exception:
+            d = mini_path(j['src']).rsplit('/', 1)[0] or '/'   # Linux-Pfad: nie Path() (unter Windows werden daraus Rückstriche)
+            if mini_run('ls %s >/dev/null 2>&1' % shlex.quote(d), 45)[0] != 0:
+                j['netwhy'] = 'Der Extern sieht den Ordner %s nicht' % d
+                return False
+        except Exception:  # noqa: BLE001
             return True
     return True
 
@@ -1096,7 +1105,7 @@ def net_watch(j, p):
                     mini_signal(j, 'STOP')
                 except Exception:  # noqa: BLE001
                     pass
-        j['state'], j['hold'] = 'wartet-netz', '📡 Netz/NAS weg – angehalten, prüft alle %d s ob es wieder da ist' % NET_POLL
+        j['state'], j['hold'] = 'wartet-netz', '📡 Netz/NAS weg – angehalten, prüft alle %d s ob es wieder da ist%s' % (NET_POLL, (' · ' + j['netwhy']) if j.get('netwhy') else '')
         log_line('Netz weg – %s angehalten, warte auf Verbindung' % j.get('name'))
         while not j.get('cancel') and p.poll() is None and not net_back(j):
             net_sleep(j)
@@ -1115,7 +1124,7 @@ def net_watch(j, p):
 def net_wait_restart(j):
     """Nach einem Abbruch durch Netzausfall: warten bis Netz/NAS wieder da sind, dann den Film von vorn neu starten (ohne Grenze)."""
     j['state'], j['error'], j['proc'] = 'wartet-netz', '', None
-    j['hold'] = '📡 Netz/NAS weg – startet neu, sobald die Verbindung wieder da ist (Prüfung alle %d s)' % NET_POLL
+    j['hold'] = '📡 Netz/NAS weg – startet neu, sobald die Verbindung wieder da ist (Prüfung alle %d s)%s' % (NET_POLL, (' · ' + j['netwhy']) if j.get('netwhy') else '')
     j['netn'] = j.get('netn', 0) + 1
 
     def loop(jj=j):
@@ -1211,7 +1220,7 @@ def run_job(j):
                 pass
             txt = '\n'.join(log[-12:])
             if net_failed(j, txt):
-                log_line('Abbruch durch Netzausfall bei %s – warte und starte neu' % j.get('name'))
+                log_line('Abbruch durch Netzausfall bei %s – warte und starte neu. Grund: %s | Fehlertext: %s' % (j.get('name'), j.get('netwhy') or 'nicht erkannt (Fehlertext klang nach Netz)', (txt or '')[-300:].replace('\n', ' / ')))
                 net_wait_restart(j)
                 return
             hw = any(a in HW_ENCODERS for a in args) and j.get('slot') != 'mini' and not NET_RX.search(txt or '') and not re.search(r'no such file or directory|error opening|muxing|error writing|permission denied', txt or '', re.I)
