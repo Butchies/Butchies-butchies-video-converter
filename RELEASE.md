@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Fehler behoben: Laufende Intern-Filme wurden im Fenster nicht angezeigt** (KI-Monitor stand auf „bereit“, obwohl oben „Intern 51 %“ lief). Das Fenster übernimmt jetzt laufende Filme vom Programm selbst: Liste, Monitor und Stopp-Knopf zeigen den echten Stand.
+
 - **Fehler behoben: Der „Start“-Knopf blieb gesperrt, solange ein Film auf Extern lief** (und „Schärfe + Ton“ / „Nur Ton“ meldeten „Es läuft gerade schon etwas“). Jetzt zählt nur die eigene Seite: Extern läuft, Intern lässt sich trotzdem starten – und umgekehrt.
 
 - **Fehler behoben: Intern startete nicht, solange Extern lief.** „Schärfe + Ton“-Filme auf der Grafikkarte warteten fälschlich auf jeden laufenden Extern-Film. Jetzt warten Intern und Extern nur noch auf Filme des eigenen Rechners.
