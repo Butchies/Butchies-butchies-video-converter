@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.64'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.65'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1222,6 +1222,8 @@ def run_job(j):
             j['error'] = ('Die Grafikkarte konnte dieses Video nicht kodieren – bitte beim Encoder „Software“ wählen.\n' if hw else '') + txt
             j['state'] = 'fehler'
             return
+    if j.get('slot') == 'mini' and j.get('ram') and j.get('cached'):
+        threading.Thread(target=mini_run, args=('rm -f "%s"' % mini_cache_path(j), 20), daemon=True).start()
     if j.get('slot') == 'mini' and j.get('lout'):
         j.update(state='fertig-lokal', pct=100.0, phase='fertig auf Extern-SSD – kommt aufs NAS, wenn der Stapel fertig ist',
                  final=str(final), work=str(work), secs=round(max(1.0, time.time() - j['started']), 1))
@@ -1838,7 +1840,7 @@ def mini_cmd(j, args, tmp):
     c = mini_conf()
     rsrc, rtmp = mini_path(j['src']), mini_path(tmp)
     MARK = '@@BVCIN@@'
-    if j.get('cached'):
+    if j.get('cached') and not j.get('ram'):
         # Stapel-Modus: Ergebnis erst auf die SSD vom Extern, zurück aufs NAS erst wenn der ganze Stapel fertig ist
         j['lout'] = '$HOME/bvc-out/%s%s' % (j['id'], Path(str(tmp)).suffix.lower() or '.mkv')
         rtmp = '@@BVCOUT@@'
@@ -1850,8 +1852,13 @@ def mini_cmd(j, args, tmp):
     if j.get('cached'):
         # von der SSD lesen, falls die Kopie (noch) da ist – sonst wie bisher direkt vom NAS
         cp = mini_cache_path(j)
-        q = q.replace(MARK, '"$IN"').replace("'@@BVCOUT@@'", '"$OUT"').replace('@@BVCOUT@@', '"$OUT"')
-        pre = 'mkdir -p "$HOME/bvc-out"; OUT="%s"; IN="%s"; [ -f "$IN" ] || IN=%s; ' % (j['lout'], cp, shlex.quote(rsrc))
+        q = q.replace(MARK, '"$IN"')
+        if j.get('ram'):
+            # 3.0.65 Arbeitsspeicher-Puffer: nur der Eingang kommt aus dem RAM, das Ergebnis geht wie gewohnt direkt aufs NAS
+            pre = 'IN="%s"; [ -f "$IN" ] || IN=%s; ' % (cp, shlex.quote(rsrc))
+        else:
+            q = q.replace("'@@BVCOUT@@'", '"$OUT"').replace('@@BVCOUT@@', '"$OUT"')
+            pre = 'mkdir -p "$HOME/bvc-out"; OUT="%s"; IN="%s"; [ -f "$IN" ] || IN=%s; ' % (j['lout'], cp, shlex.quote(rsrc))
     return ssh_base(c) + [pre + 'echo $$ > %s; exec %s' % (j['rpid'], q)]
 
 
@@ -1861,7 +1868,7 @@ MINI_CACHE_FREE_GB = 25  # immer so viel Platz auf der SSD frei lassen
 
 def mini_cache_path(j):
     import hashlib
-    return '$HOME/bvc-cache/%s%s' % (hashlib.sha1(str(j['src']).encode('utf-8')).hexdigest()[:16], Path(str(j['src'])).suffix.lower() or '.mkv')
+    return ('/dev/shm/bvc-cache/%s%s' if j.get('ram') else '$HOME/bvc-cache/%s%s') % (hashlib.sha1(str(j['src']).encode('utf-8')).hexdigest()[:16], Path(str(j['src'])).suffix.lower() or '.mkv')
 
 
 BATCH = {'phase': ''}   # '' | 'holen' | 'zurück'  (+ i, n, name, done, total, mbs für das Fortschrittsfenster)
@@ -1921,10 +1928,57 @@ def mini_cp(src, dst):
             % (bw * 125, src, dst, src, dst))
 
 
+MINI_RAM_RESERVE_MB = 10240   # so viel Arbeitsspeicher bleibt auf dem Extern immer frei
+
+
+def mini_ram_on():
+    """3.0.65 (Nutzerwunsch): Filme vor dem Umwandeln in den Arbeitsspeicher (/dev/shm, Standard = halber RAM) vom Extern holen
+    und schon umwandeln, während die nächsten nachgeholt werden. Standard an; config mini_ram=false schaltet ab."""
+    return bool(load_config().get('mini_ram', True)) and not mini_opt('mini_batch')
+
+
+def mini_ram_step(jobs):
+    """Holt den nächsten wartenden Film in den Arbeitsspeicher (parallel zum laufenden Umwandeln)."""
+    import shlex
+    waiting = [j for j in jobs if j.get('state') == 'wartet' and not j.get('cached') and j.get('cachefail', 0) < 2]
+    if not waiting or sum(1 for j in jobs if j.get('cached') and j.get('state') in ('wartet', 'läuft')) >= MINI_CACHE_N:
+        return
+    j = waiting[0]
+    try:
+        rsrc = mini_path(j['src'])
+    except Exception:  # noqa: BLE001
+        j['cachefail'] = 9
+        return
+    j['ram'] = True
+    cp = mini_cache_path(j)
+    need = int((j.get('ssize') or 0) / 1048576) + 512
+    sh = ('mkdir -p /dev/shm/bvc-cache; f="%s"; [ -f "$f" ] && echo CACHED && exit 0; '
+          'av=$(df -BM --output=avail /dev/shm | tail -1 | tr -dc 0-9); [ "${av:-0}" -lt %d ] && echo NOSPACE && exit 0; '
+          'mem=$(awk \'/MemAvailable/{print int($2/1024)}\' /proc/meminfo); [ "${mem:-0}" -lt %d ] && echo NOSPACE && exit 0; '
+          '%s && mv "$f.part" "$f" && echo CACHED || { rm -f "$f.part"; echo FAIL; }'
+          % (cp, need, need + MINI_RAM_RESERVE_MB, mini_cp(shlex.quote(rsrc), '"$f.part"')))
+    j['phase'] = 'wird in den Arbeitsspeicher geholt …'
+    rc, txt = mini_copy_watch(sh, '"%s.part"' % cp, j.get('ssize') or 0)
+    j['phase'] = ''
+    if 'CACHED' in (txt or ''):
+        if j.get('state') == 'wartet' and not j.get('cancel'):
+            j['cached'] = True
+            QEVENT.set()
+        else:
+            mini_run('rm -f "%s"' % cp, 15)
+    elif 'NOSPACE' in (txt or ''):
+        if not any(x.get('cached') for x in jobs):
+            j['cachefail'] = 9          # passt gar nicht in den Arbeitsspeicher: direkt vom NAS
+    else:
+        j['cachefail'] = j.get('cachefail', 0) + 1
+
+
 def mini_may_start(j):
     """Extern startet nur Filme, die schon auf seiner SSD liegen (oder nicht kopiert werden können),
     und nie während er gerade holt oder zurückkopiert."""
     if not mini_opt('mini_batch'):
+        if mini_ram_on() and MINI.get('ok'):          # Arbeitsspeicher-Puffer: erst starten, wenn der Film im RAM liegt
+            return bool(j.get('cached') or j.get('cachefail', 0) >= 2)
         return True
     if BATCH['phase']:
         return False
@@ -1977,6 +2031,12 @@ def mini_prefetch_loop():
             if not MINI.get('ok'):
                 continue
             jobs = [j for j in list(JOBS.values()) if j.get('slot') == 'mini' and not j.get('cancel')]
+            if mini_ram_on() and not any(j.get('state') == 'fertig-lokal' for j in jobs):
+                if time.time() - last_clean > 3600:
+                    last_clean = time.time()
+                    mini_run('mkdir -p /dev/shm/bvc-cache; find /dev/shm/bvc-cache -type f -mmin +2880 -delete 2>/dev/null; rm -f /dev/shm/bvc-cache/*.part', 30)
+                mini_ram_step(jobs)
+                continue
             if not mini_opt('mini_batch') and not any(j.get('state') == 'fertig-lokal' for j in jobs):
                 continue
             running = any(j.get('state') == 'läuft' for j in jobs)
