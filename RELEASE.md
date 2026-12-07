@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Filmdatenbank: Einrichtung per Link.** Einstellungen → Filmdatenbank → Abschnitt „Datenbank“ → **+**. Du gibst den Link einer Seite ein, die KI liest die Startseite, findet das Suchfeld und schlägt Suchadressen vor (Suchformular, OpenSearch, sonst gängige Adressen), jede mit Probe-Suche. Du wählst eine aus, änderst Name und Adresse selbst, schaltest „Direkten Link zum Film suchen“ an oder aus, testest mit einem Film und speicherst. Bestehende Seiten lassen sich mit „Ändern“ erneut einrichten.
+
 - **Filmdatenbank: direkter Link zum Film.** Bei deinen eigenen Internetseiten liest die KI die Ergebnisseite der Suche und gibt dir den Link, dessen Text zum Filmtitel passt (Knopf „Film öffnen“). „Suche öffnen“ bleibt daneben. Seiten, die ihre Ergebnisse erst per Skript nachladen oder eine Anmeldung brauchen, liefern nur die Suche.
 
 - **Filmdatenbank (neu):** Einstellungen → „Filmdatenbank“. Das Programm liest deine Filme aus Ordner A und B (Unterordner nur bei eigenem Haken, Standard aus), fragt bei TMDB die Sammlungen ab und zeigt, welche Teile du hast und welche fehlen. Info-Box auf Monitor 1 und Monitor 2 (einzeln abschaltbar), Klick auf eine Sammlung zeigt alle Teile, Klick auf „Links“ öffnet das Links-Fenster: eigene Internetseiten (Name + Suchadresse mit {titel}/{jahr}, an/aus, Testen; die KI prüft, ob der Film dort steht), dazu immer TMDB, JustWatch und Trailer. „Neu & bald“ zeigt neue und kommende Filme (Region einstellbar), Treffer aus deinen Sammlungen oben. Es wird nichts gelöscht, verschoben oder umbenannt.

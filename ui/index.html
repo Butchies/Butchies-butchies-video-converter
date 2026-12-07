@@ -762,7 +762,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 .fdbCard .mt,.fdp{font-size:11px;padding:1px 8px;border-radius:6px;background:var(--panel2);color:var(--muted);white-space:nowrap}.fdbCard .mt.miss,.fdp.miss{background:color-mix(in srgb,#dc2626 12%,transparent);color:#b91c1c}.fdbCard .mt.ok,.fdp.ok{background:color-mix(in srgb,#16a34a 14%,transparent);color:#15803d}.fdbCard .mt.new,.fdp.new{background:color-mix(in srgb,var(--b) 16%,transparent);color:var(--a)}
 .fdbCard .mf{font-size:11.5px;color:var(--muted);margin-top:6px}
 .fdr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.fdr:first-child{border-top:0}.fdr .n{flex:1;min-width:0}.fdr .btn{padding:3px 10px}
-.fdsite{display:grid;grid-template-columns:1fr 2fr auto auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}.fdsite code{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.fdsite{display:grid;grid-template-columns:1fr 2fr auto auto auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}.fdsite code{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
 .fdform{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fdform input[type=text]{flex:1;min-width:140px}
 </style>
 </head>
@@ -2581,7 +2581,7 @@ function fdbLinks(title,year,back,have){const q=encodeURIComponent(title),qy=enc
     '<small class="muted" style="display:block;margin-top:8px">Nur Links und Suchergebnisse, nichts wird gekauft oder geladen. „Film öffnen“ ist der Link, den die KI auf der Ergebnisseite zum Titel gefunden hat. Bitte kurz prüfen, ob es der richtige Film ist.</small>',
     [back?{t:'Zurück',fn:back}:{t:'Schließen'}].concat(back?[{t:'Schließen'}]:[]));mdBig();
   $('#mdB').onclick=e=>fdbOpenU(e.target);
-  if(sites.length)api('/api/fdb',{title,year,sites:sites.map(s=>({name:s.name,url:s.url})),check:chk}).then(r=>{const box=$('#fdbS');if(!box)return;
+  if(sites.length)api('/api/fdb',{title,year,sites:sites.map(s=>({name:s.name,url:s.url,direct:s.direct})),check:chk}).then(r=>{const box=$('#fdbS');if(!box)return;
     box.innerHTML=(r.sites||[]).map(x=>`<div class="fdr"><span class="n">${esc(x.name)}</span><span class="fdp ${x.found===true?'ok':''}">${x.found===true?'gefunden':x.found===false?'nicht gefunden':(chk?'nicht prüfbar':'Suche')}</span>${x.direct?`<button type="button" class="btn sm pri" data-u="${esc(x.direct)}" title="${esc(x.dtext||'')}">Film öffnen</button>`:''}<button type="button" class="btn sm" data-u="${esc(x.url)}">Suche öffnen</button></div>`).join('')}).catch(()=>{})}
 async function fdbNew(){const key=fdbKey();if(!key){toast('Für „Neu & bald“ fehlt der TMDB-Schlüssel.');return}
   ask('🍿 Neu &amp; bald','<div id="fdbN" class="muted">Wird geladen …</div>',[{t:'Schließen'}]);mdBig();
@@ -2592,6 +2592,39 @@ async function fdbNew(){const key=fdbKey();if(!key){toast('Für „Neu & bald“
     $('#fdbN').outerHTML='<div id="fdbN"><h4 style="margin:0 0 2px">Läuft jetzt</h4>'+srt(n.now||[]).map(row).join('')+'<h4 style="margin:12px 0 2px">Kommt bald</h4>'+srt(n.soon||[]).map(row).join('')+'</div>';
     $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const x=all.find(z=>String(z.id)===b.dataset.fl);if(x)fdbLinks(x.title,x.year,fdbNew,false)}}
   catch(e){const b=$('#fdbN');if(b)b.textContent='Nicht möglich: '+(e.message||e)}}
+
+let FW=null;
+function fdbWiz(idx){const L=fdbSites(),cur=idx>=0?L[idx]:null;
+  if(!FW||FW.idx!==idx)FW={idx,home:'',name:cur?cur.name:'',url:cur?cur.url:'',direct:cur?cur.direct!==false:true,cands:[],note:'',res:''};
+  const hm=cur&&!FW.home?(()=>{try{return new URL(cur.url.replace(/\{[^}]*\}/g,'x')).origin}catch(e){return ''}})():'';if(hm&&!FW.home)FW.home=hm;
+  const rc=(c,i)=>`<label class="fdr" style="cursor:pointer"><input type="radio" name="fwc" value="${i}" ${FW.url===c.url?'checked':''} ${c.bad?'disabled':''}><span class="n"><b>${esc(c.how)}</b> <code style="font-size:11.5px;color:var(--muted)">${esc(c.url)}</code>${c.note?`<br><small class="muted">${esc(c.note)}</small>`:''}</span>${c.bad?'':`<span class="fdp ${c.found===true?'ok':c.found===false?'miss':''}">${c.found===true?'Test: gefunden':c.found===false?'Test: nichts':'Test: nicht lesbar'}</span>`}</label>`;
+  ask(idx>=0?'Seite ändern':'+ Seite für die Datenbank',`<p class="muted" style="margin:0 0 8px">1. Gib den Link der Seite ein. 2. Die KI sucht das Suchfeld und schlägt Suchadressen vor. 3. Du wählst, änderst und speicherst.</p>
+   <div class="fdform"><input type="text" id="fwH" placeholder="Link der Seite, z. B. https://meine-videothek.de" value="${esc(FW.home)}"><button type="button" class="btn pri" id="fwGo">KI prüfen</button></div>
+   <div id="fwC" style="margin-top:8px">${FW.note?`<small class="muted">${esc(FW.note)}</small>`:''}${FW.cands.map(rc).join('')}</div>
+   <div class="shg" style="margin-top:10px">Deine Einstellung (änderbar)</div>
+   <div class="fdform"><input type="text" id="fwN" placeholder="Name" value="${esc(FW.name)}" style="max-width:200px"></div>
+   <div class="fdform"><input type="text" id="fwU" placeholder="https://…/suche?q={titel}" value="${esc(FW.url)}"></div>
+   <small class="muted" style="display:block;margin-top:2px"><code>{titel}</code> = Filmname, <code>{jahr}</code> = Jahr (freiwillig).</small>
+   <label class="shr"><span class="shn">Direkten Link zum Film suchen<small>Sonst nur die Suchergebnis-Seite öffnen</small></span><input type="checkbox" id="fwD" ${FW.direct?'checked':''}><span class="shsw"></span></label>
+   <div class="fdform"><input type="text" id="fwT" value="Matrix" style="max-width:160px"><button type="button" class="btn" id="fwTest">Mit Film testen</button><span class="fdp" id="fwR">${esc(FW.res)}</span></div>`,
+   [{t:'Abbrechen',fn:()=>{FW=null}},{t:'Speichern',cls:'pri',fn:fdbWizSave}]);mdBig();
+  const B=$('#mdB'),rd=()=>{FW.name=$('#fwN').value;FW.url=$('#fwU').value.trim();FW.direct=$('#fwD').checked;FW.home=$('#fwH').value.trim()};
+  B.onclick=async e=>{const g=e.target.closest('#fwGo'),t=e.target.closest('#fwTest');
+    if(g){rd();if(!FW.home){toast('Bitte erst den Link der Seite eintragen.');return}g.disabled=true;g.textContent='prüft …';
+      try{const r=(await api('/api/fdb',{probe:FW.home})).probe;FW.cands=r.cands||[];if(!FW.name)FW.name=r.name;FW.home=r.home||FW.home;
+        const ok=FW.cands.find(c=>!c.bad&&c.found===true)||FW.cands.find(c=>!c.bad);if(ok)FW.url=ok.url;
+        FW.note=FW.cands.length?'Gefunden. Wähle eine Möglichkeit oder ändere sie unten selbst:':(r.js?'Die Seite lädt ihre Inhalte per Skript – ein Suchfeld ist nicht lesbar. Trag die Suchadresse unten selbst ein (Suche auf der Seite benutzen und die Adresse kopieren, den Filmnamen durch {titel} ersetzen).':'Kein Suchfeld gefunden. Trag die Suchadresse unten selbst ein.')}
+      catch(er){FW.note='Seite nicht erreichbar: '+(er.message||er)}
+      fdbWiz(idx);return}
+    if(t){rd();if(!/^https?:\/\//i.test(FW.url)||!FW.url.includes('{titel}')){$('#fwR').textContent='Adresse braucht http(s):// und {titel}';return}
+      t.disabled=true;$('#fwR').textContent='prüft …';try{const r=await api('/api/fdb',{title:$('#fwT').value||'Matrix',year:'',sites:[{name:FW.name,url:FW.url,direct:FW.direct}],check:true}),x=(r.sites||[])[0]||{};
+        FW.res=x.found===true?('gefunden'+(x.direct?' · Link: '+x.direct:'')):x.found===false?'nichts gefunden':'Seite nicht lesbar';}catch(er){FW.res='Test nicht möglich'}
+      fdbWiz(idx);return}};
+  B.onchange=e=>{const r=e.target.closest('[name=fwc]');if(!r)return;rd();FW.url=FW.cands[+r.value].url;$('#fwU').value=FW.url}}
+function fdbWizSave(){const name=(FW.name||'').trim(),url=(FW.url||'').trim();
+  if(!name||!/^https?:\/\//i.test(url)||!url.includes('{titel}')){toast('Name und eine Adresse mit http(s):// und {titel} werden gebraucht.');setTimeout(()=>fdbWiz(FW.idx),50);return}
+  const L=fdbSites(),o={name,url,on:true,direct:FW.direct!==false};if(FW.idx>=0)L[FW.idx]=Object.assign({},L[FW.idx],o);else L.push(o);
+  KV.set('bvc-fdb-sites',JSON.stringify(L));FW=null;if(window.fdbDrawS)window.fdbDrawS();toast('Gespeichert.')}
 function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH','Schweiz']];
   const el=mk('f-db','Filmdatenbank','Einstellungen','',`<h3>Filmdatenbank</h3><small class="muted" style="display:block;margin:0 0 10px">Findet Sammlungen (z. B. Filmreihen), zeigt fehlende Teile und gibt dir Links. Es wird nichts gelöscht, verschoben oder umbenannt.</small>
    <div class="shg">Verbindung</div><div class="fdform"><input type="text" id="fdbKey" placeholder="TMDB-Schlüssel (kostenlos auf themoviedb.org)"><button type="button" class="btn" id="fdbTest">Prüfen</button><span class="fdp" id="fdbTs"></span></div>
@@ -2599,8 +2632,7 @@ function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH',
    <div class="shg">Was wird gelesen</div><label class="shr"><span class="shn">Unterordner mitlesen<small>Nur für die Filmdatenbank</small></span><input type="checkbox" id="fdbSub"><span class="shsw"></span></label>
    <div class="shg">Anzeigen</div>`+[['i','Info-Box auf Monitor 1','Intern'],['e','Info-Box auf Monitor 2','Extern']].map(s=>`<label class="shr"><span class="shn">${s[1]}<small>${s[2]}</small></span><input type="checkbox" data-shk="fdb" data-side="${s[0]}"><span class="shsw"></span></label>`).join('')+
    `<label class="shr"><span class="shn">Kinderfilme kennzeichnen<small>Sammlungen mit Animation/Familie</small></span><input type="checkbox" id="fdbKids"><span class="shsw"></span></label>
-   <div class="shg">Meine Internetseiten</div><small class="muted" style="display:block;margin:0 0 6px">Adresse der Suche der Seite. <code>{titel}</code> steht für den Filmnamen, <code>{jahr}</code> für das Jahr.</small><div id="fdbSL"></div>
-   <div class="fdform"><input type="text" id="fdbSN" placeholder="Name"><input type="text" id="fdbSU" placeholder="https://…/suche?q={titel}"><button type="button" class="btn pri" id="fdbSA">Hinzufügen</button></div>
+   <div class="shg">Datenbank <button type="button" class="btn sm pri" id="fdbAdd" title="Internetseite hinzufügen" style="margin-left:8px">+</button></div><small class="muted" style="display:block;margin:0 0 6px">Seiten, auf denen die KI nach deinen Filmen sucht. Mit + gibst du einen Link, die KI richtet die Suche ein und du bestätigst oder änderst sie.</small><div id="fdbSL"></div>
    <label class="shr"><span class="shn">KI prüft die Seiten selbst<small>zeigt „gefunden“ oder „nicht gefunden“</small></span><input type="checkbox" id="fdbChk"><span class="shsw"></span></label>
    <div class="shg">Scan</div><div class="fdform"><button type="button" class="btn pri" id="fdbGo">Jetzt scannen</button><button type="button" class="btn" id="fdbClr">Zwischenspeicher leeren</button></div>`);
   const set=(k,v)=>KV.set('bvc-fdb-'+k,v);
@@ -2611,18 +2643,16 @@ function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH',
   el.querySelector('#fdbTest').onclick=async()=>{const k=saveKey(),t=el.querySelector('#fdbTs');t.className='fdp';t.textContent='prüfe …';try{await api('/api/fdb',{test:true,key:k});t.className='fdp ok';t.textContent='verbunden'}catch(e){t.className='fdp miss';t.textContent='nicht angenommen'}};
   el.querySelector('#fdbReg').onchange=e=>set('region',e.target.value);el.querySelector('#fdbLang').onchange=e=>set('lang',e.target.value);
   el.querySelector('#fdbSub').onchange=e=>set('sub',e.target.checked?'1':'0');el.querySelector('#fdbKids').onchange=e=>{set('kids',e.target.checked?'1':'0');fdbDraw()};el.querySelector('#fdbChk').onchange=e=>set('check',e.target.checked?'1':'0');
-  const drawS=()=>{const L=fdbSites();setH(el.querySelector('#fdbSL'),L.length?L.map((s,i)=>`<div class="fdsite"><span>${esc(s.name)}</span><code title="${esc(s.url)}">${esc(s.url)}</code><label><input type="checkbox" data-sa="${i}" ${s.on!==false?'checked':''}> an</label><button type="button" class="btn sm" data-st="${i}">Testen</button><button type="button" class="btn sm" data-sd="${i}">Entfernen</button></div>`).join(''):'<small class="muted">Noch keine Seite eingetragen.</small>')};
-  el.addEventListener('click',async e=>{const t=e.target.closest('[data-st]'),d=e.target.closest('[data-sd]');
+  const drawS=()=>{const L=fdbSites();setH(el.querySelector('#fdbSL'),L.length?L.map((s,i)=>`<div class="fdsite"><span>${esc(s.name)}</span><code title="${esc(s.url)}">${esc(s.url)}</code><label><input type="checkbox" data-sa="${i}" ${s.on!==false?'checked':''}> an</label><button type="button" class="btn sm" data-se="${i}">Ändern</button><button type="button" class="btn sm" data-st="${i}">Testen</button><button type="button" class="btn sm" data-sd="${i}">Entfernen</button></div>`).join(''):'<small class="muted">Noch keine Seite. Mit + hinzufügen.</small>')};
+  el.addEventListener('click',async e=>{const t=e.target.closest('[data-st]'),d=e.target.closest('[data-sd]'),ed=e.target.closest('[data-se]');if(ed){fdbWiz(+ed.dataset.se);return}
     if(d){const L=fdbSites();L.splice(+d.dataset.sd,1);set('sites',JSON.stringify(L));drawS()}
-    if(t){const s=fdbSites()[+t.dataset.st];if(!s)return;t.disabled=true;try{const r=await api('/api/fdb',{title:'Matrix',year:'1999',sites:[{name:s.name,url:s.url}],check:true}),x=(r.sites||[])[0]||{};toast(s.name+': '+(x.found===true?'Seite antwortet, Titel gefunden.':x.found===false?'Seite antwortet, „Matrix“ nicht darauf gefunden (Adresse prüfen).':'Seite nicht lesbar – die Suche kann trotzdem per „Suche öffnen“ benutzt werden.'))}catch(er){toast('Test nicht möglich.')}t.disabled=false}});
+    if(t){const s=fdbSites()[+t.dataset.st];if(!s)return;t.disabled=true;try{const r=await api('/api/fdb',{title:'Matrix',year:'1999',sites:[{name:s.name,url:s.url,direct:s.direct}],check:true}),x=(r.sites||[])[0]||{};toast(s.name+': '+(x.found===true?'Seite antwortet, Titel gefunden.':x.found===false?'Seite antwortet, „Matrix“ nicht darauf gefunden (Adresse prüfen).':'Seite nicht lesbar – die Suche kann trotzdem per „Suche öffnen“ benutzt werden.'))}catch(er){toast('Test nicht möglich.')}t.disabled=false}});
   el.addEventListener('change',e=>{const a=e.target.closest('[data-sa]');if(a){const L=fdbSites();if(L[+a.dataset.sa])L[+a.dataset.sa].on=a.checked;set('sites',JSON.stringify(L))}});
-  el.querySelector('#fdbSA').onclick=()=>{const n=el.querySelector('#fdbSN').value.trim(),u=el.querySelector('#fdbSU').value.trim();
-    if(!n||!/^https?:\/\//i.test(u)||!u.includes('{titel}')){toast('Bitte Name und eine Adresse mit http(s):// und {titel} eintragen.');return}
-    const L=fdbSites();L.push({name:n,url:u,on:true});set('sites',JSON.stringify(L));el.querySelector('#fdbSN').value='';el.querySelector('#fdbSU').value='';drawS()};
+  el.querySelector('#fdbAdd').onclick=()=>fdbWiz(-1);window.fdbDrawS=drawS;
   el.querySelector('#fdbGo').onclick=()=>{saveKey();fdbScan()};
   el.querySelector('#fdbClr').onclick=async()=>{try{await api('/api/fdb',{clear:true});FDB.db=null;fdbDraw();toast('Zwischenspeicher der Filmdatenbank geleert.')}catch(e){}};
   drawS()}
-window.bvcFdb={FDB,fdbItems,fdbModel,fdbDraw,fdbColl,fdbLinks,fdbNew,fdbScan};
+window.bvcFdb={fdbWiz,FDB,fdbItems,fdbModel,fdbDraw,fdbColl,fdbLinks,fdbNew,fdbScan};
 setTimeout(()=>{fdbRead()},1800);setInterval(()=>{if(!document.hidden&&!FDB.busy)fdbDraw()},20000);
 /* Neues Einstellungsfenster: Seitenleiste + Suche + Vorschau */
 const SETKEEP=['bvc-missing2','bvc-extcnt','bvc-intcnt-t0','bvc-lowq','bvc-exterr','bvc-extdone','bvc-extskip','bvc-extq','bvc-unsure','bvc-grp','bvc-learn','bvc-lastA','bvc-lastB','bvc-last','bvc-nasuser','bvc-pstats','bvc-recent','bvc-session','bvc-presets','bvc-tour','bvc-setupseen','bvc-extauto','bvc-extauton','bvc-ministudio','bvc-pops','bvc-fdb-sites'];

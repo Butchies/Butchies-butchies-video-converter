@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.72'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.73'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3724,6 +3724,125 @@ def fdb_direct(body, base, want, year):
     return best
 
 
+def fdb_get(u, limit=600000):
+    """Seite laden -> (Endadresse, Text, Status). Nur http/https."""
+    if not re.match(r'^https?://', u, re.I):
+        raise ValueError('Nur http/https-Adressen')
+    req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Butchies-Video-Converter)', 'Accept-Language': 'de'})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        body = resp.read(limit).decode(resp.headers.get_content_charset() or 'utf-8', 'replace')
+        return resp.geturl(), body, resp.status
+
+
+def fdb_probe(url, sample='Matrix'):
+    """Einrichtung: Startseite lesen, Suchfeld finden, Such-Adresse vorschlagen (mit Probe-Suche). Nichts wird gespeichert."""
+    from html.parser import HTMLParser
+    url = (url or '').strip()
+    if not re.match(r'^https?://', url, re.I):
+        try:
+            final, body, _ = fdb_get('https://' + url)
+        except Exception:  # noqa: BLE001
+            final, body, _ = fdb_get('http://' + url)
+    else:
+        final, body, _ = fdb_get(url)
+    host = urllib.parse.urlparse(final).netloc
+    name = ''
+    m = re.search(r'property=["\']og:site_name["\'][^>]*content=["\']([^"\']+)', body, re.I) or re.search(r'<title[^>]*>([^<]+)', body, re.I)
+    if m:
+        import html as _h
+        name = re.split(r'\s[|\-–—]\s', _h.unescape(m.group(1)).strip())[0][:40]
+    forms = []
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.f = None
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == 'form':
+                self.f = {'action': a.get('action') or '', 'method': (a.get('method') or 'get').lower(), 'in': []}
+            elif tag == 'input' and self.f is not None:
+                self.f['in'].append(a)
+
+        def handle_endtag(self, tag):
+            if tag == 'form' and self.f is not None:
+                forms.append(self.f)
+                self.f = None
+    try:
+        P().feed(body)
+    except Exception:  # noqa: BLE001
+        pass
+    cands, seen = [], set()
+
+    def add(tpl, how, note=''):
+        if tpl not in seen and len(cands) < 6:
+            seen.add(tpl)
+            cands.append({'url': tpl, 'how': how, 'note': note})
+    KEY = ('q', 's', 'query', 'search', 'keyword', 'keywords', 'k', 'term', 'searchterm', 'suche', 'text', 'find')
+    for f in forms:
+        field = None
+        for i in f['in']:
+            nm = (i.get('name') or '').lower()
+            ty = (i.get('type') or 'text').lower()
+            hint = ((i.get('placeholder') or '') + (i.get('aria-label') or '') + (i.get('id') or '')).lower()
+            if nm and ty in ('search', 'text') and (ty == 'search' or nm in KEY or 'such' in hint or 'search' in hint):
+                field = i
+                break
+        if not field:
+            continue
+        parts = []
+        for i in f['in']:
+            nm = i.get('name')
+            ty = (i.get('type') or 'text').lower()
+            if not nm:
+                continue
+            if i is field:
+                parts.append(urllib.parse.quote(nm) + '={titel}')
+            elif ty == 'hidden':
+                parts.append(urllib.parse.quote(nm) + '=' + urllib.parse.quote(i.get('value') or ''))
+        act = urllib.parse.urljoin(final, f['action'] or '')
+        if f['method'] == 'post':
+            add(act, 'Suchformular', 'Das Formular sendet per POST – das kann das Programm nicht.')
+            cands[-1]['bad'] = True
+            continue
+        add(act.split('?')[0] + '?' + '&'.join(parts), 'Suchformular')
+    mo = re.search(r'<link[^>]+opensearchdescription[^>]*href=["\']([^"\']+)', body, re.I)
+    if mo:
+        try:
+            _, x, _ = fdb_get(urllib.parse.urljoin(final, mo.group(1)), 100000)
+            for t in re.findall(r'<Url[^>]*template=["\']([^"\']+)["\'][^>]*>', x, re.I):
+                if 'searchTerms' in t:
+                    t = re.sub(r'\{[^}]*\?\}', '', t).replace('{searchTerms}', '{titel}').replace('&amp;', '&')
+                    add(t, 'OpenSearch')
+                    break
+        except Exception:  # noqa: BLE001
+            pass
+    base = '%s://%s' % (urllib.parse.urlparse(final).scheme, host)
+    if not any(not c.get('bad') for c in cands):
+        for g in ('/?s={titel}', '/search?q={titel}', '/suche?q={titel}', '/search/{titel}', '/?q={titel}'):
+            add(base + g, 'geraten', 'Gängige Adresse, nicht aus der Seite gelesen.')
+    home = fdb_norm(body)[:2000]
+    out = []
+    for c in cands:
+        if c.get('bad'):
+            out.append(c)
+            continue
+        r = fdb_sites(sample, '', [{'name': name or host, 'url': c['url']}], True)
+        t = r[0] if r else {}
+        c['found'], c['direct'], c['dtext'], c['test'] = t.get('found'), t.get('direct'), t.get('dtext'), t.get('url')
+        if c['how'] == 'geraten':
+            try:   # geratene Adresse nur behalten, wenn sie wirklich eine andere Seite liefert
+                _, b2, st = fdb_get(t['url'])
+                if fdb_norm(b2)[:2000] == home:
+                    continue
+            except Exception:  # noqa: BLE001
+                continue
+        out.append(c)
+    js = len(re.findall(r'<a\s', body, re.I)) < 5
+    return {'name': name or host, 'home': final, 'cands': out, 'js': js and not out}
+
+
 def fdb_sites(title, year, sites, check):
     """Eigene Seiten: Suchadresse aus Vorlage ({titel}, {jahr}); optional prüfen, ob der Titel auf der Seite steht."""
     res = []
@@ -3740,10 +3859,11 @@ def fdb_sites(title, year, sites, check):
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     body = resp.read(600000).decode(resp.headers.get_content_charset() or 'utf-8', 'replace')
                 r['found'] = want in fdb_norm(body)
-                if r['found']:
+                if s.get('direct') is not False:
                     d = fdb_direct(body, resp.geturl(), want, str(year or ''))
                     if d:
                         r['direct'], r['dtext'] = d
+                        r['found'] = True
             except Exception:  # noqa: BLE001
                 r['found'] = None
         res.append(r)
@@ -4303,6 +4423,8 @@ class Handler(BaseHTTPRequestHandler):
                         pass
                     FDB_NEW['v'] = None
                     return self.send_json(200, {'ok': True})
+                if d.get('probe'):
+                    return self.send_json(200, {'probe': fdb_probe(str(d['probe']), str(d.get('sample') or 'Matrix'))})
                 if d.get('sites') is not None and d.get('title'):
                     return self.send_json(200, {'sites': fdb_sites(str(d['title']), d.get('year'), d['sites'], bool(d.get('check')))})
                 if not key:
