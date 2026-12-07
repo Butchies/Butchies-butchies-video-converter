@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.71'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.72'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3674,6 +3674,56 @@ def fdb_norm(t):
     return re.sub(r'[^a-z0-9]+', '', t)
 
 
+def fdb_direct(body, base, want, year):
+    """Sucht auf einer Ergebnisseite den Link, dessen Text zum Filmtitel passt (direkter Link zum Film). Nur was im Seitentext steht."""
+    from html.parser import HTMLParser
+    found = []
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.cur = None
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == 'a' and a.get('href'):
+                self.cur = {'href': a['href'], 'txt': [a.get('title') or '']}
+            elif tag == 'img' and self.cur is not None:
+                self.cur['txt'].append(a.get('alt') or '')
+
+        def handle_data(self, data):
+            if self.cur is not None:
+                self.cur['txt'].append(data)
+
+        def handle_endtag(self, tag):
+            if tag == 'a' and self.cur is not None:
+                found.append(self.cur)
+                self.cur = None
+    try:
+        P().feed(body[:600000])
+    except Exception:  # noqa: BLE001
+        return None
+    best, bs = None, 0
+    for a in found:
+        href = a['href'].strip()
+        if not href or href.startswith(('#', 'javascript:', 'mailto:')):
+            continue
+        txt = ' '.join(t for t in a['txt'] if t).strip()
+        nt = fdb_norm(txt)
+        if not nt or want not in nt or len(nt) > len(want) + 60:
+            continue
+        sc = 10 - min(9, (len(nt) - len(want)) / max(1, len(want)) * 3)
+        if nt == want:
+            sc += 10
+        if year and year in txt:
+            sc += 6
+        if sc > bs:
+            u = urllib.parse.urljoin(base, href)
+            if u.lower().startswith(('http://', 'https://')) and u.split('#')[0] != base.split('#')[0]:
+                best, bs = (u, txt[:80]), sc
+    return best
+
+
 def fdb_sites(title, year, sites, check):
     """Eigene Seiten: Suchadresse aus Vorlage ({titel}, {jahr}); optional prüfen, ob der Titel auf der Seite steht."""
     res = []
@@ -3690,6 +3740,10 @@ def fdb_sites(title, year, sites, check):
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     body = resp.read(600000).decode(resp.headers.get_content_charset() or 'utf-8', 'replace')
                 r['found'] = want in fdb_norm(body)
+                if r['found']:
+                    d = fdb_direct(body, resp.geturl(), want, str(year or ''))
+                    if d:
+                        r['direct'], r['dtext'] = d
             except Exception:  # noqa: BLE001
                 r['found'] = None
         res.append(r)

@@ -2578,11 +2578,11 @@ function fdbLinks(title,year,back,have){const q=encodeURIComponent(title),qy=enc
   ask('🔍 '+esc(title)+(year?' ('+esc(year)+')':''),`<p><span class="fdp ${have?'ok':'miss'}">${have?'vorhanden':'nicht in A oder B'}</span></p>`+
     (sites.length?`<h4 style="margin:10px 0 2px">Meine Internetseiten</h4><div id="fdbS">${sites.map(s=>`<div class="fdr"><span class="n">${esc(s.name)}</span><span class="fdp">${chk?'wird geprüft …':'Suche'}</span></div>`).join('')}</div>`:'')+
     `<h4 style="margin:10px 0 2px">Immer dabei</h4>`+lk('TMDB','https://www.themoviedb.org/search?query='+q)+lk('JustWatch (wo ansehen)','https://www.justwatch.com/de/Suche?q='+q)+lk('Trailer (YouTube)','https://www.youtube.com/results?search_query='+qy+'+Trailer')+
-    '<small class="muted" style="display:block;margin-top:8px">Nur Links und Suchergebnisse, nichts wird gekauft oder geladen. „gefunden“ heißt: der Titel steht auf der Seite.</small>',
+    '<small class="muted" style="display:block;margin-top:8px">Nur Links und Suchergebnisse, nichts wird gekauft oder geladen. „Film öffnen“ ist der Link, den die KI auf der Ergebnisseite zum Titel gefunden hat. Bitte kurz prüfen, ob es der richtige Film ist.</small>',
     [back?{t:'Zurück',fn:back}:{t:'Schließen'}].concat(back?[{t:'Schließen'}]:[]));mdBig();
   $('#mdB').onclick=e=>fdbOpenU(e.target);
   if(sites.length)api('/api/fdb',{title,year,sites:sites.map(s=>({name:s.name,url:s.url})),check:chk}).then(r=>{const box=$('#fdbS');if(!box)return;
-    box.innerHTML=(r.sites||[]).map(x=>`<div class="fdr"><span class="n">${esc(x.name)}</span><span class="fdp ${x.found===true?'ok':''}">${x.found===true?'gefunden':x.found===false?'nicht gefunden':(chk?'nicht prüfbar':'Suche')}</span><button type="button" class="btn sm" data-u="${esc(x.url)}">${x.found===true?'Öffnen':'Suche öffnen'}</button></div>`).join('')}).catch(()=>{})}
+    box.innerHTML=(r.sites||[]).map(x=>`<div class="fdr"><span class="n">${esc(x.name)}</span><span class="fdp ${x.found===true?'ok':''}">${x.found===true?'gefunden':x.found===false?'nicht gefunden':(chk?'nicht prüfbar':'Suche')}</span>${x.direct?`<button type="button" class="btn sm pri" data-u="${esc(x.direct)}" title="${esc(x.dtext||'')}">Film öffnen</button>`:''}<button type="button" class="btn sm" data-u="${esc(x.url)}">Suche öffnen</button></div>`).join('')}).catch(()=>{})}
 async function fdbNew(){const key=fdbKey();if(!key){toast('Für „Neu & bald“ fehlt der TMDB-Schlüssel.');return}
   ask('🍿 Neu &amp; bald','<div id="fdbN" class="muted">Wird geladen …</div>',[{t:'Schließen'}]);mdBig();
   try{const r=await api('/api/fdb',{new:true,key,lang:fdbGet('lang','de-DE'),region:fdbGet('region','DE')}),n=r.new||{},mine=new Set();
