@@ -757,6 +757,13 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 .fwdnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:12px;color:var(--muted)}.fwdnote b{color:var(--text)}.fwdnote .fn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctxm .hs{position:relative}.ctxm .hs>.ctxsub{display:none;position:absolute;left:100%;top:-6px;min-width:170px;margin-left:2px}.ctxm .hs:hover>.ctxsub{display:block}.ctxm .arr{margin-left:auto;opacity:.6}
 .shpl{display:inline-flex;align-items:center;gap:6px;margin-left:10px;white-space:nowrap;font-size:13px}.shrow{margin-top:10px;padding:10px 12px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:10px}.shrow select{margin:6px 0 0 22px;width:auto;min-width:200px;display:block}.shrow .hint{margin:6px 0 0 22px}.shsub{margin:6px 0 0 22px;display:flex;gap:16px;flex-wrap:wrap}
+.fdbCard h2{display:flex;align-items:center;gap:8px}.fdbCard h2 b{margin-left:auto;font-weight:500;font-size:13px;color:var(--muted)}
+.fdbCard .mr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer}.fdbCard .mr .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fdbCard .mr:hover .n{text-decoration:underline}
+.fdbCard .mt,.fdp{font-size:11px;padding:1px 8px;border-radius:6px;background:var(--panel2);color:var(--muted);white-space:nowrap}.fdbCard .mt.miss,.fdp.miss{background:color-mix(in srgb,#dc2626 12%,transparent);color:#b91c1c}.fdbCard .mt.ok,.fdp.ok{background:color-mix(in srgb,#16a34a 14%,transparent);color:#15803d}.fdbCard .mt.new,.fdp.new{background:color-mix(in srgb,var(--b) 16%,transparent);color:var(--a)}
+.fdbCard .mf{font-size:11.5px;color:var(--muted);margin-top:6px}
+.fdr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.fdr:first-child{border-top:0}.fdr .n{flex:1;min-width:0}.fdr .btn{padding:3px 10px}
+.fdsite{display:grid;grid-template-columns:1fr 2fr auto auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}.fdsite code{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.fdform{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fdform input[type=text]{flex:1;min-width:140px}
 </style>
 </head>
 <body data-theme="neon" data-skin="club"><script>try{(function(){var t=localStorage.getItem('bvc-theme');if(!t||!/^[a-z]{2,20}$/.test(t))return;var m={neon:'club',ocean:'wellen',sunset:'magazin',emerald:'studio',gold:'lounge',mono:'index'};if(document.body.dataset.theme==='neon'){document.body.dataset.theme=t;document.body.dataset.skin=t.indexOf('light')===0?'tag':(m[t]||'club')}})()}catch(e){}</script>
@@ -946,6 +953,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
     <div class="card fold-card" id="codecCard"><h2 class="fold-h" id="codecHead" title="Ein-/ausklappen">🧩 Codec-Check <span class="sub">Player <span class="chev">▾</span></span></h2><div class="fold-b"><div class="tbl" id="codecTbl" style="max-height:none"></div>
       <div class="hint">Ein Browser kann nicht alle Codecs. Im Windows-Programm nutzt der Player libmpv + ffmpeg: H.264, H.265 (8/10/12-bit), AV1, VP9, MPEG-2, VC-1, DivX/XviD, MKV, AVI, TS, M2TS … und DTS/TrueHD/Atmos-Ton.</div></div></div>
     <div class="card missCard" hidden></div>
+    <div class="card fdbCard" hidden></div>
   </div>
 
   <div class="col center">
@@ -1097,6 +1105,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
         <div class="hint" id="mnMRun" style="margin:8px 0 0"></div>
       </div>
       <div class="card missCard" hidden></div>
+    <div class="card fdbCard" hidden></div>
       <div class="card" id="mnNasCard"><h2>🗄 NAS <span class="sub" id="mnNasState"></span></h2><div id="mnNas"></div><div id="mnNasSsh"></div></div>
       <div class="card" id="mnNetCard"><h2>📶 Netzwerk <span class="sub" id="mnNetNow"></span></h2>
         <svg id="mnNet" class="mn-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
@@ -2490,8 +2499,9 @@ setTimeout(viewOpts,1500);
 const SHOWS=[
  {id:'net',s:'b',t:'Netzwerk (LAN oder WLAN)',q:'#v-conv .netp,#v-conv .extnet,#mnNetCard',def:1},
  {id:'cnt',s:'b',t:'Zähler',q:'#mnCntCard,#intCntCard',def:1},
- {id:'miss',s:'b',t:'Fehlende Filme',q:'.missCard',def:0}];
-const SHMETA={"net":["Info-Anzeigen","wifi","Lesen, Schreiben und Verbindung"],"cnt":["Info-Anzeigen","calendar","Fertige, gesparter Platz, Laufzeit dieses Rechners"],"miss":["Info-Anzeigen","search","Fehlen und wieder da"]};
+ {id:'miss',s:'b',t:'Fehlende Filme',q:'.missCard',def:0},
+ {id:'fdb',s:'b',t:'Filmdatenbank',q:'.fdbCard',def:1}];
+const SHMETA={"net":["Info-Anzeigen","wifi","Lesen, Schreiben und Verbindung"],"cnt":["Info-Anzeigen","calendar","Fertige, gesparter Platz, Laufzeit dieses Rechners"],"miss":["Info-Anzeigen","search","Fehlen und wieder da"],"fdb":["Info-Anzeigen","search","Sammlungen und fehlende Teile"]};
 function shSide(){try{return isMini2()?'e':'i'}catch(e){return 'i'}}
 function shKey(id){return 'bvc-show-'+id+'-'+shSide()}
 function shOn(id){const x=SHOWS.find(z=>z.id===id),v=KV.get(shKey(id));return v==null||v===''?!!(x&&x.def):v==='1'}
@@ -2527,8 +2537,95 @@ function missCard(){const cs=$$('.missCard');if(!cs.length)return;let st={};try{
     c.onclick=e=>{if(e.target.closest('.mopen')){const b=$('#bMissing');if(b)b.click();return}const r=e.target.closest('[data-mk]');if(r){missInfo(r.dataset.mk);return}
       const sm=e.target.closest('summary');if(sm){setTimeout(()=>{const d=c.querySelector('.mmore');KV.set('bvc-missmore',d&&d.open?'1':'0')},0);return}
       if(e.target.closest('.mh')){KV.set('bvc-missfold',KV.get('bvc-missfold')==='1'?'0':'1');missCard()}}})}
+
+/* 3.0.71 Filmdatenbank: Sammlungen (TMDB), fehlende Teile, Links, Neu & bald, eigene Internetseiten */
+let FDB={db:null,nw:null,busy:false};
+const fdbGet=(k,d)=>{const v=KV.get('bvc-fdb-'+k);return v==null||v===''?d:v};
+function fdbSites(){try{const l=JSON.parse(fdbGet('sites','[]'));return Array.isArray(l)?l:[]}catch(e){return[]}}
+function fdbKey(){let k='';try{k=(INFO&&INFO.config&&INFO.config.tmdb)||''}catch(e){}const c=$('#cTmdb');return String((c&&c.value)||k||'').trim()}
+function fdbItems(){const sub=fdbGet('sub','0')==='1',seen=new Map();
+  ['A','B'].forEach(sd=>(RAW[sd]||[]).forEach(f=>{if(!VID.test(f.name))return;if(!sub&&/[\\/]/.test(String(f.path||'')))return;
+    const t=missTitle(f.name),m=String(f.name).match(/[\s._(\-]((?:19|20)\d\d)(?=[\s._)\-\]]|$)/);if(!t||t.length<2)return;
+    const y=m?m[1]:'',k=t.toLowerCase()+'|'+y;if(!seen.has(k))seen.set(k,{t,y})}));
+  return [...seen.values()]}
+async function fdbRead(){try{const r=await api('/api/fdb',{read:true});FDB.db=r.db;fdbDraw()}catch(e){}}
+async function fdbScan(){if(FDB.busy)return;const key=fdbKey();
+  if(!key){toast('Für die Filmdatenbank fehlt der TMDB-Schlüssel (Einstellungen, Filmdatenbank).');return}
+  const items=fdbItems();if(!items.length){toast('Keine Filme in den eingelesenen Ordnern. Erst Ordner A/B einlesen.');return}
+  FDB.busy=true;bgSet('fdb',{txt:'Filmdatenbank wird gelesen …',pct:0,show:true});fdbDraw();
+  try{const r=await api('/api/fdb',{items,key,lang:fdbGet('lang','de-DE')});
+    await waitTask(r.task,t=>bgSet('fdb',{txt:'Filmdatenbank · '+(t.phase||''),pct:t.pct||0,show:true}));
+    await fdbRead();toast('Filmdatenbank fertig: '+items.length+' Filme geprüft.')}
+  catch(e){toast('Filmdatenbank: '+(e.message||e))}
+  FDB.busy=false;bgSet('fdb',null);fdbDraw()}
+function fdbModel(){const db=FDB.db;if(!db||!db.colls)return [];const have=new Set(db.have||[]),kids=new Set();
+  Object.values(db.movies||{}).forEach(m=>{if(m.coll&&m.kids)kids.add(String(m.coll.id))});
+  return Object.entries(db.colls).map(([id,c])=>{const parts=c.parts||[],hv=parts.filter(p=>have.has(p.id));
+    return {id,name:c.name,parts,hv:hv.length,miss:parts.filter(p=>!have.has(p.id)),have,kids:kids.has(id)}}).filter(c=>c.hv>0).sort((a,b)=>b.miss.length-a.miss.length||a.name.localeCompare(b.name))}
+function fdbDraw(){const cs=$$('.fdbCard');if(!cs.length)return;const L=fdbModel(),fehl=L.reduce((a,c)=>a+c.miss.length,0),kk=fdbGet('kids','1')==='1';
+  const row=c=>`<div class="mr" data-fc="${c.id}" title="Klicken: Teile und Links"><span class="n">${esc(c.name)}</span>${kk&&c.kids?'<span class="mt">Kinder</span>':''}<span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></div>`;
+  let h=`<h2>🎬 Filmdatenbank<b>${FDB.busy?'liest …':(FDB.db?fehl+' fehlen':'')}</b></h2>`;
+  if(!FDB.db||!FDB.db.t)h+=`<div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">Noch nicht gelesen</span><button type="button" class="btn sm" data-fscan>Scannen</button></div>`;
+  else{const vis=L.filter(c=>c.miss.length);h+=(vis.length?vis.slice(0,5).map(row).join(''):'<div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">Keine Teile fehlen</span></div>')+(vis.length>5?`<div class="mf">und ${vis.length-5} weitere Sammlungen</div>`:'')+
+    `<div class="mr" data-fnew><span class="n">Neu &amp; bald</span><span class="mt new">Öffnen</span></div><div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">${L.length} Sammlungen · Stand ${new Date(FDB.db.t*1000).toLocaleDateString('de-DE')}</span><button type="button" class="btn sm" data-fscan>Neu scannen</button></div>`}
+  cs.forEach(c=>{c.hidden=false;setH(c,h);if(!c._w){c._w=1;c.onclick=e=>{if(e.target.closest('[data-fscan]')){fdbScan();return}const r=e.target.closest('[data-fc]');if(r){fdbColl(r.dataset.fc);return}if(e.target.closest('[data-fnew]'))fdbNew()}}})}
+function fdbOpenU(el){const b=el.closest('[data-u]');if(b)api('/api/open-url',{url:b.dataset.u}).catch(()=>{})}
+function fdbColl(id){const c=fdbModel().find(x=>x.id===String(id));if(!c)return;
+  ask('🎬 '+esc(c.name),'<div id="fdbL">'+c.parts.map(p=>`<div class="fdr" data-fp="${p.id}"><span class="n">${esc(p.title)}${p.year?' ('+p.year+')':''}</span><span class="fdp ${c.have.has(p.id)?'ok':'miss'}">${c.have.has(p.id)?'vorhanden':(p.rel&&p.rel>new Date().toISOString().slice(0,10)?'kommt bald':'fehlt')}</span><button type="button" class="btn sm" data-fl="${p.id}">Links</button></div>`).join('')+'</div>',[{t:'Schließen'}]);mdBig();
+  $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const p=c.parts.find(x=>String(x.id)===b.dataset.fl);if(p)fdbLinks(p.title,p.year,()=>fdbColl(id),c.have.has(p.id))}}
+function fdbLinks(title,year,back,have){const q=encodeURIComponent(title),qy=encodeURIComponent(title+(year?' '+year:'')),sites=fdbSites().filter(s=>s.on!==false),chk=fdbGet('check','1')==='1';
+  const lk=(n,u)=>`<div class="fdr"><span class="n">${n}</span><button type="button" class="btn sm" data-u="${esc(u)}">Öffnen</button></div>`;
+  ask('🔍 '+esc(title)+(year?' ('+esc(year)+')':''),`<p><span class="fdp ${have?'ok':'miss'}">${have?'vorhanden':'nicht in A oder B'}</span></p>`+
+    (sites.length?`<h4 style="margin:10px 0 2px">Meine Internetseiten</h4><div id="fdbS">${sites.map(s=>`<div class="fdr"><span class="n">${esc(s.name)}</span><span class="fdp">${chk?'wird geprüft …':'Suche'}</span></div>`).join('')}</div>`:'')+
+    `<h4 style="margin:10px 0 2px">Immer dabei</h4>`+lk('TMDB','https://www.themoviedb.org/search?query='+q)+lk('JustWatch (wo ansehen)','https://www.justwatch.com/de/Suche?q='+q)+lk('Trailer (YouTube)','https://www.youtube.com/results?search_query='+qy+'+Trailer')+
+    '<small class="muted" style="display:block;margin-top:8px">Nur Links und Suchergebnisse, nichts wird gekauft oder geladen. „gefunden“ heißt: der Titel steht auf der Seite.</small>',
+    [back?{t:'Zurück',fn:back}:{t:'Schließen'}].concat(back?[{t:'Schließen'}]:[]));mdBig();
+  $('#mdB').onclick=e=>fdbOpenU(e.target);
+  if(sites.length)api('/api/fdb',{title,year,sites:sites.map(s=>({name:s.name,url:s.url})),check:chk}).then(r=>{const box=$('#fdbS');if(!box)return;
+    box.innerHTML=(r.sites||[]).map(x=>`<div class="fdr"><span class="n">${esc(x.name)}</span><span class="fdp ${x.found===true?'ok':''}">${x.found===true?'gefunden':x.found===false?'nicht gefunden':(chk?'nicht prüfbar':'Suche')}</span><button type="button" class="btn sm" data-u="${esc(x.url)}">${x.found===true?'Öffnen':'Suche öffnen'}</button></div>`).join('')}).catch(()=>{})}
+async function fdbNew(){const key=fdbKey();if(!key){toast('Für „Neu & bald“ fehlt der TMDB-Schlüssel.');return}
+  ask('🍿 Neu &amp; bald','<div id="fdbN" class="muted">Wird geladen …</div>',[{t:'Schließen'}]);mdBig();
+  try{const r=await api('/api/fdb',{new:true,key,lang:fdbGet('lang','de-DE'),region:fdbGet('region','DE')}),n=r.new||{},mine=new Set();
+    Object.values((FDB.db&&FDB.db.colls)||{}).forEach(c=>(c.parts||[]).forEach(p=>mine.add(p.id)));
+    const row=x=>`<div class="fdr" data-fp="${x.id}"><span class="n">${esc(x.title)}${x.year?' ('+x.year+')':''}</span>${mine.has(x.id)?'<span class="fdp new">deine Sammlung</span>':''}<span class="fdp">${x.rel?new Date(x.rel).toLocaleDateString('de-DE'):''}</span><button type="button" class="btn sm" data-fl="${x.id}">Links</button></div>`;
+    const all=(n.now||[]).concat(n.soon||[]),srt=l=>l.slice().sort((a,b)=>(mine.has(b.id)-mine.has(a.id)));
+    $('#fdbN').outerHTML='<div id="fdbN"><h4 style="margin:0 0 2px">Läuft jetzt</h4>'+srt(n.now||[]).map(row).join('')+'<h4 style="margin:12px 0 2px">Kommt bald</h4>'+srt(n.soon||[]).map(row).join('')+'</div>';
+    $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const x=all.find(z=>String(z.id)===b.dataset.fl);if(x)fdbLinks(x.title,x.year,fdbNew,false)}}
+  catch(e){const b=$('#fdbN');if(b)b.textContent='Nicht möglich: '+(e.message||e)}}
+function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH','Schweiz']];
+  const el=mk('f-db','Filmdatenbank','Einstellungen','',`<h3>Filmdatenbank</h3><small class="muted" style="display:block;margin:0 0 10px">Findet Sammlungen (z. B. Filmreihen), zeigt fehlende Teile und gibt dir Links. Es wird nichts gelöscht, verschoben oder umbenannt.</small>
+   <div class="shg">Verbindung</div><div class="fdform"><input type="text" id="fdbKey" placeholder="TMDB-Schlüssel (kostenlos auf themoviedb.org)"><button type="button" class="btn" id="fdbTest">Prüfen</button><span class="fdp" id="fdbTs"></span></div>
+   <div class="fdform"><select id="fdbReg">${regs.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select><select id="fdbLang"><option value="de-DE">Deutsch</option><option value="en-US">English</option></select></div>
+   <div class="shg">Was wird gelesen</div><label class="shr"><span class="shn">Unterordner mitlesen<small>Nur für die Filmdatenbank</small></span><input type="checkbox" id="fdbSub"><span class="shsw"></span></label>
+   <div class="shg">Anzeigen</div>`+[['i','Info-Box auf Monitor 1','Intern'],['e','Info-Box auf Monitor 2','Extern']].map(s=>`<label class="shr"><span class="shn">${s[1]}<small>${s[2]}</small></span><input type="checkbox" data-shk="fdb" data-side="${s[0]}"><span class="shsw"></span></label>`).join('')+
+   `<label class="shr"><span class="shn">Kinderfilme kennzeichnen<small>Sammlungen mit Animation/Familie</small></span><input type="checkbox" id="fdbKids"><span class="shsw"></span></label>
+   <div class="shg">Meine Internetseiten</div><small class="muted" style="display:block;margin:0 0 6px">Adresse der Suche der Seite. <code>{titel}</code> steht für den Filmnamen, <code>{jahr}</code> für das Jahr.</small><div id="fdbSL"></div>
+   <div class="fdform"><input type="text" id="fdbSN" placeholder="Name"><input type="text" id="fdbSU" placeholder="https://…/suche?q={titel}"><button type="button" class="btn pri" id="fdbSA">Hinzufügen</button></div>
+   <label class="shr"><span class="shn">KI prüft die Seiten selbst<small>zeigt „gefunden“ oder „nicht gefunden“</small></span><input type="checkbox" id="fdbChk"><span class="shsw"></span></label>
+   <div class="shg">Scan</div><div class="fdform"><button type="button" class="btn pri" id="fdbGo">Jetzt scannen</button><button type="button" class="btn" id="fdbClr">Zwischenspeicher leeren</button></div>`);
+  const set=(k,v)=>KV.set('bvc-fdb-'+k,v);
+  el.querySelector('#fdbKey').value=fdbKey();el.querySelector('#fdbReg').value=fdbGet('region','DE');el.querySelector('#fdbLang').value=fdbGet('lang','de-DE');
+  el.querySelector('#fdbSub').checked=fdbGet('sub','0')==='1';el.querySelector('#fdbKids').checked=fdbGet('kids','1')==='1';el.querySelector('#fdbChk').checked=fdbGet('check','1')==='1';
+  const saveKey=()=>{const k=el.querySelector('#fdbKey').value.trim();try{INFO.config.tmdb=k}catch(e){}const c=$('#cTmdb');if(c)c.value=k;api('/api/config',{tmdb:k}).catch(()=>{});return k};
+  el.querySelector('#fdbKey').onchange=saveKey;
+  el.querySelector('#fdbTest').onclick=async()=>{const k=saveKey(),t=el.querySelector('#fdbTs');t.className='fdp';t.textContent='prüfe …';try{await api('/api/fdb',{test:true,key:k});t.className='fdp ok';t.textContent='verbunden'}catch(e){t.className='fdp miss';t.textContent='nicht angenommen'}};
+  el.querySelector('#fdbReg').onchange=e=>set('region',e.target.value);el.querySelector('#fdbLang').onchange=e=>set('lang',e.target.value);
+  el.querySelector('#fdbSub').onchange=e=>set('sub',e.target.checked?'1':'0');el.querySelector('#fdbKids').onchange=e=>{set('kids',e.target.checked?'1':'0');fdbDraw()};el.querySelector('#fdbChk').onchange=e=>set('check',e.target.checked?'1':'0');
+  const drawS=()=>{const L=fdbSites();setH(el.querySelector('#fdbSL'),L.length?L.map((s,i)=>`<div class="fdsite"><span>${esc(s.name)}</span><code title="${esc(s.url)}">${esc(s.url)}</code><label><input type="checkbox" data-sa="${i}" ${s.on!==false?'checked':''}> an</label><button type="button" class="btn sm" data-st="${i}">Testen</button><button type="button" class="btn sm" data-sd="${i}">Entfernen</button></div>`).join(''):'<small class="muted">Noch keine Seite eingetragen.</small>')};
+  el.addEventListener('click',async e=>{const t=e.target.closest('[data-st]'),d=e.target.closest('[data-sd]');
+    if(d){const L=fdbSites();L.splice(+d.dataset.sd,1);set('sites',JSON.stringify(L));drawS()}
+    if(t){const s=fdbSites()[+t.dataset.st];if(!s)return;t.disabled=true;try{const r=await api('/api/fdb',{title:'Matrix',year:'1999',sites:[{name:s.name,url:s.url}],check:true}),x=(r.sites||[])[0]||{};toast(s.name+': '+(x.found===true?'Seite antwortet, Titel gefunden.':x.found===false?'Seite antwortet, „Matrix“ nicht darauf gefunden (Adresse prüfen).':'Seite nicht lesbar – die Suche kann trotzdem per „Suche öffnen“ benutzt werden.'))}catch(er){toast('Test nicht möglich.')}t.disabled=false}});
+  el.addEventListener('change',e=>{const a=e.target.closest('[data-sa]');if(a){const L=fdbSites();if(L[+a.dataset.sa])L[+a.dataset.sa].on=a.checked;set('sites',JSON.stringify(L))}});
+  el.querySelector('#fdbSA').onclick=()=>{const n=el.querySelector('#fdbSN').value.trim(),u=el.querySelector('#fdbSU').value.trim();
+    if(!n||!/^https?:\/\//i.test(u)||!u.includes('{titel}')){toast('Bitte Name und eine Adresse mit http(s):// und {titel} eintragen.');return}
+    const L=fdbSites();L.push({name:n,url:u,on:true});set('sites',JSON.stringify(L));el.querySelector('#fdbSN').value='';el.querySelector('#fdbSU').value='';drawS()};
+  el.querySelector('#fdbGo').onclick=()=>{saveKey();fdbScan()};
+  el.querySelector('#fdbClr').onclick=async()=>{try{await api('/api/fdb',{clear:true});FDB.db=null;fdbDraw();toast('Zwischenspeicher der Filmdatenbank geleert.')}catch(e){}};
+  drawS()}
+window.bvcFdb={FDB,fdbItems,fdbModel,fdbDraw,fdbColl,fdbLinks,fdbNew,fdbScan};
+setTimeout(()=>{fdbRead()},1800);setInterval(()=>{if(!document.hidden&&!FDB.busy)fdbDraw()},20000);
 /* Neues Einstellungsfenster: Seitenleiste + Suche + Vorschau */
-const SETKEEP=['bvc-missing2','bvc-extcnt','bvc-intcnt-t0','bvc-lowq','bvc-exterr','bvc-extdone','bvc-extskip','bvc-extq','bvc-unsure','bvc-grp','bvc-learn','bvc-lastA','bvc-lastB','bvc-last','bvc-nasuser','bvc-pstats','bvc-recent','bvc-session','bvc-presets','bvc-tour','bvc-setupseen','bvc-extauto','bvc-extauton','bvc-ministudio','bvc-pops'];
+const SETKEEP=['bvc-missing2','bvc-extcnt','bvc-intcnt-t0','bvc-lowq','bvc-exterr','bvc-extdone','bvc-extskip','bvc-extq','bvc-unsure','bvc-grp','bvc-learn','bvc-lastA','bvc-lastB','bvc-last','bvc-nasuser','bvc-pstats','bvc-recent','bvc-session','bvc-presets','bvc-tour','bvc-setupseen','bvc-extauto','bvc-extauton','bvc-ministudio','bvc-pops','bvc-fdb-sites'];
 function setReset(){ask('Auf Standard zurücksetzen','<p>Alle Einstellungen gehen auf den Stand direkt nach der Installation zurück (Aussehen, Auslastung, Qualität, Format, Ton, Ausgabe, Design, Größe, Ansicht).</p><p style="margin-top:8px"><b style="color:var(--text)">Bleibt erhalten:</b> Listen, Zähler, Fehlende Filme, Protokolle, Statistik sowie der Zugang zum Extern-Rechner und die NAS-Ordner.</p>',
   [{t:'Abbrechen'},{t:'Jetzt zurücksetzen',cls:'pri',fn:()=>{const ks=new Set();try{for(let i=0;i<localStorage.length;i++)ks.add(localStorage.key(i))}catch(e){}
     const c=window.BVC_CONF;if(c&&c.ls)Object.keys(c.ls).forEach(k=>ks.add(k));
@@ -2543,8 +2640,9 @@ function setNav(){const dlg=$('#setDlg .dlg'),body=$('#sdBody');if(!dlg||!body||
   const E=[],mk=(k,g,t,ic,h,sub)=>{const d=document.createElement('div');d.className='stsec sp';d.dataset.k=k;d.innerHTML=h;body.appendChild(d);E.push({k,g,t,el:d,sub:sub||''});return d};
   [...body.children].filter(e=>e.classList.contains('stsec')&&e.id!=='shOpts').forEach((e,i)=>{e.classList.add('sp');e.dataset.k='p'+i;E.push({k:'p'+i,g:'Programm',t:e.querySelector('h3').textContent.trim(),el:e})});
   const old=$('#shOpts');if(old)old.remove();
-  SHOWS.forEach(x=>{const m=SHMETA[x.id];mk('i-'+x.id,'Info-Anzeigen',x.t.replace(' (LAN oder WLAN)',''),'',`<h3>${x.t}</h3><small class="muted" style="display:block;margin:0 0 8px">${m[2]}. Jeder Monitor zeigt die Werte seines eigenen Rechners.</small>`+
+  SHOWS.filter(x=>x.id!=='fdb').forEach(x=>{const m=SHMETA[x.id];mk('i-'+x.id,'Info-Anzeigen',x.t.replace(' (LAN oder WLAN)',''),'',`<h3>${x.t}</h3><small class="muted" style="display:block;margin:0 0 8px">${m[2]}. Jeder Monitor zeigt die Werte seines eigenen Rechners.</small>`+
     [['i','Auf Monitor 1 zeigen','Intern, dieser Rechner'],['e','Auf Monitor 2 zeigen','Extern, Mini-PC']].map(s=>`<label class="shr"><span class="shn">${s[1]}<small>${s[2]}</small></span><input type="checkbox" data-shk="${x.id}" data-side="${s[0]}"><span class="shsw"></span></label>`).join(''),m[2])});
+  fdbTab(mk);
   mk('s-std','System','Auf Standard','','<h3>Auf Standard zurücksetzen</h3><small class="muted" style="display:block;margin:0 0 10px">Setzt alle Einstellungen auf den Stand nach der Installation. Listen, Zähler, Fehlende Filme, Protokolle, Statistik und Zugang bleiben.</small><button type="button" class="btn" id="stdGo">Auf Standard zurücksetzen …</button>');
   mk('s-tmp','System','Temporäre Dateien','','<h3>Temporäre Dateien</h3><small class="muted" style="display:block;margin:0 0 8px">Platz schaffen, ohne etwas Wichtiges zu verlieren.</small><div id="tmpBox">Wird gelesen …</div>');
   const grid=document.createElement('div');grid.className='sdgrid';body.before(grid);
@@ -2560,7 +2658,7 @@ function setNav(){const dlg=$('#setDlg .dlg'),body=$('#sdBody');if(!dlg||!body||
     E.forEach(e=>e.el.hidden=e.k!==cur);L.querySelectorAll('.sni').forEach(b=>{b.classList.toggle('on',b.dataset.k===cur);b.onclick=()=>{cur=b.dataset.k;draw();if(cur==='s-tmp')tempLoad()}});
     body.querySelectorAll('[data-shk]').forEach(c=>{c.checked=on(c.dataset.shk,c.dataset.side)});prev()}
   function prev(){const t=(id,n,s)=>on(id,pvs)?`<div class="pvt"><b>${n}</b><i></i><i></i></div>`:`<div class="pvt off">${n} ist aus</div>`;
-    $('#spBox').innerHTML=`<div class="pvt fix"><b>${pvs==='e'?'Extern':'Intern'}</b><i></i></div>`+t('net','Netzwerk')+t('cnt','Zähler')+t('miss','Fehlende Filme')+'<div class="pvt fix"><i></i><i></i></div>';
+    $('#spBox').innerHTML=`<div class="pvt fix"><b>${pvs==='e'?'Extern':'Intern'}</b><i></i></div>`+t('net','Netzwerk')+t('cnt','Zähler')+t('miss','Fehlende Filme')+t('fdb','Filmdatenbank')+'<div class="pvt fix"><i></i><i></i></div>';
     pv.querySelectorAll('[data-pv]').forEach(b=>b.classList.toggle('on',b.dataset.pv===pvs))}
   pv.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{pvs=b.dataset.pv;prev()});
   body.addEventListener('change',e=>{const c=e.target.closest('[data-shk]');if(!c)return;KV.set(keyOf(c.dataset.shk,c.dataset.side),c.checked?'1':'0');shApply();draw()});

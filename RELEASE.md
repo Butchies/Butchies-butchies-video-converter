@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Filmdatenbank (neu):** Einstellungen → „Filmdatenbank“. Das Programm liest deine Filme aus Ordner A und B (Unterordner nur bei eigenem Haken, Standard aus), fragt bei TMDB die Sammlungen ab und zeigt, welche Teile du hast und welche fehlen. Info-Box auf Monitor 1 und Monitor 2 (einzeln abschaltbar), Klick auf eine Sammlung zeigt alle Teile, Klick auf „Links“ öffnet das Links-Fenster: eigene Internetseiten (Name + Suchadresse mit {titel}/{jahr}, an/aus, Testen; die KI prüft, ob der Film dort steht), dazu immer TMDB, JustWatch und Trailer. „Neu & bald“ zeigt neue und kommende Filme (Region einstellbar), Treffer aus deinen Sammlungen oben. Es wird nichts gelöscht, verschoben oder umbenannt.
+
 - **Extern: klare Meldung, wenn ein Film auf einem Laufwerk dieses PCs liegt** (z. B. D:\Downloads). Der Extern kommt nur an Filme auf dem NAS heran; solche Filme werden nicht mehr losgeschickt (vorher kam im Fehler-Protokoll „nicht eingebunden“), sondern bleiben mit Hinweis stehen.
 
 - **Fehler behoben: Filme aus dem Extern-Fenster wurden auf dem Intern-PC gerechnet.** Beim Start mit „Schärfe + Ton“ liefen sie auf diesem PC statt auf Extern (Anzeige „Intern“, Extern leer). Jetzt gehen Filme der Extern-Liste immer an Extern.

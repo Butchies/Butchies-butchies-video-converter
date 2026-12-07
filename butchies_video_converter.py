@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.70'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.71'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3559,6 +3559,143 @@ def tmdb(names, key):
     return out
 
 
+# ---------- Filmdatenbank (3.0.71) ----------
+FDB_FILE = HOME / 'filmdb.json'
+FDB_LOCK = threading.Lock()
+FDB_NEW = {'t': 0, 'k': '', 'v': None}
+
+
+def fdb_load():
+    try:
+        return json.loads(FDB_FILE.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {'movies': {}, 'colls': {}, 'have': [], 't': 0}
+
+
+def fdb_save(db):
+    with FDB_LOCK:
+        HOME.mkdir(parents=True, exist_ok=True)
+        tmp = FDB_FILE.with_suffix('.tmp')
+        tmp.write_text(json.dumps(db, ensure_ascii=False), encoding='utf-8')
+        tmp.replace(FDB_FILE)
+
+
+def tmdb_get(path, key, **q):
+    q = dict(q, api_key=key)
+    req = urllib.request.Request('https://api.themoviedb.org/3' + path + '?' + urllib.parse.urlencode(q),
+                                 headers={'User-Agent': 'Butchies-Video-Converter'})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def task_fdb(tid, items, key, lang):
+    """items: [{t: Titel, y: Jahr}] aus den Ordnern -> TMDB: Film, Sammlung, alle Teile. Nichts wird an Dateien geändert."""
+    T = TASKS[tid]
+    db = fdb_load()
+    db.setdefault('movies', {})
+    db.setdefault('colls', {})
+    have = set()
+    items = items[:1500]
+    now = time.time()
+    for i, it in enumerate(items):
+        if T.get('cancel'):
+            raise Abort()
+        T['pct'] = round(i / max(1, len(items)) * 90)
+        T['phase'] = 'Filme abfragen %d/%d' % (i + 1, len(items))
+        k = '%s|%s' % (str(it.get('t', '')).lower(), it.get('y') or '')
+        m = db['movies'].get(k)
+        if not m or now - m.get('at', 0) > 30 * 86400:
+            try:
+                q = {'query': it.get('t', ''), 'language': lang}
+                if it.get('y'):
+                    q['year'] = it['y']
+                hit = (tmdb_get('/search/movie', key, **q).get('results') or [None])[0]
+                if hit:
+                    det = tmdb_get('/movie/%d' % hit['id'], key, language=lang)
+                    gen = [g.get('id') for g in det.get('genres') or []]
+                    col = det.get('belongs_to_collection')
+                    m = {'id': hit['id'], 'title': det.get('title') or hit.get('title'),
+                         'year': (det.get('release_date') or '')[:4], 'poster': det.get('poster_path') or '',
+                         'kids': bool(set(gen) & {16, 10751}), 'coll': {'id': col['id'], 'name': col.get('name', '')} if col else None, 'at': now}
+                else:
+                    m = {'id': 0, 'at': now}
+            except Exception as ex:  # noqa: BLE001
+                if '401' in str(ex):
+                    raise ValueError('TMDB-Schlüssel wird nicht angenommen')
+                m = None
+            if m is not None:
+                db['movies'][k] = m
+        if m and m.get('id'):
+            have.add(m['id'])
+    cols = {m['coll']['id'] for m in db['movies'].values() if m.get('coll')}
+    for j, cid in enumerate(sorted(cols)):
+        if T.get('cancel'):
+            raise Abort()
+        T['pct'] = 90 + round(j / max(1, len(cols)) * 10)
+        T['phase'] = 'Sammlungen %d/%d' % (j + 1, len(cols))
+        c = db['colls'].get(str(cid))
+        if c and now - c.get('at', 0) < 7 * 86400:
+            continue
+        try:
+            det = tmdb_get('/collection/%d' % cid, key, language=lang)
+            parts = [{'id': p['id'], 'title': p.get('title', ''), 'year': (p.get('release_date') or '')[:4],
+                      'poster': p.get('poster_path') or '', 'rel': p.get('release_date') or ''} for p in det.get('parts') or []]
+            parts.sort(key=lambda p: p['rel'] or '9999')
+            db['colls'][str(cid)] = {'name': det.get('name', ''), 'parts': parts, 'at': now}
+        except Exception:  # noqa: BLE001
+            pass
+    db['have'] = sorted(have)
+    db['t'] = int(now)
+    fdb_save(db)
+    T['result'] = {'ok': True, 'n': len(items), 'colls': len(cols)}
+    T['pct'], T['state'] = 100, 'fertig'
+
+
+def fdb_new(key, lang, region):
+    """Neu im Kino/Heimkino und kommt bald (TMDB, Region), 1 Stunde im Speicher."""
+    ck = '%s|%s|%s' % (key[:6], lang, region)
+    if FDB_NEW['k'] == ck and time.time() - FDB_NEW['t'] < 3600 and FDB_NEW['v'] is not None:
+        return FDB_NEW['v']
+    out = {}
+    for name, ep in (('now', '/movie/now_playing'), ('soon', '/movie/upcoming')):
+        res = tmdb_get(ep, key, language=lang, region=region).get('results') or []
+        out[name] = [{'id': r['id'], 'title': r.get('title', ''), 'year': (r.get('release_date') or '')[:4],
+                      'rel': r.get('release_date') or '', 'poster': r.get('poster_path') or ''} for r in res[:30]]
+    FDB_NEW.update(t=time.time(), k=ck, v=out)
+    return out
+
+
+def fdb_norm(t):
+    t = re.sub(r'<[^>]+>', ' ', t or '')
+    import html as _h
+    t = _h.unescape(t).lower()
+    for a, b in (('ä', 'ae'), ('ö', 'oe'), ('ü', 'ue'), ('ß', 'ss')):
+        t = t.replace(a, b)
+    return re.sub(r'[^a-z0-9]+', '', t)
+
+
+def fdb_sites(title, year, sites, check):
+    """Eigene Seiten: Suchadresse aus Vorlage ({titel}, {jahr}); optional prüfen, ob der Titel auf der Seite steht."""
+    res = []
+    want = fdb_norm(title)
+    for s in (sites or [])[:20]:
+        url = str(s.get('url') or '')
+        if not re.match(r'^https?://', url, re.I):
+            continue
+        u = url.replace('{titel}', urllib.parse.quote_plus(title)).replace('{jahr}', str(year or ''))
+        r = {'name': str(s.get('name') or u)[:60], 'url': u, 'found': None}
+        if check and want:
+            try:
+                req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Butchies-Video-Converter)'})
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    body = resp.read(600000).decode(resp.headers.get_content_charset() or 'utf-8', 'replace')
+                r['found'] = want in fdb_norm(body)
+            except Exception:  # noqa: BLE001
+                r['found'] = None
+        res.append(r)
+    return res
+
+
 def notify(topic, msg):
     topic = re.sub(r'[^\w-]', '', topic or '')
     if not topic:
@@ -4100,6 +4237,28 @@ class Handler(BaseHTTPRequestHandler):
                 if not key:
                     raise ValueError('Kein TMDB-Schlüssel eingetragen')
                 return self.send_json(200, {'titles': tmdb(d.get('names', []), key)})
+            if path == '/api/fdb':
+                key = d.get('key') or load_config().get('tmdb', '')
+                lang = d.get('lang') or 'de-DE'
+                if d.get('read'):
+                    return self.send_json(200, {'db': fdb_load()})
+                if d.get('clear'):
+                    try:
+                        FDB_FILE.unlink()
+                    except OSError:
+                        pass
+                    FDB_NEW['v'] = None
+                    return self.send_json(200, {'ok': True})
+                if d.get('sites') is not None and d.get('title'):
+                    return self.send_json(200, {'sites': fdb_sites(str(d['title']), d.get('year'), d['sites'], bool(d.get('check')))})
+                if not key:
+                    raise ValueError('Kein TMDB-Schlüssel eingetragen')
+                if d.get('test'):
+                    tmdb_get('/configuration', key)
+                    return self.send_json(200, {'ok': True})
+                if d.get('new'):
+                    return self.send_json(200, {'new': fdb_new(key, lang, d.get('region') or 'DE')})
+                return self.send_json(200, {'task': start_task(task_fdb, (d.get('items') or []), key, lang)})
             if path == '/api/notify':
                 notify(d.get('topic', ''), d.get('msg', 'Fertig'))
                 return self.send_json(200, {'ok': True})
@@ -4138,7 +4297,7 @@ class Handler(BaseHTTPRequestHandler):
                 show_in_folder(target)
                 return self.send_json(200, {'ok': True})
             if path == '/api/open-url':
-                if str(d.get('url', '')).startswith('https://'):
+                if str(d.get('url', '')).startswith(('https://', 'http://')):
                     webbrowser.open(d['url'])
                 return self.send_json(200, {'ok': True})
             if path == '/api/quit':
