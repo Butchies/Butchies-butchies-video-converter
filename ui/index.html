@@ -2011,7 +2011,7 @@ function renderQ(){
   const nOn=Q.filter(q=>!q.off).length;
   setH($('#qsum'),`${Q.length?`<label title="Alle Dateien an- oder abwählen"><input type="checkbox" class="qpick" id="qAll" ${nOn===Q.length?'checked':''}></label>`:''}${Q.length} Datei${Q.length===1?'':'en'}${nOn<Q.length?` · ${nOn} ausgewählt`:''}${Q.some(q=>q.sel)?` · <b style="color:var(--a)">${Q.filter(q=>q.sel).length} markiert</b>`:''}`);try{fwdNote()}catch(e){}
   {const a=$('#qAll');if(a){a.indeterminate=nOn>0&&nOn<Q.length;a.onchange=()=>{Q.forEach(q=>q.off=!a.checked);renderQ()}}}
-  $('#bStart').disabled=!Q.some(q=>['wait','stop','err','skip'].includes(q.state))||Q.some(q=>['run','queued'].includes(q.state));
+  {const own=Q.filter(q=>!!q.mini===!!(typeof isMini2==='function'&&isMini2()));$('#bStart').disabled=!own.some(q=>['wait','stop','err','skip'].includes(q.state))||own.some(q=>['run','queued'].includes(q.state))} /* 3.0.67: nur die eigene Seite sperrt Start – ein laufender Extern-Film blockiert Intern nicht */
   try{renderPL();fillAbFile()}catch(e){}
   if(!Q.length){$('#queue').innerHTML=`<div class="empty">${REAL?'Noch keine Dateien – Videos oder Ordner hineinziehen oder „Dateien wählen“.':'Noch keine Dateien. Zum Ausprobieren auf „Demo-Dateien“ tippen.'}</div>`;return}
   let sQ=s;try{const sl=REAL&&INFO&&INFO.workers?parSlots():['cpu'];if(sl.length&&!sl.includes('cpu'))sQ=settingsFor(sl[0])}catch(e){}
@@ -4001,8 +4001,9 @@ function shJob(q,o,w){
   const [outW,outH]=enc?cpDim(q):[q.w,q.h];
   return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:cpEst(q,{video:enc},'auto'),score:95,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true,sdet:[o.img.on?'Bild nachgeschärft ('+(o.img.lvl==='auto'?'KI':SHL[o.img.lvl].n)+')':'',o.snd.on?'Ton aufbereitet (Stimmen im Vordergrund)':''].filter(Boolean).join(' · ')||'Format Echo Show'};
 }
+function ownBusy(){return Q.some(q=>['run','queued'].includes(q.state)&&!!q.mini===!!(typeof isMini2==='function'&&isMini2()))}
 async function shStart(list,o){
-  if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
+  if(ownBusy())return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
   list=list.filter(q=>!['run','queued'].includes(q.state)&&!(q.bad&&!q.force));if(!list.length)return toast('Keine passende Datei ausgewählt.');
   /* 3.0.59: Grafikkarte nur für das BILD und nur aus deiner Auswahl (parSlots). Bleibt das Bild unverändert (nur Ton), wird keine Grafikkarte benutzt. */
   const sel=parSlots(),gp=cpGpus('auto').filter(g=>g.hevc&&sel.includes(g.slot)),encSlot=gp.length&&!sel.includes('cpu')?gp[0].slot:(sel.includes('cpu')?'cpu':(gp.length?gp[0].slot:sel[0]||'cpu'));
@@ -4917,7 +4918,7 @@ $('#pSnd').onclick=()=>{
   toast(P.snd?`🎙️ Aufbereiteter Ton: ${sndTxt(c)}`:'🎙️ Original-Ton');
 };
 $('#sndOnly').onclick=()=>{
-  if(RUN.on)return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
+  if(ownBusy())return toast('Es läuft gerade schon etwas – erst fertig werden lassen oder stoppen.');
   const n=Q.filter(q=>!['run','queued'].includes(q.state)&&!(q.bad&&!q.force)).length;if(!n)return toast('Zuerst die schon umgewandelten Filme in die Liste ziehen.');
   const c=sndTool()||{voice:'light',loud:'tv',night:false};
   ask('🎙️ Nur Ton überarbeiten?',`<p>${n} Datei(en) in der Liste. Das Bild bleibt 1:1 (wird nur kopiert), nur die Tonspuren werden neu gemacht: <b style="color:var(--text)">${sndTxt(c)}</b>.</p><p style="margin-top:6px">Es entsteht je eine neue Datei „… (Ton)“ im Ausgabeordner – das Original bleibt unverändert.</p>`,
