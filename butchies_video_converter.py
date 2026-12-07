@@ -1933,8 +1933,8 @@ MINI_RAM_RESERVE_MB = 10240   # so viel Arbeitsspeicher bleibt auf dem Extern im
 
 def mini_ram_on():
     """3.0.65 (Nutzerwunsch): Filme vor dem Umwandeln in den Arbeitsspeicher (/dev/shm, Standard = halber RAM) vom Extern holen
-    und schon umwandeln, während die nächsten nachgeholt werden. Standard an; config mini_ram=false schaltet ab."""
-    return bool(load_config().get('mini_ram', True)) and not mini_opt('mini_batch')
+    und schon umwandeln, während die nächsten nachgeholt werden. Schalter in der Extern-Kopfzeile (config mini_ram), Standard AUS."""
+    return bool(load_config().get('mini_ram', False)) and not mini_opt('mini_batch')
 
 
 def mini_ram_step(jobs):
@@ -3840,7 +3840,7 @@ class Handler(BaseHTTPRequestHandler):
                 conf = load_config()
                 return self.send_json(200, {'version': VERSION, 'show': SHOW, 'ffmpeg': bool(FFMPEG and FFPROBE), 'hw': HW, 'filters': FILTERS, 'gpus': GPU, 'workers': WORKERS, 'cores': os.cpu_count() or 4,
                                             'disks': disks(), 'outdir': outdir(), 'config': conf, 'native': NATIVE[0],
-                                            'minibw': mini_bw(), 'minibatch': mini_opt('mini_batch'), 'minihold': mini_opt('mini_hold'), 'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
+                                            'minibw': mini_bw(), 'minibatch': mini_opt('mini_batch'), 'miniram': bool(load_config().get('mini_ram', False)), 'minihold': mini_opt('mini_hold'), 'mini': {'conf': mini_conf(), 'ok': MINI['ok'], 'info': MINI['info'], 'err': MINI['err']}, 'groups': GROUPS, 'grptag': GROUP_TAG, 'outdir_default': str(default_outdir()), 'beside': bool(conf.get('beside')), 'setup': conf.get('setup')})
             if path == '/api/stats':
                 return self.send_json(200, {'stats': stats_load(), 'bench': load_config().get('bench'), 'plan': plan_conf()})
             if path == '/api/jobs':
@@ -3928,7 +3928,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(200, {'ok': MINI['ok'], 'stats': mini_stats()})
                 if act == 'nas':
                     return self.send_json(200, nas_stats())
-                if act == 'opt' and d.get('k') in ('mini_batch', 'mini_hold'):
+                if act == 'opt' and d.get('k') in ('mini_batch', 'mini_hold', 'mini_ram'):
                     update_config(**{d['k']: bool(d.get('v'))})
                     QEVENT.set()
                     return self.send_json(200, {'ok': True})
