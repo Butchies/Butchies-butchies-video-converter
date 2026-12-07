@@ -4016,7 +4016,9 @@ async function shStart(list,o){
   list=list.filter(q=>!['run','queued'].includes(q.state)&&!(q.bad&&!q.force));if(!list.length)return toast('Keine passende Datei ausgewählt.');
   /* 3.0.59: Grafikkarte nur für das BILD und nur aus deiner Auswahl (parSlots). Bleibt das Bild unverändert (nur Ton), wird keine Grafikkarte benutzt. */
   const sel=parSlots(),gp=cpGpus('auto').filter(g=>g.hevc&&sel.includes(g.slot)),encSlot=gp.length&&!sel.includes('cpu')?gp[0].slot:(sel.includes('cpu')?'cpu':(gp.length?gp[0].slot:sel[0]||'cpu'));
-  const plan=list.map(q=>{q.state='wait';const enc=o.img.on||shNeedV(q),slot=enc?encSlot:'cpu',w=enc&&slot!=='cpu'?(gp.find(g=>g.slot===slot)||null):null;return {q,slot,a:shJob(q,o,w)}});
+  /* 3.0.69: Filme aus der Extern-Liste laufen auf dem EXTERN (slot 'mini'), nie auf Intern – vorher rechnete „Schärfe + Ton“ sie fälschlich auf diesem PC */
+  if(list.some(q=>q.mini)){if(!mnUse()){toast('Extern ist nicht verbunden – die Filme für Extern warten.');list=list.filter(q=>!q.mini)}else if(!(await extMountOk()))list=list.filter(q=>!q.mini);if(!list.length)return}
+  const plan=list.map(q=>{q.state='wait';if(q.mini){const mw=mnWorker(q);q.mw=mw?'gpu':'cpu';return {q,slot:'mini',a:shJob(q,o,mw)}}const enc=o.img.on||shNeedV(q),slot=enc?encSlot:'cpu',w=enc&&slot!=='cpu'?(gp.find(g=>g.slot===slot)||null):null;return {q,slot,a:shJob(q,o,w)}});
   const slots=[...new Set(plan.map(x=>x.slot))];
   RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
   return realRun({plan,slots,single:0,par:0},settings(),`${[o.img.on?'Schärfe':'',o.snd.on?'Ton':''].filter(Boolean).join(' + ')||'Format'} · Echo Show · ${plan.length} Datei(en)`);
