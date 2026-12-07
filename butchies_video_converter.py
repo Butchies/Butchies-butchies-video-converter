@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.65'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.66'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1320,8 +1320,10 @@ def worker(slot='cpu'):
     """Ein Arbeiter pro Prozessor / Grafikkarte – so laufen mehrere Videos gleichzeitig."""
     while True:
         with QLOCK:
-            busy_main = any(JOBS.get(x, {}).get('state') in ('wartet', 'läuft') and not JOBS[x].get('after') for x in QUEUE) or \
-                any(j2.get('state') == 'läuft' and not j2.get('after') for j2 in JOBS.values())
+            # 3.0.66: „Ton-Jobs warten auf normale Jobs“ gilt nur auf DEMSELBEN Rechner – ein laufender Extern-Film darf Intern nicht blockieren
+            host = (slot == 'mini')
+            busy_main = any(JOBS.get(x, {}).get('state') in ('wartet', 'läuft') and not JOBS[x].get('after') and (JOBS[x].get('slot') == 'mini') == host for x in QUEUE) or \
+                any(j2.get('state') == 'läuft' and not j2.get('after') and (j2.get('slot') == 'mini') == host for j2 in JOBS.values())
             jid = next((x for x in QUEUE if JOBS.get(x, {}).get('state') == 'wartet' and JOBS[x].get('slot', 'cpu') == slot
                         and not (JOBS[x].get('after') and busy_main)
                         and (slot != 'mini' or mini_may_start(JOBS[x]))

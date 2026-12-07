@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Fehler behoben: Intern startete nicht, solange Extern lief.** „Schärfe + Ton“-Filme auf der Grafikkarte warteten fälschlich auf jeden laufenden Extern-Film. Jetzt warten Intern und Extern nur noch auf Filme des eigenen Rechners.
+
 - **Extern: Schalter „RAM-Puffer“ (Auto und Manuell, Standard aus):** Ist er an, holt das Programm die wartenden Filme selbst in den Arbeitsspeicher vom Extern (bis zu 10, immer mind. 10 GB RAM frei, /dev/shm = ca. 32 GB) und wandelt Film 1 schon um, während die nächsten nachkopiert werden. Das Ergebnis geht direkt aufs NAS. Passt ein Film nicht, liest Extern ihn wie bisher vom NAS.
 - **„Schärfe + Ton“: Ton wieder manuell wählbar** (Stimmen: KI / leicht / stark, Gleiche Lautstärke, Leise Stellen anheben). Standard bleibt KI.
 
