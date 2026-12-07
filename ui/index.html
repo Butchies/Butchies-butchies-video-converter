@@ -3643,6 +3643,12 @@ function toVaapi(args,a,dev,fam){const A=[...args],drop=new Set(['-preset','-x26
   const ci=out.indexOf('-c:v');out.splice(ci+2,0,'-rc_mode','VBR','-b:v',vk+'k','-maxrate',Math.round(vk*1.5)+'k','-bufsize',Math.round(vk*2)+'k');
   const ii=out.indexOf('-i');out.splice(ii,0,'-vaapi_device',dev);return out}
 /* Vor dem Start auf Extern: ist das NAS dort eingebunden? Sonst Fenster mit fester Einbindung zum Kopieren */
+/* 3.0.70: Filme auf einem Laufwerk DIESES PCs (z. B. D:\Downloads) kann der Extern nicht lesen – nicht losschicken, klar sagen warum (Fehler-Protokoll 07.12.: „nicht eingebunden“) */
+function extGate(list){const map=((MN.conf&&MN.conf.map)||[]).map(m=>String(m[0]||'').replace(/\//g,'\\').replace(/\\+$/,'').toLowerCase()),bad=[];
+  const ok=list.filter(q=>{if(!q.mini)return true;const p=String(q.path||'').replace(/\//g,'\\').toLowerCase();if(!/^[a-z]:\\/.test(p))return true;if(map.some(w=>p===w||p.startsWith(w+'\\')))return true;bad.push(q);return false});
+  if(bad.length){bad.forEach(q=>{q.state='wait';q.err='Liegt auf '+String(q.path).slice(0,2)+' (diesem PC) – der Extern kommt da nicht heran. Erst aufs NAS legen oder auf Intern rechnen.'});
+    toast(bad.length+' Film(e) liegen auf '+String(bad[0].path).slice(0,2)+' (diesem PC), nicht auf dem NAS – Extern kommt da nicht heran. Sie bleiben stehen; bitte aufs NAS legen oder auf Intern rechnen.');try{log('bad','Extern kann nicht lesen: '+bad.map(q=>esc(q.name)).join(', '))}catch(e){}renderQ()}
+  return ok}
 async function extMountOk(){let r;try{r=await api('/api/mini',{action:'mounts'})}catch(e){return true}
   const bad=(r.mounts||[]).filter(m=>!m.ok);if(!bad.length)return true;extSetup('Der Extern findet den NAS-Ordner '+bad.map(m=>m.win||m.lin).join(', ')+' nicht. Darum wurde für Extern nichts gestartet.',()=>extMountHelp(bad,r.user));return false}
 function extSetup(why,manual){if(window._exSet)return;window._exSet=1;setTimeout(()=>window._exSet=0,30000);
@@ -3939,6 +3945,7 @@ function extFmtAsk(n){
 /* Format-Umwandlung: kein eigenes Fenster – die Liste zeigt vorher, was passiert */
 async function compatStart(todo,forced){
   if(window.EXT_ASKING)return;
+  if(todo.some(q=>q.mini)){todo=extGate(todo);if(!todo.length)return}
   if(mnUse()&&todo.some(q=>q.mini)&&!(await extMountOk())){todo=todo.filter(q=>!q.mini);if(!todo.length)return}
   const m=forced||cpMode(),dir=settings().out.dir,items=[];
   if(!mnUse()&&todo.some(q=>q.mini)){const n=todo.filter(q=>q.mini).length;todo=todo.filter(q=>!q.mini);toast(`${n} Film(e) für den Extern warten – Extern nicht erreichbar.`);if(!todo.length)return}
@@ -4017,7 +4024,7 @@ async function shStart(list,o){
   /* 3.0.59: Grafikkarte nur für das BILD und nur aus deiner Auswahl (parSlots). Bleibt das Bild unverändert (nur Ton), wird keine Grafikkarte benutzt. */
   const sel=parSlots(),gp=cpGpus('auto').filter(g=>g.hevc&&sel.includes(g.slot)),encSlot=gp.length&&!sel.includes('cpu')?gp[0].slot:(sel.includes('cpu')?'cpu':(gp.length?gp[0].slot:sel[0]||'cpu'));
   /* 3.0.69: Filme aus der Extern-Liste laufen auf dem EXTERN (slot 'mini'), nie auf Intern – vorher rechnete „Schärfe + Ton“ sie fälschlich auf diesem PC */
-  if(list.some(q=>q.mini)){if(!mnUse()){toast('Extern ist nicht verbunden – die Filme für Extern warten.');list=list.filter(q=>!q.mini)}else if(!(await extMountOk()))list=list.filter(q=>!q.mini);if(!list.length)return}
+  if(list.some(q=>q.mini)){list=extGate(list);if(!list.length)return;if(!mnUse()){toast('Extern ist nicht verbunden – die Filme für Extern warten.');list=list.filter(q=>!q.mini)}else if(!(await extMountOk()))list=list.filter(q=>!q.mini);if(!list.length)return}
   const plan=list.map(q=>{q.state='wait';if(q.mini){const mw=mnWorker(q);q.mw=mw?'gpu':'cpu';return {q,slot:'mini',a:shJob(q,o,mw)}}const enc=o.img.on||shNeedV(q),slot=enc?encSlot:'cpu',w=enc&&slot!=='cpu'?(gp.find(g=>g.slot===slot)||null):null;return {q,slot,a:shJob(q,o,w)}});
   const slots=[...new Set(plan.map(x=>x.slot))];
   RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
@@ -4071,7 +4078,7 @@ async function realStart0(opts){
     const sl=sndSlot(parSlots()),plan=todo.map(q=>({q,slot:sl,a:sndJob(q,c)}));
     return realRun({plan,slots:[sl],single:0,par:0},s,`🎙️ Nur Ton überarbeiten (${sndTxt(c)}) · ${todo.length} Datei(en)`);
   }
-  {const mt=todo.filter(q=>q.mini);if(mt.length){todo=todo.filter(q=>!q.mini);
+  {const mt=extGate(todo.filter(q=>q.mini));if(todo.some(q=>q.mini)){todo=todo.filter(q=>!q.mini);
     if(!mnUse()){toast(`${mt.length} Film(e) für Extern warten – Extern ist nicht verbunden.`)}
     else if(!(await extMountOk())){}
     else{const sm=settingsFor('mini'),mp=mt.map(q=>{q.state='wait';const a=analyze(q,sm),w=mnWorker(q);if(w){try{a.job=Object.assign({},a.job,{passes:a.job.passes.map(p=>toVaapi(p,a,w.dev,sm.fam))});a.vaapi=true}catch(e){console.error(e)}}q.mw=w?'gpu':'cpu';return {q,slot:'mini',a}});

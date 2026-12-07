@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Extern: klare Meldung, wenn ein Film auf einem Laufwerk dieses PCs liegt** (z. B. D:\Downloads). Der Extern kommt nur an Filme auf dem NAS heran; solche Filme werden nicht mehr losgeschickt (vorher kam im Fehler-Protokoll „nicht eingebunden“), sondern bleiben mit Hinweis stehen.
+
 - **Fehler behoben: Filme aus dem Extern-Fenster wurden auf dem Intern-PC gerechnet.** Beim Start mit „Schärfe + Ton“ liefen sie auf diesem PC statt auf Extern (Anzeige „Intern“, Extern leer). Jetzt gehen Filme der Extern-Liste immer an Extern.
 
 - **Fehler behoben: Laufende Intern-Filme wurden im Fenster nicht angezeigt** (KI-Monitor stand auf „bereit“, obwohl oben „Intern 51 %“ lief). Das Fenster übernimmt jetzt laufende Filme vom Programm selbst: Liste, Monitor und Stopp-Knopf zeigen den echten Stand.
