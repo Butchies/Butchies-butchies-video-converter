@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.77'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.78'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3588,6 +3588,44 @@ def tmdb_get(path, key, **q):
         return json.loads(r.read().decode('utf-8'))
 
 
+def fdb_norm2(t):
+    import unicodedata
+    t = unicodedata.normalize('NFD', str(t or '').lower().replace('ß', 'ss'))
+    t = ''.join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', t)).strip()
+
+
+def fdb_score(a, b):
+    """Ähnlichkeit zweier Titel 0..1. Fortsetzungen („Teil 2“, „kehrt zurück“, „III“) zählen NICHT als gleich."""
+    import difflib
+    art = {'die', 'der', 'das', 'the', 'ein', 'eine', 'a', 'an', 'le', 'la', 'les'}
+    ta = [w for w in fdb_norm2(a).split() if w not in art]
+    tb = [w for w in fdb_norm2(b).split() if w not in art]
+    if not ta or not tb:
+        return 0.0
+    if ta == tb:
+        return 1.0
+    rom = re.compile(r'^(?:\d+|i{1,3}|iv|v|vi{1,3}|ix|x)$')
+    if sorted(w for w in ta if rom.match(w)) != sorted(w for w in tb if rom.match(w)):
+        return 0.0
+    r = difflib.SequenceMatcher(None, ' '.join(ta), ' '.join(tb)).ratio()
+    if set(ta) != set(tb) and abs(len(ta) - len(tb)) >= 1 and (set(ta) < set(tb) or set(tb) < set(ta)):
+        return min(r, 0.7)   # eines ist nur Teilmenge des anderen = andere Fortsetzung
+    return r
+
+
+def fdb_pick(results, title, year):
+    """Bester Treffer statt blind der erste: Titel-Ähnlichkeit + Jahr."""
+    best, bs = None, -1
+    for r in results or []:
+        sc = max(fdb_score(title, r.get('title')), fdb_score(title, r.get('original_title')))
+        if year and (r.get('release_date') or '')[:4] == str(year):
+            sc += 0.25
+        if sc > bs:
+            best, bs = r, sc
+    return best
+
+
 def task_fdb(tid, items, key, lang):
     """items: [{t: Titel, y: Jahr}] aus den Ordnern -> TMDB: Film, Sammlung, alle Teile. Nichts wird an Dateien geändert."""
     T = TASKS[tid]
@@ -3604,21 +3642,25 @@ def task_fdb(tid, items, key, lang):
         T['phase'] = 'Filme abfragen %d/%d' % (i + 1, len(items))
         k = '%s|%s' % (str(it.get('t', '')).lower(), it.get('y') or '')
         m = db['movies'].get(k)
-        if not m or now - m.get('at', 0) > 30 * 86400:
+        if not m or m.get('v') != 2 or now - m.get('at', 0) > 30 * 86400:
             try:
                 q = {'query': it.get('t', ''), 'language': lang}
                 if it.get('y'):
                     q['year'] = it['y']
-                hit = (tmdb_get('/search/movie', key, **q).get('results') or [None])[0]
+                res = tmdb_get('/search/movie', key, **q).get('results') or []
+                if not res and it.get('y'):
+                    q.pop('year', None)
+                    res = tmdb_get('/search/movie', key, **q).get('results') or []
+                hit = fdb_pick(res, it.get('t', ''), it.get('y'))
                 if hit:
                     det = tmdb_get('/movie/%d' % hit['id'], key, language=lang)
                     gen = [g.get('id') for g in det.get('genres') or []]
                     col = det.get('belongs_to_collection')
                     m = {'id': hit['id'], 'title': det.get('title') or hit.get('title'),
                          'year': (det.get('release_date') or '')[:4], 'poster': det.get('poster_path') or '',
-                         'kids': bool(set(gen) & {16, 10751}), 'coll': {'id': col['id'], 'name': col.get('name', '')} if col else None, 'at': now}
+                         'v': 2, 'kids': bool(set(gen) & {16, 10751}), 'coll': {'id': col['id'], 'name': col.get('name', '')} if col else None, 'at': now}
                 else:
-                    m = {'id': 0, 'at': now}
+                    m = {'id': 0, 'v': 2, 'at': now}
             except Exception as ex:  # noqa: BLE001
                 if '401' in str(ex):
                     raise ValueError('TMDB-Schlüssel wird nicht angenommen')
@@ -3644,6 +3686,21 @@ def task_fdb(tid, items, key, lang):
             db['colls'][str(cid)] = {'name': det.get('name', ''), 'parts': parts, 'at': now}
         except Exception:  # noqa: BLE001
             pass
+    # Zweite Runde: Teile einer Sammlung, die noch fehlen, mit den eigenen Dateinamen vergleichen
+    # (deutsche Titel weichen oft von TMDB ab). Nur Ähnlichkeit, nichts wird verändert.
+    for c in db['colls'].values():
+        for pt in c.get('parts') or []:
+            if pt['id'] in have:
+                continue
+            best, bs = None, 0.0
+            for it in items:
+                sc = fdb_score(it.get('t', ''), pt.get('title', ''))
+                if it.get('y') and pt.get('year') and str(it['y']) == str(pt['year']):
+                    sc += 0.2
+                if sc > bs:
+                    best, bs = it, sc
+            if best and bs >= 0.93:
+                have.add(pt['id'])
     db['have'] = sorted(have)
     db['t'] = int(now)
     fdb_save(db)
