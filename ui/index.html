@@ -759,7 +759,19 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 .shpl{display:inline-flex;align-items:center;gap:6px;margin-left:10px;white-space:nowrap;font-size:13px}.shrow{margin-top:10px;padding:10px 12px;border:1px solid var(--line,rgba(0,0,0,.1));border-radius:10px}.shrow select{margin:6px 0 0 22px;width:auto;min-width:200px;display:block}.shrow .hint{margin:6px 0 0 22px}.shsub{margin:6px 0 0 22px;display:flex;gap:16px;flex-wrap:wrap}
 .fdbCard h2{display:flex;align-items:center;gap:8px}.fdbCard h2 b{margin-left:auto;font-weight:500;font-size:13px;color:var(--muted)}
 .fdbCard .mr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer}.fdbCard .mr .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fdbCard .mr:hover .n{text-decoration:underline}
-.fdbCard .mt,.fdp{font-size:11px;padding:1px 8px;border-radius:6px;background:var(--panel2);color:var(--muted);white-space:nowrap}.fdbCard .mt.miss,.fdp.miss{background:color-mix(in srgb,#dc2626 12%,transparent);color:#b91c1c}.fdbCard .mt.ok,.fdp.ok{background:color-mix(in srgb,#16a34a 14%,transparent);color:#15803d}.fdbCard .mt.new,.fdp.new{background:color-mix(in srgb,var(--b) 16%,transparent);color:var(--a)}
+.fdbCard .mt,.fdbDlg .mt,.fdp{font-size:11px;padding:1px 8px;border-radius:6px;background:var(--panel2);color:var(--muted);white-space:nowrap}.fdbCard .mt.miss,.fdbDlg .mt.miss,.fdp.miss{background:color-mix(in srgb,#dc2626 12%,transparent);color:#b91c1c}.fdbCard .mt.ok,.fdp.ok{background:color-mix(in srgb,#16a34a 14%,transparent);color:#15803d}.fdbCard .mt.new,.fdp.new{background:color-mix(in srgb,var(--b) 16%,transparent);color:var(--a)}
+.fdbDlg{width:min(calc(1200px*var(--iz,1)),calc(calc(100vw*var(--iz,1)) - 24px))}
+.fdbDlg .fbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.fdbDlg .fbar input[type=search]{flex:1;min-width:160px}
+.fdbDlg .ftabs{display:flex;gap:6px}.fdbDlg .ftabs .btn.on{background:var(--a);color:#fff;border-color:var(--a)}
+.fdbDlg .fbody{max-height:calc(72vh*var(--iz,1));overflow:auto;padding-right:4px}
+.fdbDlg h3.fcn{margin:14px 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.fpt{position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);aspect-ratio:2/3}
+.fpt img{width:100%;height:100%;object-fit:cover;display:block}
+.fpt .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(160deg,var(--a),var(--b))}
+.fpt .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fpt.miss img,.fpt.miss .ph{filter:grayscale(1);opacity:.55}
+.fpt .bd{position:absolute;top:6px;left:6px;font-size:10.5px;padding:1px 7px;border-radius:6px;background:#dc2626;color:#fff}.fpt.ok .bd{background:#16a34a}.fpt.soon .bd{background:var(--a)}
 .fdbCard .mf{font-size:11.5px;color:var(--muted);margin-top:6px}
 .fdr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.fdr:first-child{border-top:0}.fdr .n{flex:1;min-width:0}.fdr .btn{padding:3px 10px}
 .fdsite{display:grid;grid-template-columns:1fr 2fr auto auto auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}.fdsite code{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
@@ -1221,6 +1233,13 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
   <div class="qdlist" id="qdList"></div>
   <div class="qdact"><div class="row" style="gap:8px"><button type="button" class="btn sm errbadge" hidden title="Filme mit Fehler ansehen">✕ Fehler <b>0</b></button> <button class="btn sm" id="qdSort" title="Wartende Filme nach Ersparnis sortieren – die größten Platzgewinne zuerst">⇅ Größte Ersparnis zuerst</button><button class="btn sm" id="qdAdd">➕ Dateien hinzufügen</button></div>
    <div class="row" style="gap:8px"><button class="btn sm" id="qdClear">Liste leeren</button><button class="btn sm" id="qdPause">⏸ Pause</button><button class="btn sm" id="qdStop">⏹ Stopp</button><button class="btn sm pri" id="qdStart">▶ Umwandlung starten</button></div></div>
+</div></dialog>
+
+<dialog id="fdbDlg" class="fdbDlg" aria-labelledby="fdTitle"><div class="dlg">
+  <div class="dlg-head"><h2 id="fdTitle">🎬 Filmdatenbank</h2><button type="button" class="x" id="fdClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="fbar"><div class="ftabs"><button type="button" class="btn sm on" data-ft="c">Sammlungen</button><button type="button" class="btn sm" data-ft="a">Alle Filme</button><button type="button" class="btn sm" data-ft="n">Neu &amp; bald</button></div>
+   <input type="search" id="fdQ" placeholder="Suchen …"><label class="row" style="gap:6px"><input type="checkbox" id="fdMiss"> nur fehlende</label><button type="button" class="btn sm" id="fdScan">Neu scannen</button></div>
+  <div class="fbody" id="fdBody"></div>
 </div></dialog>
 
 <dialog id="mnHelpDlg" class="qdlg" aria-labelledby="mhTitle"><div class="dlg">
@@ -2565,10 +2584,10 @@ function fdbModel(){const db=FDB.db;if(!db||!db.colls)return [];const have=new S
 function fdbDraw(){const cs=$$('.fdbCard');if(!cs.length)return;const L=fdbModel(),fehl=L.reduce((a,c)=>a+c.miss.length,0),kk=fdbGet('kids','1')==='1';
   const row=c=>`<div class="mr" data-fc="${c.id}" title="Klicken: Teile und Links"><span class="n">${esc(c.name)}</span>${kk&&c.kids?'<span class="mt">Kinder</span>':''}<span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></div>`;
   let h=`<h2>🎬 Filmdatenbank<b>${FDB.busy?'liest …':(FDB.db?fehl+' fehlen':'')}</b></h2>`;
-  if(!FDB.db||!FDB.db.t)h+=`<div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">Noch nicht gelesen</span><button type="button" class="btn sm" data-fscan>Scannen</button></div>`;
+  if(!FDB.db||!FDB.db.t)h+=`<div class="mr" data-fbig><span class="n">Große Ansicht mit Covern</span><span class="mt new">Öffnen</span></div><div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">Noch nicht gelesen</span><button type="button" class="btn sm" data-fscan>Scannen</button></div>`;
   else{const vis=L.filter(c=>c.miss.length);h+=(vis.length?vis.slice(0,5).map(row).join(''):'<div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">Keine Teile fehlen</span></div>')+(vis.length>5?`<div class="mf">und ${vis.length-5} weitere Sammlungen</div>`:'')+
-    `<div class="mr" data-fnew><span class="n">Neu &amp; bald</span><span class="mt new">Öffnen</span></div><div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">${L.length} Sammlungen · Stand ${new Date(FDB.db.t*1000).toLocaleDateString('de-DE')}</span><button type="button" class="btn sm" data-fscan>Neu scannen</button></div>`}
-  cs.forEach(c=>{c.hidden=false;setH(c,h);if(!c._w){c._w=1;c.onclick=e=>{if(e.target.closest('[data-fscan]')){fdbScan();return}const r=e.target.closest('[data-fc]');if(r){fdbColl(r.dataset.fc);return}if(e.target.closest('[data-fnew]'))fdbNew()}}})}
+    `<div class="mr" data-fbig><span class="n">Große Ansicht mit Covern</span><span class="mt new">Öffnen</span></div><div class="mr" data-fnew><span class="n">Neu &amp; bald</span><span class="mt new">Öffnen</span></div><div class="mr" style="cursor:default"><span class="n" style="color:var(--muted)">${L.length} Sammlungen · Stand ${new Date(FDB.db.t*1000).toLocaleDateString('de-DE')}</span><button type="button" class="btn sm" data-fscan>Neu scannen</button></div>`}
+  cs.forEach(c=>{c.hidden=false;setH(c,h);if(!c._w){c._w=1;c.onclick=e=>{if(e.target.closest('[data-fscan]')){fdbScan();return}const r=e.target.closest('[data-fc]');if(r){fdbColl(r.dataset.fc);return}if(e.target.closest('[data-fbig]')){fdbBig();return}if(e.target.closest('[data-fnew]'))fdbNew()}}})}
 function fdbOpenU(el){const b=el.closest('[data-u]');if(b)api('/api/open-url',{url:b.dataset.u}).catch(()=>{})}
 function fdbColl(id){const c=fdbModel().find(x=>x.id===String(id));if(!c)return;
   ask('🎬 '+esc(c.name),'<div id="fdbL">'+c.parts.map(p=>`<div class="fdr" data-fp="${p.id}"><span class="n">${esc(p.title)}${p.year?' ('+p.year+')':''}</span><span class="fdp ${c.have.has(p.id)?'ok':'miss'}">${c.have.has(p.id)?'vorhanden':(p.rel&&p.rel>new Date().toISOString().slice(0,10)?'kommt bald':'fehlt')}</span><button type="button" class="btn sm" data-fl="${p.id}">Links</button></div>`).join('')+'</div>',[{t:'Schließen'}]);mdBig();
@@ -2592,6 +2611,28 @@ async function fdbNew(){const key=fdbKey();if(!key){toast('Für „Neu & bald“
     $('#fdbN').outerHTML='<div id="fdbN"><h4 style="margin:0 0 2px">Läuft jetzt</h4>'+srt(n.now||[]).map(row).join('')+'<h4 style="margin:12px 0 2px">Kommt bald</h4>'+srt(n.soon||[]).map(row).join('')+'</div>';
     $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const x=all.find(z=>String(z.id)===b.dataset.fl);if(x)fdbLinks(x.title,x.year,fdbNew,false)}}
   catch(e){const b=$('#fdbN');if(b)b.textContent='Nicht möglich: '+(e.message||e)}}
+
+let FDV={tab:'c',nw:null};
+const fdbImg=(p,t)=>`<div class="ph">${esc(t)}</div>`+(p?`<img loading="lazy" src="https://image.tmdb.org/t/p/w185${esc(p)}" alt="" onerror="this.remove()">`:'');
+function fdbBig(){const d=$('#fdbDlg');if(!d)return;if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}fdbBigDraw()}
+function fdbBigDraw(){const d=$('#fdbDlg');if(!d||!d.open)return;const q=($('#fdQ').value||'').toLowerCase(),om=$('#fdMiss').checked,db=FDB.db;
+  $$('#fdbDlg [data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===FDV.tab));
+  const tile=(p,cls,bd,t,y,a)=>`<div class="fpt ${cls}" data-t="${esc(t)}" data-y="${esc(y||'')}" data-h="${cls==='ok'?1:0}" title="${esc(t)}">${fdbImg(p,t)}<span class="bd">${bd}</span><div class="cap">${esc(t)}${y?' ('+esc(y)+')':''}</div></div>`;
+  let h='';
+  if(!db||!db.t)h='<p class="muted">Noch nicht gelesen. Oben „Neu scannen“ drücken.</p>';
+  else if(FDV.tab==='c'){const today=new Date().toISOString().slice(0,10);
+    h=fdbModel().map(c=>{if(om&&!c.miss.length)return'';const ps=c.parts.filter(p=>!q||(p.title+' '+c.name).toLowerCase().includes(q));if(!ps.length)return'';
+      return `<h3 class="fcn">${esc(c.name)} <span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></h3><div class="fgrid">`+ps.filter(p=>!om||!c.have.has(p.id)).map(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today;return tile(p.poster,hv?'ok':'miss'+(soon?' soon':''),hv?'da':soon?'bald':'fehlt',p.title,p.year)}).join('')+'</div>'}).join('')||'<p class="muted">Nichts gefunden.</p>'}
+  else if(FDV.tab==='a'){const have=new Set(db.have||[]);const L=Object.values(db.movies||{}).filter(m=>m&&m.title&&(!q||m.title.toLowerCase().includes(q))&&(!om||false)).sort((a,b)=>a.title.localeCompare(b.title));
+    h=L.length?'<div class="fgrid">'+L.map(m=>tile(m.poster,'ok','da',m.title,m.year)).join('')+'</div>':'<p class="muted">Nichts gefunden.</p>'}
+  else{if(!FDV.nw){h='<p class="muted">Wird geladen …</p>';fdbBigNew()}else{const mine=new Set();Object.values((db.colls)||{}).forEach(c=>(c.parts||[]).forEach(p=>mine.add(p.id)));
+    const sec=(n,l)=>`<h3 class="fcn">${n}</h3><div class="fgrid">`+(l||[]).filter(x=>!q||x.title.toLowerCase().includes(q)).map(x=>tile(x.poster,'soon',mine.has(x.id)?'deine Sammlung':(x.rel?new Date(x.rel).toLocaleDateString('de-DE'):'neu'),x.title,x.year)).join('')+'</div>';
+    h=sec('Läuft jetzt',FDV.nw.now)+sec('Kommt bald',FDV.nw.soon)}}
+  setH($('#fdBody'),h)}
+async function fdbBigNew(){const key=fdbKey();if(!key){setH($('#fdBody'),'<p class="muted">Für „Neu &amp; bald“ fehlt der TMDB-Schlüssel (Einstellungen → Filmdatenbank).</p>');return}
+  try{const r=await api('/api/fdb',{new:true,key,lang:fdbGet('lang','de-DE'),region:fdbGet('region','DE')});FDV.nw=r.new||{now:[],soon:[]};fdbBigDraw()}catch(e){setH($('#fdBody'),'<p class="muted">Nicht möglich: '+esc(e.message||e)+'</p>')}}
+(function(){const d=$('#fdbDlg');if(!d)return;$('#fdClose').onclick=()=>d.close();$('#fdQ').oninput=fdbBigDraw;$('#fdMiss').onchange=fdbBigDraw;$('#fdScan').onclick=async()=>{await fdbScan();fdbBigDraw()};
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){FDV.tab=b.dataset.ft;fdbBigDraw();return}const t=e.target.closest('.fpt');if(t)fdbLinks(t.dataset.t,t.dataset.y,null,t.dataset.h==='1')});})();
 
 let FW=null;
 function fdbWiz(idx){const L=fdbSites(),cur=idx>=0?L[idx]:null;
@@ -2634,7 +2675,7 @@ function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH',
    `<label class="shr"><span class="shn">Kinderfilme kennzeichnen<small>Sammlungen mit Animation/Familie</small></span><input type="checkbox" id="fdbKids"><span class="shsw"></span></label>
    <div class="shg">Datenbank <button type="button" class="btn sm pri" id="fdbAdd" title="Internetseite hinzufügen" style="margin-left:8px">+</button></div><small class="muted" style="display:block;margin:0 0 6px">Seiten, auf denen die KI nach deinen Filmen sucht. Mit + gibst du einen Link, die KI richtet die Suche ein und du bestätigst oder änderst sie.</small><div id="fdbSL"></div>
    <label class="shr"><span class="shn">KI prüft die Seiten selbst<small>zeigt „gefunden“ oder „nicht gefunden“</small></span><input type="checkbox" id="fdbChk"><span class="shsw"></span></label>
-   <div class="shg">Scan</div><div class="fdform"><button type="button" class="btn pri" id="fdbGo">Jetzt scannen</button><button type="button" class="btn" id="fdbClr">Zwischenspeicher leeren</button></div>`);
+   <div class="shg">Scan</div><div class="fdform"><button type="button" class="btn pri" id="fdbGo">Jetzt scannen</button><button type="button" class="btn" id="fdbBigB">Große Ansicht</button><button type="button" class="btn" id="fdbClr">Zwischenspeicher leeren</button></div>`);
   const set=(k,v)=>KV.set('bvc-fdb-'+k,v);
   el.querySelector('#fdbKey').value=fdbKey();el.querySelector('#fdbReg').value=fdbGet('region','DE');el.querySelector('#fdbLang').value=fdbGet('lang','de-DE');
   el.querySelector('#fdbSub').checked=fdbGet('sub','0')==='1';el.querySelector('#fdbKids').checked=fdbGet('kids','1')==='1';el.querySelector('#fdbChk').checked=fdbGet('check','1')==='1';
@@ -2649,10 +2690,10 @@ function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH',
     if(t){const s=fdbSites()[+t.dataset.st];if(!s)return;t.disabled=true;try{const r=await api('/api/fdb',{title:'Matrix',year:'1999',sites:[{name:s.name,url:s.url,direct:s.direct}],check:true}),x=(r.sites||[])[0]||{};toast(s.name+': '+(x.found===true?'Seite antwortet, Titel gefunden.':x.found===false?'Seite antwortet, „Matrix“ nicht darauf gefunden (Adresse prüfen).':'Seite nicht lesbar – die Suche kann trotzdem per „Suche öffnen“ benutzt werden.'))}catch(er){toast('Test nicht möglich.')}t.disabled=false}});
   el.addEventListener('change',e=>{const a=e.target.closest('[data-sa]');if(a){const L=fdbSites();if(L[+a.dataset.sa])L[+a.dataset.sa].on=a.checked;set('sites',JSON.stringify(L))}});
   el.querySelector('#fdbAdd').onclick=()=>fdbWiz(-1);window.fdbDrawS=drawS;
-  el.querySelector('#fdbGo').onclick=()=>{saveKey();fdbScan()};
+  el.querySelector('#fdbGo').onclick=()=>{saveKey();fdbScan()};el.querySelector('#fdbBigB').onclick=()=>{const sd=$('#setDlg');try{sd&&sd.close()}catch(e){}fdbBig()};
   el.querySelector('#fdbClr').onclick=async()=>{try{await api('/api/fdb',{clear:true});FDB.db=null;fdbDraw();toast('Zwischenspeicher der Filmdatenbank geleert.')}catch(e){}};
   drawS()}
-window.bvcFdb={fdbWiz,FDB,fdbItems,fdbModel,fdbDraw,fdbColl,fdbLinks,fdbNew,fdbScan};
+window.bvcFdb={fdbBig,fdbWiz,FDB,fdbItems,fdbModel,fdbDraw,fdbColl,fdbLinks,fdbNew,fdbScan};
 setTimeout(()=>{fdbRead()},1800);setInterval(()=>{if(!document.hidden&&!FDB.busy)fdbDraw()},20000);
 /* Neues Einstellungsfenster: Seitenleiste + Suche + Vorschau */
 const SETKEEP=['bvc-missing2','bvc-extcnt','bvc-intcnt-t0','bvc-lowq','bvc-exterr','bvc-extdone','bvc-extskip','bvc-extq','bvc-unsure','bvc-grp','bvc-learn','bvc-lastA','bvc-lastB','bvc-last','bvc-nasuser','bvc-pstats','bvc-recent','bvc-session','bvc-presets','bvc-tour','bvc-setupseen','bvc-extauto','bvc-extauton','bvc-ministudio','bvc-pops','bvc-fdb-sites'];
@@ -5413,7 +5454,7 @@ document.addEventListener('keydown',e=>{const fs=document.fullscreenElement===$(
 const POP=new URLSearchParams(location.search).get('pop');
 let POPPREF={};try{POPPREF=JSON.parse(KV.get('bvc-pops')||'{}')||{}}catch(e){}
 const POPPED={};let MONS=[];
-const DLGS=['progDlg','queueDlg','detDlg','statDlg','setDlg','sndDlg','grpDlg','themeDlg'];
+const DLGS=['progDlg','queueDlg','fdbDlg','detDlg','statDlg','setDlg','sndDlg','grpDlg','themeDlg'];
 const SVGMON='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></svg>';
 async function monList(){const w=wapi();if(!w||!w.monitors)return MONS;MONS=await w.monitors().catch(()=>MONS)||[];DLGS.forEach(id=>{const d=$('#'+id);if(d&&d.open)monInject(id)});return MONS}
 const POPOUT_ON=false; /* 1.8.3: Extra-Fenster als eigene Fenster abgeschaltet (zu viel Last, Inhalt nicht zuverlässig) */
