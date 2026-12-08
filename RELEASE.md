@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- „Fehlende Filme“: Zeile „Große Ansicht mit Covern“ in der Karte und Knopf „Große Ansicht“ im Fenster – öffnet direkt den Reiter mit Covern.
+
 - Filmdatenbank, große Ansicht: neuer Reiter „Fehlende Filme“ mit Covern (fehlende grau, wieder aufgetauchte in Farbe), Suche nach Titel/Jahr; Klick = Links und Film suchen auf deinen Internetseiten.
 
 - Sammlungs-Fenster (z. B. „Halloween Filmreihe“) zeigt wieder die Film-Cover (vorhandene in Farbe, fehlende grau).

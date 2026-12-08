@@ -213,3 +213,4 @@ Nutzer schreibt Deutsch, technisch unerfahren – einfach erklären. Bei Release
 - 3.0.80 (Nutzer: nach Internet-Ausfall ging es nicht weiter, Filme mussten aus der Liste): `run_job` räumt vorhandene `.teil`-Datei weg bzw. nimmt `.teil.N`-Namen, wenn sie gesperrt ist; worker-Wiederholung (`wartet-neu`, 60 s) jetzt für ALLE Slots (Intern 2×, Extern 1×).
 - 3.0.81 (Nutzer: Sammlungs-Liste ohne Cover): `fdbColl` zeigt Cover-Thumbs `.fcv` (TMDB w92, fehlende grau).
 - 3.0.82 (Nutzerwunsch): große Filmdatenbank-Ansicht hat Reiter `m` „Fehlende Filme“ (`missScan().st`, Cover `/api/cover?path=`, Filter `#fdSt` fehlt/da, Klick -> `fdbLinks`). Syntax per node --check geprüft, nicht im Browser getestet.
+- 3.0.83: missCard-Zeile `[data-mbig]` + Knopf „Große Ansicht“ in missOpen -> `FDV.tab='m';fdbBig()`.
