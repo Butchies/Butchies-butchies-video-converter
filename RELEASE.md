@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- „Fehlende Filme“: neue Suche (mehrere Wörter, Umlaute/Groß-Klein egal, Zähler) und Knopf „Film suchen“ je Film (Links + deine Internetseiten per KI).
+
 - „Fehlende Filme“: Zeile „Große Ansicht mit Covern“ in der Karte und Knopf „Große Ansicht“ im Fenster – öffnet direkt den Reiter mit Covern.
 
 - Filmdatenbank, große Ansicht: neuer Reiter „Fehlende Filme“ mit Covern (fehlende grau, wieder aufgetauchte in Farbe), Suche nach Titel/Jahr; Klick = Links und Film suchen auf deinen Internetseiten.
