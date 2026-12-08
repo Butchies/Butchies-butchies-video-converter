@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Nach einem Netzausfall macht Intern jetzt von selbst weiter: bricht ein Film ab, versucht das Programm ihn bis zu 2× nach je 60 s neu (vorher nur Extern, 1×). Reste des Abbruchs (.teil-Datei) werden vor dem Neustart weggeräumt bzw. umgangen, wenn sie noch gesperrt sind.
+
 - Filmdatenbank: neue Auswahl „Komplette Sammlungen“ in der großen Ansicht; der Kasten zeigt, wie viele Sammlungen komplett sind.
 
 - Filmdatenbank: Erkennung deutlich besser – nimmt den passendsten TMDB-Treffer (nicht blind den ersten), probiert ohne Jahr nochmal und gleicht fehlende Teile einer Sammlung zusätzlich mit deinen Dateinamen ab. Vorhandene Filme werden nicht mehr als „fehlt“ gezeigt. Beim nächsten Scan wird alles neu geprüft.

@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.79'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.80'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1150,6 +1150,17 @@ def run_job(j):
     folder.mkdir(parents=True, exist_ok=True)
     final = unique_path(folder, j['outname'])
     tmp = folder / ('%s.teil%s' % (final.stem, final.suffix))
+    # 3.0.80: Rest eines früheren Abbruchs (z. B. Netzausfall) wegräumen – geht das nicht (Datei noch gesperrt), anderen Zwischennamen nehmen
+    n_alt = 1
+    while tmp.exists():
+        try:
+            tmp.unlink()
+            break
+        except OSError:
+            n_alt += 1
+            tmp = folder / ('%s.teil.%d%s' % (final.stem, n_alt, final.suffix))
+            if n_alt > 50:
+                break
     j['tmp'] = str(tmp)
     work = STAGE / ('job-' + j['id'])
     work.mkdir(parents=True, exist_ok=True)
@@ -1348,9 +1359,9 @@ def worker(slot='cpu'):
         if j.get('rpid'):
             mini_run('rm -f %s' % j['rpid'], 10)
             j['rpid'] = ''
-        if j.get('slot') == 'mini' and j.get('state') == 'fehler' and not j.get('cancel') and j.get('retry', 0) < 1:
+        if j.get('state') == 'fehler' and not j.get('cancel') and j.get('retry', 0) < (1 if j.get('slot') == 'mini' else 2):
             j['retry'] = j.get('retry', 0) + 1
-            j['phase'] = '↻ 2. Versuch in 60 s (Netz/NAS kurz weg?)'
+            j['phase'] = '↻ %d. Versuch in 60 s (Netz/NAS kurz weg?)' % (j['retry'] + 1)
             j['state'] = 'wartet-neu'
 
             def again(jj=j):
