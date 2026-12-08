@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- **Fehler behoben: Die Filmdatenbank las keine Filme ein.** Der Scan hielt jede Datei für „in einem Unterordner“ und übersprang sie, solange „Unterordner mitlesen“ aus war (Standard). Jetzt werden Filme direkt im Ordner A/B gelesen, Unterordner nur mit dem Haken. Ohne gefundene Filme sagt die Meldung jetzt, woran es liegt.
+
 - **Filmdatenbank: Einrichtung per Link.** Einstellungen → Filmdatenbank → Abschnitt „Datenbank“ → **+**. Du gibst den Link einer Seite ein, die KI liest die Startseite, findet das Suchfeld und schlägt Suchadressen vor (Suchformular, OpenSearch, sonst gängige Adressen), jede mit Probe-Suche. Du wählst eine aus, änderst Name und Adresse selbst, schaltest „Direkten Link zum Film suchen“ an oder aus, testest mit einem Film und speicherst. Bestehende Seiten lassen sich mit „Ändern“ erneut einrichten.
 
 - **Filmdatenbank: direkter Link zum Film.** Bei deinen eigenen Internetseiten liest die KI die Ergebnisseite der Suche und gibt dir den Link, dessen Text zum Filmtitel passt (Knopf „Film öffnen“). „Suche öffnen“ bleibt daneben. Seiten, die ihre Ergebnisse erst per Skript nachladen oder eine Anmeldung brauchen, liefern nur die Suche.

@@ -2544,14 +2544,14 @@ const fdbGet=(k,d)=>{const v=KV.get('bvc-fdb-'+k);return v==null||v===''?d:v};
 function fdbSites(){try{const l=JSON.parse(fdbGet('sites','[]'));return Array.isArray(l)?l:[]}catch(e){return[]}}
 function fdbKey(){let k='';try{k=(INFO&&INFO.config&&INFO.config.tmdb)||''}catch(e){}const c=$('#cTmdb');return String((c&&c.value)||k||'').trim()}
 function fdbItems(){const sub=fdbGet('sub','0')==='1',seen=new Map();
-  ['A','B'].forEach(sd=>(RAW[sd]||[]).forEach(f=>{if(!VID.test(f.name))return;if(!sub&&/[\\/]/.test(String(f.path||'')))return;
+  ['A','B'].forEach(sd=>(RAW[sd]||[]).forEach(f=>{if(!VID.test(f.name))return;if(!sub&&String(f.path||'').split(/[\\/]/).length>2)return;
     const t=missTitle(f.name),m=String(f.name).match(/[\s._(\-]((?:19|20)\d\d)(?=[\s._)\-\]]|$)/);if(!t||t.length<2)return;
     const y=m?m[1]:'',k=t.toLowerCase()+'|'+y;if(!seen.has(k))seen.set(k,{t,y})}));
   return [...seen.values()]}
 async function fdbRead(){try{const r=await api('/api/fdb',{read:true});FDB.db=r.db;fdbDraw()}catch(e){}}
 async function fdbScan(){if(FDB.busy)return;const key=fdbKey();
   if(!key){toast('Für die Filmdatenbank fehlt der TMDB-Schlüssel (Einstellungen, Filmdatenbank).');return}
-  const items=fdbItems();if(!items.length){toast('Keine Filme in den eingelesenen Ordnern. Erst Ordner A/B einlesen.');return}
+  const items=fdbItems();if(!items.length){toast('Keine Filme gefunden. Erst Ordner A/B im Ordner-Abgleich einlesen'+(fdbGet('sub','0')==='1'?'.':' (Filme in Unterordnern zählen nur mit dem Haken „Unterordner mitlesen“ in Einstellungen, Filmdatenbank).'));return}
   FDB.busy=true;bgSet('fdb',{txt:'Filmdatenbank wird gelesen …',pct:0,show:true});fdbDraw();
   try{const r=await api('/api/fdb',{items,key,lang:fdbGet('lang','de-DE')});
     await waitTask(r.task,t=>bgSet('fdb',{txt:'Filmdatenbank · '+(t.phase||''),pct:t.pct||0,show:true}));
