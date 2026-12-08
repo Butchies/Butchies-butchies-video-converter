@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Filmdatenbank, große Ansicht: neuer Reiter „Fehlende Filme“ mit Covern (fehlende grau, wieder aufgetauchte in Farbe), Suche nach Titel/Jahr; Klick = Links und Film suchen auf deinen Internetseiten.
+
 - Sammlungs-Fenster (z. B. „Halloween Filmreihe“) zeigt wieder die Film-Cover (vorhandene in Farbe, fehlende grau).
 
 - Nach einem Netzausfall macht Intern jetzt von selbst weiter: bricht ein Film ab, versucht das Programm ihn bis zu 2× nach je 60 s neu (vorher nur Extern, 1×). Reste des Abbruchs (.teil-Datei) werden vor dem Neustart weggeräumt bzw. umgangen, wenn sie noch gesperrt sind.

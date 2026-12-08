@@ -1238,7 +1238,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 
 <dialog id="fdbDlg" class="fdbDlg" aria-labelledby="fdTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="fdTitle">🎬 Filmdatenbank</h2><button type="button" class="x" id="fdClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="fbar"><div class="ftabs"><button type="button" class="btn sm on" data-ft="c">Sammlungen</button><button type="button" class="btn sm" data-ft="a">Alle Filme</button><button type="button" class="btn sm" data-ft="n">Neu &amp; bald</button></div>
+  <div class="fbar"><div class="ftabs"><button type="button" class="btn sm on" data-ft="c">Sammlungen</button><button type="button" class="btn sm" data-ft="a">Alle Filme</button><button type="button" class="btn sm" data-ft="n">Neu &amp; bald</button><button type="button" class="btn sm" data-ft="m">Fehlende Filme</button></div>
    <input type="search" id="fdQ" placeholder="Suchen: Titel, Sammlung oder Jahr …"><select id="fdSt" title="Anzeigen"><option value="">Alle</option><option value="da">Nur vorhandene</option><option value="komplett">Komplette Sammlungen</option><option value="fehlt">Nur fehlende</option><option value="bald">Nur kommende</option></select><span class="muted" id="fdCnt" style="font-size:12px"></span><button type="button" class="btn sm" id="fdScan">Neu scannen</button></div>
   <div class="fbody" id="fdBody"></div>
 </div></dialog>
@@ -2628,6 +2628,10 @@ function fdbBigDraw(){const d=$('#fdbDlg');if(!d||!d.open)return;const qs=fdbN($
       return `<h3 class="fcn">${esc(c.name)} <span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></h3><div class="fgrid">`+ps.map(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today;return tile(p.poster,hv?'ok':'miss'+(soon?' soon':''),hv?'da':soon?'bald':'fehlt',p.title,p.year)}).join('')+'</div>'}).join('')||'<p class="muted">Nichts gefunden.</p>'}
   else if(FDV.tab==='a'){const L=(st==='fehlt'||st==='bald'||st==='komplett')?[]:Object.values(db.movies||{}).filter(m=>m&&m.title&&hit(m.title,m.year,m.coll&&m.coll.name)).sort((a,b)=>a.title.localeCompare(b.title));
     h=L.length?'<div class="fgrid">'+L.map(m=>tile(m.poster,'ok','da',m.title,m.year)).join('')+'</div>':'<p class="muted">Nichts gefunden.</p>'}
+  else if(FDV.tab==='m'){let E=[];try{if(DIR.B.length)E=Object.entries(missScan().st).map(([k,e])=>({k,...e}))}catch(e){}
+    if(!DIR.B.length)h='<p class="muted">Erst Ordner B laden – dort suche ich nach übrig gebliebenen Covern.</p>';
+    else{const L=E.filter(e=>{const t=missTitle(e.n),y=(String(e.n).match(/\((\d{4})\)/)||[])[1]||'';e._t=t;e._y=y;return(st===''||(st==='fehlt'&&!e.ok)||(st==='da'&&e.ok))&&(st!=='bald'&&st!=='komplett')&&hit(t,y)}).sort((a,b)=>a._t.localeCompare(b._t,'de'));
+      h=L.length?'<div class="fgrid">'+L.map(e=>{cnt++;return `<div class="fpt ${e.ok?'ok':'miss'}" data-t="${esc(e._t)}" data-y="${esc(e._y)}" data-h="${e.ok?1:0}" title="${esc(e._t)}"><div class="ph">${esc(e._t)}</div>${e.c?`<img loading="lazy" decoding="async" alt="" src="/api/cover?path=${encodeURIComponent(e.c)}" onerror="this.remove()">`:''}<span class="bd">${e.ok?'wieder da':'fehlt'}</span><div class="cap">${esc(e._t)}${e._y?' ('+esc(e._y)+')':''}</div></div>`}).join('')+'</div>':'<p class="muted">Nichts gefunden.</p>'}}
   else{if(!FDV.nw){h='<p class="muted">Wird geladen …</p>';fdbBigNew()}else{const mine=new Set();Object.values((db.colls)||{}).forEach(c=>(c.parts||[]).forEach(p=>mine.add(p.id)));
     const sec=(n,l)=>{const r=(l||[]).filter(x=>hit(x.title,x.year));return r.length?`<h3 class="fcn">${n}</h3><div class="fgrid">`+r.map(x=>tile(x.poster,'soon',mine.has(x.id)?'deine Sammlung':(x.rel?new Date(x.rel).toLocaleDateString('de-DE'):'neu'),x.title,x.year)).join('')+'</div>':''};
     h=(sec('Läuft jetzt',FDV.nw.now)+sec('Kommt bald',FDV.nw.soon))||'<p class="muted">Nichts gefunden.</p>'}}
