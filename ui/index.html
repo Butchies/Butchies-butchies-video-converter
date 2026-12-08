@@ -1238,7 +1238,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 <dialog id="fdbDlg" class="fdbDlg" aria-labelledby="fdTitle"><div class="dlg">
   <div class="dlg-head"><h2 id="fdTitle">🎬 Filmdatenbank</h2><button type="button" class="x" id="fdClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="fbar"><div class="ftabs"><button type="button" class="btn sm on" data-ft="c">Sammlungen</button><button type="button" class="btn sm" data-ft="a">Alle Filme</button><button type="button" class="btn sm" data-ft="n">Neu &amp; bald</button></div>
-   <input type="search" id="fdQ" placeholder="Suchen …"><label class="row" style="gap:6px"><input type="checkbox" id="fdMiss"> nur fehlende</label><button type="button" class="btn sm" id="fdScan">Neu scannen</button></div>
+   <input type="search" id="fdQ" placeholder="Suchen: Titel, Sammlung oder Jahr …"><select id="fdSt" title="Anzeigen"><option value="">Alle</option><option value="da">Nur vorhandene</option><option value="fehlt">Nur fehlende</option><option value="bald">Nur kommende</option></select><span class="muted" id="fdCnt" style="font-size:12px"></span><button type="button" class="btn sm" id="fdScan">Neu scannen</button></div>
   <div class="fbody" id="fdBody"></div>
 </div></dialog>
 
@@ -2615,23 +2615,25 @@ async function fdbNew(){const key=fdbKey();if(!key){toast('Für „Neu & bald“
 let FDV={tab:'c',nw:null};
 const fdbImg=(p,t)=>`<div class="ph">${esc(t)}</div>`+(p?`<img loading="lazy" src="https://image.tmdb.org/t/p/w185${esc(p)}" alt="" onerror="this.remove()">`:'');
 function fdbBig(){const d=$('#fdbDlg');if(!d)return;if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}fdbBigDraw()}
-function fdbBigDraw(){const d=$('#fdbDlg');if(!d||!d.open)return;const q=($('#fdQ').value||'').toLowerCase(),om=$('#fdMiss').checked,db=FDB.db;
+const fdbN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function fdbBigDraw(){const d=$('#fdbDlg');if(!d||!d.open)return;const qs=fdbN($('#fdQ').value).split(' ').filter(Boolean),st=$('#fdSt').value,db=FDB.db;let cnt=0;
   $$('#fdbDlg [data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===FDV.tab));
-  const tile=(p,cls,bd,t,y,a)=>`<div class="fpt ${cls}" data-t="${esc(t)}" data-y="${esc(y||'')}" data-h="${cls==='ok'?1:0}" title="${esc(t)}">${fdbImg(p,t)}<span class="bd">${bd}</span><div class="cap">${esc(t)}${y?' ('+esc(y)+')':''}</div></div>`;
+  const hit=(...t)=>{const h=fdbN(t.join(' '));return qs.every(w=>h.includes(w))};
+  const tile=(p,cls,bd,t,y)=>{cnt++;return `<div class="fpt ${cls}" data-t="${esc(t)}" data-y="${esc(y||'')}" data-h="${cls.startsWith('ok')?1:0}" title="${esc(t)}">${fdbImg(p,t)}<span class="bd">${bd}</span><div class="cap">${esc(t)}${y?' ('+esc(y)+')':''}</div></div>`};
   let h='';
   if(!db||!db.t)h='<p class="muted">Noch nicht gelesen. Oben „Neu scannen“ drücken.</p>';
   else if(FDV.tab==='c'){const today=new Date().toISOString().slice(0,10);
-    h=fdbModel().map(c=>{if(om&&!c.miss.length)return'';const ps=c.parts.filter(p=>!q||(p.title+' '+c.name).toLowerCase().includes(q));if(!ps.length)return'';
-      return `<h3 class="fcn">${esc(c.name)} <span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></h3><div class="fgrid">`+ps.filter(p=>!om||!c.have.has(p.id)).map(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today;return tile(p.poster,hv?'ok':'miss'+(soon?' soon':''),hv?'da':soon?'bald':'fehlt',p.title,p.year)}).join('')+'</div>'}).join('')||'<p class="muted">Nichts gefunden.</p>'}
-  else if(FDV.tab==='a'){const have=new Set(db.have||[]);const L=Object.values(db.movies||{}).filter(m=>m&&m.title&&(!q||m.title.toLowerCase().includes(q))&&(!om||false)).sort((a,b)=>a.title.localeCompare(b.title));
+    h=fdbModel().map(c=>{const all=hit(c.name),ps=c.parts.filter(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today,k=hv?'da':soon?'bald':'fehlt';return(!st||st===k)&&(all||hit(p.title,p.year,c.name))});if(!ps.length)return'';
+      return `<h3 class="fcn">${esc(c.name)} <span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></h3><div class="fgrid">`+ps.map(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today;return tile(p.poster,hv?'ok':'miss'+(soon?' soon':''),hv?'da':soon?'bald':'fehlt',p.title,p.year)}).join('')+'</div>'}).join('')||'<p class="muted">Nichts gefunden.</p>'}
+  else if(FDV.tab==='a'){const L=(st==='fehlt'||st==='bald')?[]:Object.values(db.movies||{}).filter(m=>m&&m.title&&hit(m.title,m.year,m.coll&&m.coll.name)).sort((a,b)=>a.title.localeCompare(b.title));
     h=L.length?'<div class="fgrid">'+L.map(m=>tile(m.poster,'ok','da',m.title,m.year)).join('')+'</div>':'<p class="muted">Nichts gefunden.</p>'}
   else{if(!FDV.nw){h='<p class="muted">Wird geladen …</p>';fdbBigNew()}else{const mine=new Set();Object.values((db.colls)||{}).forEach(c=>(c.parts||[]).forEach(p=>mine.add(p.id)));
-    const sec=(n,l)=>`<h3 class="fcn">${n}</h3><div class="fgrid">`+(l||[]).filter(x=>!q||x.title.toLowerCase().includes(q)).map(x=>tile(x.poster,'soon',mine.has(x.id)?'deine Sammlung':(x.rel?new Date(x.rel).toLocaleDateString('de-DE'):'neu'),x.title,x.year)).join('')+'</div>';
-    h=sec('Läuft jetzt',FDV.nw.now)+sec('Kommt bald',FDV.nw.soon)}}
-  setH($('#fdBody'),h)}
+    const sec=(n,l)=>{const r=(l||[]).filter(x=>hit(x.title,x.year));return r.length?`<h3 class="fcn">${n}</h3><div class="fgrid">`+r.map(x=>tile(x.poster,'soon',mine.has(x.id)?'deine Sammlung':(x.rel?new Date(x.rel).toLocaleDateString('de-DE'):'neu'),x.title,x.year)).join('')+'</div>':''};
+    h=(sec('Läuft jetzt',FDV.nw.now)+sec('Kommt bald',FDV.nw.soon))||'<p class="muted">Nichts gefunden.</p>'}}
+  setH($('#fdBody'),h);const c=$('#fdCnt');if(c)c.textContent=cnt?cnt+' Filme':''}
 async function fdbBigNew(){const key=fdbKey();if(!key){setH($('#fdBody'),'<p class="muted">Für „Neu &amp; bald“ fehlt der TMDB-Schlüssel (Einstellungen → Filmdatenbank).</p>');return}
   try{const r=await api('/api/fdb',{new:true,key,lang:fdbGet('lang','de-DE'),region:fdbGet('region','DE')});FDV.nw=r.new||{now:[],soon:[]};fdbBigDraw()}catch(e){setH($('#fdBody'),'<p class="muted">Nicht möglich: '+esc(e.message||e)+'</p>')}}
-(function(){const d=$('#fdbDlg');if(!d)return;$('#fdClose').onclick=()=>d.close();$('#fdQ').oninput=fdbBigDraw;$('#fdMiss').onchange=fdbBigDraw;$('#fdScan').onclick=async()=>{await fdbScan();fdbBigDraw()};
+(function(){const d=$('#fdbDlg');if(!d)return;$('#fdClose').onclick=()=>d.close();$('#fdQ').oninput=fdbBigDraw;$('#fdSt').onchange=fdbBigDraw;$('#fdScan').onclick=async()=>{await fdbScan();fdbBigDraw()};
   d.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){FDV.tab=b.dataset.ft;fdbBigDraw();return}const t=e.target.closest('.fpt');if(t)fdbLinks(t.dataset.t,t.dataset.y,null,t.dataset.h==='1')});})();
 
 let FW=null;

@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Filmdatenbank große Ansicht: bessere Suche (Titel, Sammlung, Jahr; Umlaute/Groß-Klein egal; mehrere Wörter), Auswahl Alle/Nur vorhandene/Nur fehlende/Nur kommende, Trefferzahl.
+
 - Filmdatenbank: Cover von vorhandenen Filmen wurden von der blauen Fläche verdeckt – jetzt sichtbar; fehlende Filme grau ohne durchscheinenden Text.
 
 - Filmdatenbank: große Ansicht mit Film-Covern (Sammlungen, Alle Filme, Neu & bald), Suche, „nur fehlende“; Klick auf ein Cover öffnet die Links. Fehlende Filme sind grau mit „fehlt“.
