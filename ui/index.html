@@ -767,11 +767,11 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 .fdbDlg h3.fcn{margin:14px 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .fpt{position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);aspect-ratio:2/3}
-.fpt img{width:100%;height:100%;object-fit:cover;display:block}
+.fpt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .fpt .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(160deg,var(--a),var(--b))}
 .fpt .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fpt.miss img,.fpt.miss .ph{filter:grayscale(1);opacity:.55}
-.fpt .bd{position:absolute;top:6px;left:6px;font-size:10.5px;padding:1px 7px;border-radius:6px;background:#dc2626;color:#fff}.fpt.ok .bd{background:#16a34a}.fpt.soon .bd{background:var(--a)}
+.fpt.miss img,.fpt.miss .ph{filter:grayscale(1) brightness(.7)}
+.fpt .cap,.fpt .bd{z-index:2}.fpt .bd{position:absolute;top:6px;left:6px;font-size:10.5px;padding:1px 7px;border-radius:6px;background:#dc2626;color:#fff}.fpt.ok .bd{background:#16a34a}.fpt.soon .bd{background:var(--a)}
 .fdbCard .mf{font-size:11.5px;color:var(--muted);margin-top:6px}
 .fdr{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.fdr:first-child{border-top:0}.fdr .n{flex:1;min-width:0}.fdr .btn{padding:3px 10px}
 .fdsite{display:grid;grid-template-columns:1fr 2fr auto auto auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}.fdsite code{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
@@ -2547,7 +2547,7 @@ function shOpts(){return;const sd=$('#sdBody');if(!sd||$('#shOpts'))return;const
   d.querySelectorAll('[data-ico]').forEach(e=>e.innerHTML=IC[e.dataset.ico]||'');
   d.querySelectorAll('[data-sh]').forEach(c=>{c.checked=shOn(c.dataset.sh);c.onchange=()=>{KV.set(shKey(c.dataset.sh),c.checked?'1':'0');shApply()}})}
 function missInfo(k){let e;try{e=missStore()[k]}catch(x){}if(!e)return;const sz=e.fs?fmtMB(e.fs/1048576):'–',dt=e.dt?new Date(e.dt).toLocaleString('de-DE'):'–';
-  ask('🔍 Wieder da',`<p><b style="color:var(--text)">${esc(missTitle(e.n))}</b></p>${e.c?`<img class="mscov" src="/api/cover?path=${encodeURIComponent(e.c)}" alt="" style="max-height:160px;border-radius:8px;margin:6px 0" onerror="this.remove()">`:''}<div class="kv" style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:6px"><span class="muted">Ursprünglicher Name</span><span>${esc(e.n)}</span><span class="muted">Wieder aufgetaucht</span><span>${dt}</span><span class="muted">Gefundene Datei</span><span>${esc(e.fn||'–')}</span><span class="muted">Größe</span><span>${sz}</span><span class="muted">Ordner</span><span>${e.fa?'Ordner '+esc(e.fa):'–'}</span></div>`,[{t:'Schließen',cls:'pri'}])}
+  ask('🔍 Wieder da',`<p><b style="color:var(--text)">${esc(missTitle(e.n))}</b></p>${e.c?`<img class="mscov" src="/api/cover?path=${encodeURIComponent(e.c)}" alt="" style="max-height:160px;border-radius:8px;margin:6px 0" onload="this.previousElementSibling&&this.previousElementSibling.remove()" onerror="this.remove()">`:''}<div class="kv" style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:6px"><span class="muted">Ursprünglicher Name</span><span>${esc(e.n)}</span><span class="muted">Wieder aufgetaucht</span><span>${dt}</span><span class="muted">Gefundene Datei</span><span>${esc(e.fn||'–')}</span><span class="muted">Größe</span><span>${sz}</span><span class="muted">Ordner</span><span>${e.fa?'Ordner '+esc(e.fa):'–'}</span></div>`,[{t:'Schließen',cls:'pri'}])}
 function missCard(){const cs=$$('.missCard');if(!cs.length)return;let st={};try{st=missStore()}catch(e){}const v=Object.values(st),fehl=v.filter(e=>!e.ok).length,
   neu=Object.entries(st).filter(([k,e])=>e.ok&&!e.man&&!e.seen).sort((a,b)=>(b[1].dt||0)-(a[1].dt||0)).slice(0,20),open=KV.get('bvc-missfold')==='1',tot=v.filter(e=>e.ok&&!e.man&&!e.seen).length;
   const row=([k,e])=>`<div class="mr" data-mk="${esc(k)}" title="Klicken für Infos" style="cursor:pointer"><span class="n">${esc(missTitle(e.n))}</span><span class="mt">wieder da</span></div>`;

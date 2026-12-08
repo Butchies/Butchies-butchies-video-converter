@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Filmdatenbank: Cover von vorhandenen Filmen wurden von der blauen Fläche verdeckt – jetzt sichtbar; fehlende Filme grau ohne durchscheinenden Text.
+
 - Filmdatenbank: große Ansicht mit Film-Covern (Sammlungen, Alle Filme, Neu & bald), Suche, „nur fehlende“; Klick auf ein Cover öffnet die Links. Fehlende Filme sind grau mit „fehlt“.
 
 - **Fehler behoben: Die Filmdatenbank las keine Filme ein.** Der Scan hielt jede Datei für „in einem Unterordner“ und übersprang sie, solange „Unterordner mitlesen“ aus war (Standard). Jetzt werden Filme direkt im Ordner A/B gelesen, Unterordner nur mit dem Haken. Ohne gefundene Filme sagt die Meldung jetzt, woran es liegt.
