@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.84'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.85'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -1188,6 +1188,7 @@ def run_job(j):
             cmd = [exe, '-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats'] + fill_args(args, j['src'], str(tmp), gains)
             p = popen(cmd, cwd=str(work))
         j['proc'] = p
+        j['lastp'] = time.time()
         apply_limit(p, slot=j.get('slot', 'cpu'))
         threading.Thread(target=net_watch, args=(j, p), daemon=True).start()
         errbuf = []
@@ -1200,6 +1201,7 @@ def run_job(j):
             k, _, v = line.partition('=')
             cur[k] = v
             if k == 'progress':
+                j['lastp'] = time.time()
                 t = fnum(cur.get('out_time_us') or cur.get('out_time_ms')) / 1e6
                 if j['dur']:
                     j['pct'] = round(min(99.9, (i + min(1, t / j['dur'])) / n * 100), 2)
@@ -1212,6 +1214,7 @@ def run_job(j):
                 el = time.time() - j['started']
                 j['eta'] = round(el / (j['pct'] / 100) - el) if j['pct'] > 0.5 else None
         p.wait()
+        stalled = bool(j.pop('stall', False))
         log += errbuf
         if j.get('slot') == 'mini' and j.get('cached') and (j['cancel'] or p.returncode != 0):
             threading.Thread(target=mini_run, args=('rm -f "%s"' % mini_cache_path(j), 20), daemon=True).start()
@@ -1225,6 +1228,11 @@ def run_job(j):
             except OSError:
                 pass
             txt = '\n'.join(log[-12:])
+            if stalled and j.get('stalln', 0) < 3:       # 3.0.85: FFmpeg hing ohne Fortschritt -> wie Netzausfall: warten, dann von vorn
+                j['stalln'] = j.get('stalln', 0) + 1
+                log_line('%s hing ohne Fortschritt – beendet, wird neu gestartet' % j.get('name'))
+                net_wait_restart(j)
+                return
             if net_failed(j, txt):
                 log_line('Abbruch durch Netzausfall bei %s – warte und starte neu' % j.get('name'))
                 net_wait_restart(j)
@@ -1327,9 +1335,23 @@ def stats_add(j):
             pass
 
 
-def worker(slot='cpu'):
+WGEN = {}          # 3.0.85: Arbeiter-Generation je Slot – ein hängender Arbeiter wird durch einen neuen ersetzt
+STALL_POLL = 20
+STALL_S = 240      # so lange darf FFmpeg ohne jeden Fortschritt „leben“, bevor es als hängend gilt
+
+
+def replace_worker(slot):
+    """Der Arbeiter steckt fest (z. B. FFmpeg hängt an einer weggebrochenen NAS-Verbindung, nicht beendbar): neuer Arbeiter übernimmt, der alte endet von selbst."""
+    WGEN[slot] = WGEN.get(slot, 0) + 1
+    log_line('Arbeiter %s hing fest – neuer Arbeiter gestartet' % slot)
+    threading.Thread(target=worker, args=(slot, WGEN[slot]), daemon=True).start()
+
+
+def worker(slot='cpu', gen=0):
     """Ein Arbeiter pro Prozessor / Grafikkarte – so laufen mehrere Videos gleichzeitig."""
     while True:
+        if WGEN.get(slot, 0) != gen:
+            return
         with QLOCK:
             # 3.0.66: „Ton-Jobs warten auf normale Jobs“ gilt nur auf DEMSELBEN Rechner – ein laufender Extern-Film darf Intern nicht blockieren
             host = (slot == 'mini')
@@ -1346,13 +1368,22 @@ def worker(slot='cpu'):
             QEVENT.clear()
             continue
         j = JOBS[jid]
+        tok = j['tok'] = j.get('tok', 0) + 1
+        j['wend'] = False
+        j['stuck'] = False
+        j.pop('stall', None)
+        j['lastp'] = time.time()
         try:
             run_job(j)
         except Exception as e:  # noqa: BLE001
-            if isinstance(e, OSError) and net_failed(j, str(e)):
-                net_wait_restart(j)
-            else:
-                j['state'], j['error'] = 'fehler', str(e)
+            if j.get('tok') == tok:
+                if isinstance(e, OSError) and net_failed(j, str(e)):
+                    net_wait_restart(j)
+                else:
+                    j['state'], j['error'] = 'fehler', str(e)
+        if j.get('tok') != tok:          # 3.0.85: dieser Lauf wurde als hängend abgelöst – nichts mehr anfassen
+            continue
+        j['wend'] = True
         j['proc'] = None
         if j.get('state') == 'fehler' and not j.get('cancel'):
             err_log(j)
@@ -2128,15 +2159,61 @@ def cancel_job(jid):
     if not j:
         return
     j['cancel'] = True
-    if j['state'] == 'wartet':
-        j['state'] = 'abgebrochen'
+    was = j['state']
+    if was in ('wartet', 'wartet-netz', 'wartet-neu'):
+        j['state'], j['hold'] = 'abgebrochen', ''
     p = j.get('proc')
     if p and p.poll() is None:
-        if j.get('paused'):
-            suspend(p, False)
-        if j.get('slot') == 'mini':
-            mini_signal(j, 'TERM')
-        p.kill()
+        try:
+            if j.get('paused') or was == 'wartet-netz':
+                suspend(p, False)
+            if j.get('slot') == 'mini':
+                mini_signal(j, 'TERM')
+            p.kill()
+        except Exception:  # noqa: BLE001
+            pass
+    if was == 'läuft':
+        # 3.0.85: Stopp wirkt SOFORT in der Anzeige; endet der Arbeiter nicht (hängende NAS-Verbindung), bekommt der Slot nach 10 s einen neuen Arbeiter
+        j['state'] = 'abgebrochen'
+
+        def check(jj=j):
+            if not jj.get('wend'):
+                jj['tok'] = jj.get('tok', 0) + 1
+                replace_worker(jj.get('slot', 'cpu'))
+        threading.Timer(10, check).start()
+
+
+def stall_loop():
+    """3.0.85: Hängt FFmpeg länger als STALL_S ohne Fortschritt (typisch nach Netz-/NAS-Ausfall), wird es beendet und der Film neu gestartet."""
+    while True:
+        time.sleep(STALL_POLL)
+        try:
+            for j in list(JOBS.values()):
+                p = j.get('proc')
+                if j.get('state') != 'läuft' or not p or p.poll() is not None or j.get('paused') or j.get('hold') or j.get('cancel'):
+                    continue
+                if time.time() - j.get('lastp', time.time()) < STALL_S:
+                    continue
+                if not j.get('stall'):
+                    j['stall'] = True
+                    j['stallat'] = time.time()
+                    log_line('%s: seit %d s kein Fortschritt – FFmpeg wird beendet' % (j.get('name'), STALL_S))
+                    try:
+                        if j.get('slot') == 'mini':
+                            mini_signal(j, 'TERM')
+                        p.kill()
+                    except Exception:  # noqa: BLE001
+                        pass
+                elif time.time() - j.get('stallat', 0) > 45 and not j.get('stuck'):
+                    # FFmpeg lässt sich nicht beenden (hängt im Netzwerk-Zugriff): Lauf ablösen, Film neu einreihen, Arbeiter ersetzen
+                    j['stuck'] = True
+                    j['tok'] = j.get('tok', 0) + 1
+                    j.update(state='wartet-netz', hold='Verbindung hing – startet neu, sobald alles wieder da ist', proc=None, stall=False)
+                    replace_worker(j.get('slot', 'cpu'))
+                    j['netn'] = j.get('netn', 0)
+                    net_wait_restart(j)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def busy():
@@ -6012,6 +6089,7 @@ def main():
     threading.Thread(target=mini_prefetch_loop, daemon=True).start()
     threading.Thread(target=awake_loop, daemon=True).start()
     threading.Thread(target=throttle_loop, daemon=True).start()
+    threading.Thread(target=stall_loop, daemon=True).start()
     if os.name == 'nt':
         threading.Thread(target=net_loop, daemon=True).start()
     port = 0

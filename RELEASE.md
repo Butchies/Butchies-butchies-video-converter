@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Nach Internet-/NAS-Ausfall geht es wieder von selbst weiter: Hängt ein Film ohne Fortschritt (4 Min.), wird er beendet und neu gestartet. „Stopp“ wirkt jetzt sofort, auch wenn die Verbindung hängt – der Arbeiter wird bei Bedarf ersetzt.
+
 - „Fehlende Filme“: neue Suche (mehrere Wörter, Umlaute/Groß-Klein egal, Zähler) und Knopf „Film suchen“ je Film (Links + deine Internetseiten per KI).
 
 - „Fehlende Filme“: Zeile „Große Ansicht mit Covern“ in der Karte und Knopf „Große Ansicht“ im Fenster – öffnet direkt den Reiter mit Covern.
