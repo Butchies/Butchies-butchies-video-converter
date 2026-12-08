@@ -765,6 +765,7 @@ body.ministudio .arow[data-sec=par],body.ministudio .arow[data-sec=codec],body.m
 .fdbDlg .ftabs{display:flex;gap:6px}.fdbDlg .ftabs .btn.on{background:var(--a);color:#fff;border-color:var(--a)}
 .fdbDlg .fbody{max-height:calc(72vh*var(--iz,1));overflow:auto;padding-right:4px}
 .fdbDlg h3.fcn{margin:14px 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
+.fcv{width:34px;height:50px;border-radius:5px;background:linear-gradient(160deg,var(--a),var(--b));flex:none;overflow:hidden;position:relative}.fcv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.fcv.miss{filter:grayscale(1) brightness(.75)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .fpt{position:relative;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);aspect-ratio:2/3}
 .fpt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -2590,7 +2591,7 @@ function fdbDraw(){const cs=$$('.fdbCard');if(!cs.length)return;const L=fdbModel
   cs.forEach(c=>{c.hidden=false;setH(c,h);if(!c._w){c._w=1;c.onclick=e=>{if(e.target.closest('[data-fscan]')){fdbScan();return}const r=e.target.closest('[data-fc]');if(r){fdbColl(r.dataset.fc);return}if(e.target.closest('[data-fbig]')){fdbBig();return}if(e.target.closest('[data-fnew]'))fdbNew()}}})}
 function fdbOpenU(el){const b=el.closest('[data-u]');if(b)api('/api/open-url',{url:b.dataset.u}).catch(()=>{})}
 function fdbColl(id){const c=fdbModel().find(x=>x.id===String(id));if(!c)return;
-  ask('🎬 '+esc(c.name),'<div id="fdbL">'+c.parts.map(p=>`<div class="fdr" data-fp="${p.id}"><span class="n">${esc(p.title)}${p.year?' ('+p.year+')':''}</span><span class="fdp ${c.have.has(p.id)?'ok':'miss'}">${c.have.has(p.id)?'vorhanden':(p.rel&&p.rel>new Date().toISOString().slice(0,10)?'kommt bald':'fehlt')}</span><button type="button" class="btn sm" data-fl="${p.id}">Links</button></div>`).join('')+'</div>',[{t:'Schließen'}]);mdBig();
+  ask('🎬 '+esc(c.name),'<div id="fdbL">'+c.parts.map(p=>`<div class="fdr" data-fp="${p.id}"><span class="fcv${c.have.has(p.id)?'':' miss'}">${p.poster?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w92${esc(p.poster)}" onerror="this.remove()">`:''}</span><span class="n">${esc(p.title)}${p.year?' ('+p.year+')':''}</span><span class="fdp ${c.have.has(p.id)?'ok':'miss'}">${c.have.has(p.id)?'vorhanden':(p.rel&&p.rel>new Date().toISOString().slice(0,10)?'kommt bald':'fehlt')}</span><button type="button" class="btn sm" data-fl="${p.id}">Links</button></div>`).join('')+'</div>',[{t:'Schließen'}]);mdBig();
   $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const p=c.parts.find(x=>String(x.id)===b.dataset.fl);if(p)fdbLinks(p.title,p.year,()=>fdbColl(id),c.have.has(p.id))}}
 function fdbLinks(title,year,back,have){const q=encodeURIComponent(title),qy=encodeURIComponent(title+(year?' '+year:'')),sites=fdbSites().filter(s=>s.on!==false),chk=fdbGet('check','1')==='1';
   const lk=(n,u)=>`<div class="fdr"><span class="n">${n}</span><button type="button" class="btn sm" data-u="${esc(u)}">Öffnen</button></div>`;
