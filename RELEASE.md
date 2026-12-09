@@ -1,5 +1,7 @@
 **Neu in 1.0 – Final**
 
+- Filmdatenbank erkennt mehr Filme: Filme in eigenen Unterordnern zählen jetzt standardmäßig mit, Vergleich auch mit Originaltiteln und Kurztiteln („Alien“ = „Alien – Das unheimliche Wesen …“). Neu: Im Fenster eines Films „Habe ich schon“, falls doch einer fehlt.
+
 - Nach Internet-/NAS-Ausfall geht es wieder von selbst weiter: Hängt ein Film ohne Fortschritt (4 Min.), wird er beendet und neu gestartet. „Stopp“ wirkt jetzt sofort, auch wenn die Verbindung hängt – der Arbeiter wird bei Bedarf ersetzt.
 
 - „Fehlende Filme“: neue Suche (mehrere Wörter, Umlaute/Groß-Klein egal, Zähler) und Knopf „Film suchen“ je Film (Links + deine Internetseiten per KI).

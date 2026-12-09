@@ -2563,7 +2563,7 @@ let FDB={db:null,nw:null,busy:false};
 const fdbGet=(k,d)=>{const v=KV.get('bvc-fdb-'+k);return v==null||v===''?d:v};
 function fdbSites(){try{const l=JSON.parse(fdbGet('sites','[]'));return Array.isArray(l)?l:[]}catch(e){return[]}}
 function fdbKey(){let k='';try{k=(INFO&&INFO.config&&INFO.config.tmdb)||''}catch(e){}const c=$('#cTmdb');return String((c&&c.value)||k||'').trim()}
-function fdbItems(){const sub=fdbGet('sub','0')==='1',seen=new Map();
+function fdbItems(){const sub=fdbGet('sub','1')==='1',seen=new Map();
   ['A','B'].forEach(sd=>(RAW[sd]||[]).forEach(f=>{if(!VID.test(f.name))return;if(!sub&&String(f.path||'').split(/[\\/]/).length>2)return;
     const t=missTitle(f.name),m=String(f.name).match(/[\s._(\-]((?:19|20)\d\d)(?=[\s._)\-\]]|$)/);if(!t||t.length<2)return;
     const y=m?m[1]:'',k=t.toLowerCase()+'|'+y;if(!seen.has(k))seen.set(k,{t,y})}));
@@ -2571,14 +2571,16 @@ function fdbItems(){const sub=fdbGet('sub','0')==='1',seen=new Map();
 async function fdbRead(){try{const r=await api('/api/fdb',{read:true});FDB.db=r.db;fdbDraw()}catch(e){}}
 async function fdbScan(){if(FDB.busy)return;const key=fdbKey();
   if(!key){toast('Für die Filmdatenbank fehlt der TMDB-Schlüssel (Einstellungen, Filmdatenbank).');return}
-  const items=fdbItems();if(!items.length){toast('Keine Filme gefunden. Erst Ordner A/B im Ordner-Abgleich einlesen'+(fdbGet('sub','0')==='1'?'.':' (Filme in Unterordnern zählen nur mit dem Haken „Unterordner mitlesen“ in Einstellungen, Filmdatenbank).'));return}
+  const items=fdbItems();if(!items.length){toast('Keine Filme gefunden. Erst Ordner A/B im Ordner-Abgleich einlesen'+(fdbGet('sub','1')==='1'?'.':' (Filme in Unterordnern zählen nur mit dem Haken „Unterordner mitlesen“ in Einstellungen, Filmdatenbank).'));return}
   FDB.busy=true;bgSet('fdb',{txt:'Filmdatenbank wird gelesen …',pct:0,show:true});fdbDraw();
   try{const r=await api('/api/fdb',{items,key,lang:fdbGet('lang','de-DE')});
     await waitTask(r.task,t=>bgSet('fdb',{txt:'Filmdatenbank · '+(t.phase||''),pct:t.pct||0,show:true}));
     await fdbRead();toast('Filmdatenbank fertig: '+items.length+' Filme geprüft.')}
   catch(e){toast('Filmdatenbank: '+(e.message||e))}
   FDB.busy=false;bgSet('fdb',null);fdbDraw()}
-function fdbModel(){const db=FDB.db;if(!db||!db.colls)return [];const have=new Set(db.have||[]),kids=new Set();
+function fdbOwn(){try{const l=JSON.parse(KV.get('bvc-fdb-own')||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}}
+function fdbOwnSet(id,on){let l=fdbOwn().filter(x=>x!==id);if(on)l.push(id);KV.set('bvc-fdb-own',JSON.stringify(l))}
+function fdbModel(){const db=FDB.db;if(!db||!db.colls)return [];const have=new Set((db.have||[]).concat(fdbOwn())),kids=new Set();
   Object.values(db.movies||{}).forEach(m=>{if(m.coll&&m.kids)kids.add(String(m.coll.id))});
   return Object.entries(db.colls).map(([id,c])=>{const parts=c.parts||[],hv=parts.filter(p=>have.has(p.id));
     return {id,name:c.name,parts,hv:hv.length,miss:parts.filter(p=>!have.has(p.id)),have,kids:kids.has(id)}}).filter(c=>c.hv>0).sort((a,b)=>b.miss.length-a.miss.length||a.name.localeCompare(b.name))}
@@ -2592,14 +2594,14 @@ function fdbDraw(){const cs=$$('.fdbCard');if(!cs.length)return;const L=fdbModel
 function fdbOpenU(el){const b=el.closest('[data-u]');if(b)api('/api/open-url',{url:b.dataset.u}).catch(()=>{})}
 function fdbColl(id){const c=fdbModel().find(x=>x.id===String(id));if(!c)return;
   ask('🎬 '+esc(c.name),'<div id="fdbL">'+c.parts.map(p=>`<div class="fdr" data-fp="${p.id}"><span class="fcv${c.have.has(p.id)?'':' miss'}">${p.poster?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w92${esc(p.poster)}" onerror="this.remove()">`:''}</span><span class="n">${esc(p.title)}${p.year?' ('+p.year+')':''}</span><span class="fdp ${c.have.has(p.id)?'ok':'miss'}">${c.have.has(p.id)?'vorhanden':(p.rel&&p.rel>new Date().toISOString().slice(0,10)?'kommt bald':'fehlt')}</span><button type="button" class="btn sm" data-fl="${p.id}">Links</button></div>`).join('')+'</div>',[{t:'Schließen'}]);mdBig();
-  $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const p=c.parts.find(x=>String(x.id)===b.dataset.fl);if(p)fdbLinks(p.title,p.year,()=>fdbColl(id),c.have.has(p.id))}}
-function fdbLinks(title,year,back,have){const q=encodeURIComponent(title),qy=encodeURIComponent(title+(year?' '+year:'')),sites=fdbSites().filter(s=>s.on!==false),chk=fdbGet('check','1')==='1';
+  $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const p=c.parts.find(x=>String(x.id)===b.dataset.fl);if(p)fdbLinks(p.title,p.year,()=>fdbColl(id),c.have.has(p.id),p.id)}}
+function fdbLinks(title,year,back,have,pid){const q=encodeURIComponent(title),qy=encodeURIComponent(title+(year?' '+year:'')),sites=fdbSites().filter(s=>s.on!==false),chk=fdbGet('check','1')==='1';
   const lk=(n,u)=>`<div class="fdr"><span class="n">${n}</span><button type="button" class="btn sm" data-u="${esc(u)}">Öffnen</button></div>`;
   ask('🔍 '+esc(title)+(year?' ('+esc(year)+')':''),`<p><span class="fdp ${have?'ok':'miss'}">${have?'vorhanden':'nicht in A oder B'}</span></p>`+
     (sites.length?`<h4 style="margin:10px 0 2px">Meine Internetseiten</h4><div id="fdbS">${sites.map(s=>`<div class="fdr"><span class="n">${esc(s.name)}</span><span class="fdp">${chk?'wird geprüft …':'Suche'}</span></div>`).join('')}</div>`:'')+
     `<h4 style="margin:10px 0 2px">Immer dabei</h4>`+lk('TMDB','https://www.themoviedb.org/search?query='+q)+lk('JustWatch (wo ansehen)','https://www.justwatch.com/de/Suche?q='+q)+lk('Trailer (YouTube)','https://www.youtube.com/results?search_query='+qy+'+Trailer')+
     '<small class="muted" style="display:block;margin-top:8px">Nur Links und Suchergebnisse, nichts wird gekauft oder geladen. „Film öffnen“ ist der Link, den die KI auf der Ergebnisseite zum Titel gefunden hat. Bitte kurz prüfen, ob es der richtige Film ist.</small>',
-    [back?{t:'Zurück',fn:back}:{t:'Schließen'}].concat(back?[{t:'Schließen'}]:[]));mdBig();
+    (pid?[{t:fdbOwn().includes(pid)?'Habe ich doch nicht':'Habe ich schon',fn:()=>{fdbOwnSet(pid,!fdbOwn().includes(pid));fdbDraw();try{fdbBigDraw()}catch(e){}if(back)back()}}]:[]).concat(back?[{t:'Zurück',fn:back}]:[{t:'Schließen'}]).concat(back?[{t:'Schließen'}]:[]));mdBig();
   $('#mdB').onclick=e=>fdbOpenU(e.target);
   if(sites.length)api('/api/fdb',{title,year,sites:sites.map(s=>({name:s.name,url:s.url,direct:s.direct})),check:chk}).then(r=>{const box=$('#fdbS');if(!box)return;
     box.innerHTML=(r.sites||[]).map(x=>`<div class="fdr"><span class="n">${esc(x.name)}</span><span class="fdp ${x.found===true?'ok':''}">${x.found===true?'gefunden':x.found===false?'nicht gefunden':(chk?'nicht prüfbar':'Suche')}</span>${x.direct?`<button type="button" class="btn sm pri" data-u="${esc(x.direct)}" title="${esc(x.dtext||'')}">Film öffnen</button>`:''}<button type="button" class="btn sm" data-u="${esc(x.url)}">Suche öffnen</button></div>`).join('')}).catch(()=>{})}
@@ -2620,12 +2622,12 @@ const fdbN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''
 function fdbBigDraw(){const d=$('#fdbDlg');if(!d||!d.open)return;const qs=fdbN($('#fdQ').value).split(' ').filter(Boolean),st=$('#fdSt').value,db=FDB.db;let cnt=0;
   $$('#fdbDlg [data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===FDV.tab));
   const hit=(...t)=>{const h=fdbN(t.join(' '));return qs.every(w=>h.includes(w))};
-  const tile=(p,cls,bd,t,y)=>{cnt++;return `<div class="fpt ${cls}" data-t="${esc(t)}" data-y="${esc(y||'')}" data-h="${cls.startsWith('ok')?1:0}" title="${esc(t)}">${fdbImg(p,t)}<span class="bd">${bd}</span><div class="cap">${esc(t)}${y?' ('+esc(y)+')':''}</div></div>`};
+  const tile=(p,cls,bd,t,y,pid)=>{cnt++;return `<div class="fpt ${cls}" data-p="${pid||''}" data-t="${esc(t)}" data-y="${esc(y||'')}" data-h="${cls.startsWith('ok')?1:0}" title="${esc(t)}">${fdbImg(p,t)}<span class="bd">${bd}</span><div class="cap">${esc(t)}${y?' ('+esc(y)+')':''}</div></div>`};
   let h='';
   if(!db||!db.t)h='<p class="muted">Noch nicht gelesen. Oben „Neu scannen“ drücken.</p>';
   else if(FDV.tab==='c'){const today=new Date().toISOString().slice(0,10);
     h=fdbModel().map(c=>{const all=hit(c.name),ps=c.parts.filter(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today,k=hv?'da':soon?'bald':'fehlt';return(!st||st==='komplett'||st===k)&&(all||hit(p.title,p.year,c.name))});if(st==='komplett'&&c.miss.length)return'';if(!ps.length)return'';
-      return `<h3 class="fcn">${esc(c.name)} <span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></h3><div class="fgrid">`+ps.map(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today;return tile(p.poster,hv?'ok':'miss'+(soon?' soon':''),hv?'da':soon?'bald':'fehlt',p.title,p.year)}).join('')+'</div>'}).join('')||'<p class="muted">Nichts gefunden.</p>'}
+      return `<h3 class="fcn">${esc(c.name)} <span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></h3><div class="fgrid">`+ps.map(p=>{const hv=c.have.has(p.id),soon=!hv&&p.rel&&p.rel>today;return tile(p.poster,hv?'ok':'miss'+(soon?' soon':''),hv?'da':soon?'bald':'fehlt',p.title,p.year,p.id)}).join('')+'</div>'}).join('')||'<p class="muted">Nichts gefunden.</p>'}
   else if(FDV.tab==='a'){const L=(st==='fehlt'||st==='bald'||st==='komplett')?[]:Object.values(db.movies||{}).filter(m=>m&&m.title&&hit(m.title,m.year,m.coll&&m.coll.name)).sort((a,b)=>a.title.localeCompare(b.title));
     h=L.length?'<div class="fgrid">'+L.map(m=>tile(m.poster,'ok','da',m.title,m.year)).join('')+'</div>':'<p class="muted">Nichts gefunden.</p>'}
   else if(FDV.tab==='m'){let E=[];try{if(DIR.B.length)E=Object.entries(missScan().st).map(([k,e])=>({k,...e}))}catch(e){}
@@ -2639,7 +2641,7 @@ function fdbBigDraw(){const d=$('#fdbDlg');if(!d||!d.open)return;const qs=fdbN($
 async function fdbBigNew(){const key=fdbKey();if(!key){setH($('#fdBody'),'<p class="muted">Für „Neu &amp; bald“ fehlt der TMDB-Schlüssel (Einstellungen → Filmdatenbank).</p>');return}
   try{const r=await api('/api/fdb',{new:true,key,lang:fdbGet('lang','de-DE'),region:fdbGet('region','DE')});FDV.nw=r.new||{now:[],soon:[]};fdbBigDraw()}catch(e){setH($('#fdBody'),'<p class="muted">Nicht möglich: '+esc(e.message||e)+'</p>')}}
 (function(){const d=$('#fdbDlg');if(!d)return;$('#fdClose').onclick=()=>d.close();$('#fdQ').oninput=fdbBigDraw;$('#fdSt').onchange=fdbBigDraw;$('#fdScan').onclick=async()=>{await fdbScan();fdbBigDraw()};
-  d.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){FDV.tab=b.dataset.ft;fdbBigDraw();return}const t=e.target.closest('.fpt');if(t)fdbLinks(t.dataset.t,t.dataset.y,null,t.dataset.h==='1')});})();
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){FDV.tab=b.dataset.ft;fdbBigDraw();return}const t=e.target.closest('.fpt');if(t)fdbLinks(t.dataset.t,t.dataset.y,null,t.dataset.h==='1',t.dataset.p?+t.dataset.p:0)});})();
 
 let FW=null;
 function fdbWiz(idx){const L=fdbSites(),cur=idx>=0?L[idx]:null;
@@ -2685,7 +2687,7 @@ function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH',
    <div class="shg">Scan</div><div class="fdform"><button type="button" class="btn pri" id="fdbGo">Jetzt scannen</button><button type="button" class="btn" id="fdbBigB">Große Ansicht</button><button type="button" class="btn" id="fdbClr">Zwischenspeicher leeren</button></div>`);
   const set=(k,v)=>KV.set('bvc-fdb-'+k,v);
   el.querySelector('#fdbKey').value=fdbKey();el.querySelector('#fdbReg').value=fdbGet('region','DE');el.querySelector('#fdbLang').value=fdbGet('lang','de-DE');
-  el.querySelector('#fdbSub').checked=fdbGet('sub','0')==='1';el.querySelector('#fdbKids').checked=fdbGet('kids','1')==='1';el.querySelector('#fdbChk').checked=fdbGet('check','1')==='1';
+  el.querySelector('#fdbSub').checked=fdbGet('sub','1')==='1';el.querySelector('#fdbKids').checked=fdbGet('kids','1')==='1';el.querySelector('#fdbChk').checked=fdbGet('check','1')==='1';
   const saveKey=()=>{const k=el.querySelector('#fdbKey').value.trim();try{INFO.config.tmdb=k}catch(e){}const c=$('#cTmdb');if(c)c.value=k;api('/api/config',{tmdb:k}).catch(()=>{});return k};
   el.querySelector('#fdbKey').onchange=saveKey;
   el.querySelector('#fdbTest').onclick=async()=>{const k=saveKey(),t=el.querySelector('#fdbTs');t.className='fdp';t.textContent='prüfe …';try{await api('/api/fdb',{test:true,key:k});t.className='fdp ok';t.textContent='verbunden'}catch(e){t.className='fdp miss';t.textContent='nicht angenommen'}};
@@ -2703,7 +2705,7 @@ function fdbTab(mk){const regs=[['DE','Deutschland'],['AT','Österreich'],['CH',
 window.bvcFdb={fdbBig,fdbWiz,FDB,fdbItems,fdbModel,fdbDraw,fdbColl,fdbLinks,fdbNew,fdbScan};
 setTimeout(()=>{fdbRead()},1800);setInterval(()=>{if(!document.hidden&&!FDB.busy)fdbDraw()},20000);
 /* Neues Einstellungsfenster: Seitenleiste + Suche + Vorschau */
-const SETKEEP=['bvc-missing2','bvc-extcnt','bvc-intcnt-t0','bvc-lowq','bvc-exterr','bvc-extdone','bvc-extskip','bvc-extq','bvc-unsure','bvc-grp','bvc-learn','bvc-lastA','bvc-lastB','bvc-last','bvc-nasuser','bvc-pstats','bvc-recent','bvc-session','bvc-presets','bvc-tour','bvc-setupseen','bvc-extauto','bvc-extauton','bvc-ministudio','bvc-pops','bvc-fdb-sites'];
+const SETKEEP=['bvc-missing2','bvc-extcnt','bvc-intcnt-t0','bvc-lowq','bvc-exterr','bvc-extdone','bvc-extskip','bvc-extq','bvc-unsure','bvc-grp','bvc-learn','bvc-lastA','bvc-lastB','bvc-last','bvc-nasuser','bvc-pstats','bvc-recent','bvc-session','bvc-presets','bvc-tour','bvc-setupseen','bvc-extauto','bvc-extauton','bvc-ministudio','bvc-pops','bvc-fdb-sites','bvc-fdb-own'];
 function setReset(){ask('Auf Standard zurücksetzen','<p>Alle Einstellungen gehen auf den Stand direkt nach der Installation zurück (Aussehen, Auslastung, Qualität, Format, Ton, Ausgabe, Design, Größe, Ansicht).</p><p style="margin-top:8px"><b style="color:var(--text)">Bleibt erhalten:</b> Listen, Zähler, Fehlende Filme, Protokolle, Statistik sowie der Zugang zum Extern-Rechner und die NAS-Ordner.</p>',
   [{t:'Abbrechen'},{t:'Jetzt zurücksetzen',cls:'pri',fn:()=>{const ks=new Set();try{for(let i=0;i<localStorage.length;i++)ks.add(localStorage.key(i))}catch(e){}
     const c=window.BVC_CONF;if(c&&c.ls)Object.keys(c.ls).forEach(k=>ks.add(k));

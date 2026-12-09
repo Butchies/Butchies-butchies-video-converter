@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.85'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.86'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3764,14 +3764,14 @@ def task_fdb(tid, items, key, lang):
         T['pct'] = 90 + round(j / max(1, len(cols)) * 10)
         T['phase'] = 'Sammlungen %d/%d' % (j + 1, len(cols))
         c = db['colls'].get(str(cid))
-        if c and now - c.get('at', 0) < 7 * 86400:
+        if c and c.get('v') == 2 and now - c.get('at', 0) < 7 * 86400:
             continue
         try:
             det = tmdb_get('/collection/%d' % cid, key, language=lang)
             parts = [{'id': p['id'], 'title': p.get('title', ''), 'year': (p.get('release_date') or '')[:4],
-                      'poster': p.get('poster_path') or '', 'rel': p.get('release_date') or ''} for p in det.get('parts') or []]
+                      'ot': p.get('original_title', ''), 'poster': p.get('poster_path') or '', 'rel': p.get('release_date') or ''} for p in det.get('parts') or []]
             parts.sort(key=lambda p: p['rel'] or '9999')
-            db['colls'][str(cid)] = {'name': det.get('name', ''), 'parts': parts, 'at': now}
+            db['colls'][str(cid)] = {'name': det.get('name', ''), 'parts': parts, 'at': now, 'v': 2}
         except Exception:  # noqa: BLE001
             pass
     # Zweite Runde: Teile einer Sammlung, die noch fehlen, mit den eigenen Dateinamen vergleichen
@@ -3781,10 +3781,16 @@ def task_fdb(tid, items, key, lang):
             if pt['id'] in have:
                 continue
             best, bs = None, 0.0
+            full = [pt.get('title', ''), pt.get('ot', '')]
+            # Kurzform vor „ - “ / „: “ (z. B. „Alien - Das unheimliche Wesen …“ -> „Alien“) zählt nur bei gleichem Jahr und exakt gleichem Titel
+            short = [re.split(r'\s+[-–]\s+|:\s+', t, maxsplit=1)[0] for t in full if t]
             for it in items:
-                sc = fdb_score(it.get('t', ''), pt.get('title', ''))
-                if it.get('y') and pt.get('year') and str(it['y']) == str(pt['year']):
+                sc = max(fdb_score(it.get('t', ''), t) for t in full if t) if any(full) else 0.0
+                same_y = bool(it.get('y') and pt.get('year') and str(it['y']) == str(pt['year']))
+                if same_y:
                     sc += 0.2
+                    if any(fdb_score(it.get('t', ''), t) >= 1.0 for t in short):
+                        sc = max(sc, 1.2)
                 if sc > bs:
                     best, bs = it, sc
             if best and bs >= 0.93:
