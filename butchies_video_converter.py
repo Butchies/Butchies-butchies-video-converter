@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.86'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.87'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3825,7 +3825,21 @@ def fdb_norm(t):
     return re.sub(r'[^a-z0-9]+', '', t)
 
 
-def fdb_direct(body, base, want, year):
+def fdb_nums(t):
+    """Fortsetzungs-Nummern eines Titels (Ziffern 2-19 und römisch II-X), Jahreszahlen zählen nicht."""
+    rom = {'ii': '2', 'iii': '3', 'iv': '4', 'v': '5', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9', 'x': '10'}
+    t = re.sub(r'<[^>]+>', ' ', t or '').lower()
+    t = re.sub(r'\(?\b(?:19|20)\d\d\b\)?', ' ', t)
+    out = set()
+    for w in re.findall(r'[a-z0-9]+', t):
+        if w.isdigit() and 1 < int(w) < 20:
+            out.add(w)
+        elif w in rom:
+            out.add(rom[w])
+    return out
+
+
+def fdb_direct(body, base, want, year, title=''):
     """Sucht auf einer Ergebnisseite den Link, dessen Text zum Filmtitel passt (direkter Link zum Film). Nur was im Seitentext steht."""
     from html.parser import HTMLParser
     found = []
@@ -3863,6 +3877,8 @@ def fdb_direct(body, base, want, year):
         nt = fdb_norm(txt)
         if not nt or want not in nt or len(nt) > len(want) + 60:
             continue
+        if title and fdb_nums(txt) != fdb_nums(title):
+            continue  # andere Fortsetzung (z. B. Teil 1 statt 2) -> kein Treffer
         sc = 10 - min(9, (len(nt) - len(want)) / max(1, len(want)) * 3)
         if nt == want:
             sc += 10
@@ -4011,7 +4027,7 @@ def fdb_sites(title, year, sites, check):
                     body = resp.read(600000).decode(resp.headers.get_content_charset() or 'utf-8', 'replace')
                 r['found'] = want in fdb_norm(body)
                 if s.get('direct') is not False:
-                    d = fdb_direct(body, resp.geturl(), want, str(year or ''))
+                    d = fdb_direct(body, resp.geturl(), want, str(year or ''), title)
                     if d:
                         r['direct'], r['dtext'] = d
                         r['found'] = True

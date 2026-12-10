@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Fehlende Filme: das Jahr steht jetzt bei jedem Film (auch aus „.2015.“ oder „[2015]“ im Namen). Die KI-Suche achtet genau auf Fortsetzungs-Nummern – „Honey 2“ liefert nicht mehr „Honey“ oder „Honey 3“.
 
 - Filmdatenbank erkennt mehr Filme: Filme in eigenen Unterordnern zählen jetzt standardmäßig mit, Vergleich auch mit Originaltiteln und Kurztiteln („Alien“ = „Alien – Das unheimliche Wesen …“). Neu: Im Fenster eines Films „Habe ich schon“, falls doch einer fehlt.
 
