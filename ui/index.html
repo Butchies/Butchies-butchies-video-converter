@@ -3569,7 +3569,7 @@ $('#bRen').onclick=()=>{
 
 function search(){
   const raw=$('#q').value.trim(); if(!raw)return;
-  const all=[...DIR.A.map(x=>({...x,side:'A'})),...DIR.B.map(x=>({...x,side:'B'}))];
+  const all=[...DIR.A.map(x=>({...x,side:'A',_o:x})),...DIR.B.map(x=>({...x,side:'B',_o:x}))];
   if(!all.length){$('#ans').style.display='block';$('#ans').innerHTML='Bitte zuerst Ordner A und/oder B laden (oder Demo).';return}
   const qn=norm(raw,true), qt=qn.tokens.filter(t=>!STOP.has(t));
   const res=all.map(x=>{const xt=x.n.tokens.filter(t=>!STOP.has(t));
@@ -3583,7 +3583,21 @@ function search(){
   else if(res[0].s>=.85)box.innerHTML=`<b>Ja, gibt es schon.</b> „${esc(res[0].x.name)}“ in Ordner ${res[0].x.side} (${Math.round(res[0].s*100)} % Übereinstimmung).${res.filter(r=>r.s>=.85).length>1?` Insgesamt ${res.filter(r=>r.s>=.85).length} sehr gute Treffer – evtl. doppelt vorhanden.`:''}`;
   else box.innerHTML=`<b>Nicht genau, aber ähnlich:</b> „${esc(res[0].x.name)}“ in Ordner ${res[0].x.side} (${Math.round(res[0].s*100)} %). Prüfe Jahr/Version.`;
   $('#qres').style.display=res.length?'block':'none';
-  $('#qres').innerHTML=`<table><thead><tr><th>Datei</th><th>Ordner</th><th>Treffer</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(r.x.name)}<div class="p">${esc(r.x.path)} · ${fmtMB(r.x.size/1048576)}</div></td><td>${r.x.side}</td><td>${scPill(r.s)}</td></tr>`).join('')}</tbody></table>`;
+  $('#qres').innerHTML=`<div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="qsAll"> Alle markieren</label><span class="muted" id="qsCnt"></span><span style="flex:1"></span><button type="button" class="btn sm" id="qsRen" disabled>✏️ Umbenennen</button><button type="button" class="btn sm" id="qsDel" disabled>🗑 Löschen</button></div><table><thead><tr><th style="width:34px"></th><th>Datei</th><th>Ordner</th><th>Treffer</th><th style="width:80px"></th></tr></thead><tbody>${res.map((r,i)=>`<tr><td><input type="checkbox" data-qs="${i}"></td><td>${esc(r.x.name)}<div class="p">${esc(r.x.path)} · ${fmtMB(r.x.size/1048576)}</div></td><td>${r.x.side}</td><td>${scPill(r.s)}</td><td style="white-space:nowrap"><button type="button" class="btn sm" data-qr="${i}" title="Umbenennen">✏️</button> <button type="button" class="btn sm" data-qd="${i}" title="Löschen">🗑</button></td></tr>`).join('')}</tbody></table>`;
+  const pick=()=>$$('#qres [data-qs]:checked').map(c=>res[+c.dataset.qs].x),
+    sync=()=>{const n=pick().length;$('#qsCnt').textContent=n?n+' markiert':'';$('#qsRen').disabled=$('#qsDel').disabled=!n;$('#qsAll').checked=n===res.length&&n>0},
+    again=()=>setTimeout(()=>{res.forEach(r=>{const x=r.x,o=x._o;if(o&&o.full!==x.full)Object.assign(o,{name:x.name,path:x.path,full:x.full,n:x.n})});try{search()}catch(e){}},700);
+  $$('#qres [data-qs]').forEach(c=>c.onchange=sync);
+  $('#qsAll').onchange=e=>{$$('#qres [data-qs]').forEach(c=>c.checked=e.target.checked);sync()};
+  const del=l=>{askDelete(l,'KI-Suche');const b=$('#mdBtns');if(b)b.addEventListener('click',()=>again())};
+  const ren=l=>{if(l.length===1){ctxRename(l[0]);const b=$('#mdBtns');if(b)b.addEventListener('click',()=>again());return}
+    ask(`✏️ ${l.length} Dateien umbenennen`,l.map((x,i)=>`<div style="margin:6px 0"><small class="muted">${esc(x.name)} (${x.side})</small><input class="inp" data-rn="${i}" style="width:100%" value="${esc(ctxStem(x))}"></div>`).join('')+'<p style="font-size:12px">Die Endung bleibt. Nichts wird überschrieben.</p>',
+      [{t:'Abbrechen'},{t:'Umbenennen',cls:'pri',fn:async()=>{const it=l.map((x,i)=>({x,nn:($(`[data-rn="${i}"]`)?.value||'').trim().replace(/[\\/:*?"<>|]/g,'')+ctxExt(x)})).filter(r=>r.nn!==r.x.name&&r.nn.length>ctxExt(r.x).length);if(!it.length)return;
+        if(!REAL){it.forEach(r=>{r.x.name=r.nn;r.x.n=norm(r.nn)});autoCmp();toast('Umbenannt (Vorschau).')}else await realRename(it);again()}}]);
+    const f=$('[data-rn="0"]');if(f)setTimeout(()=>f.focus(),50)};
+  $('#qsDel').onclick=()=>del(pick());$('#qsRen').onclick=()=>ren(pick());
+  $$('#qres [data-qd]').forEach(b=>b.onclick=()=>del([res[+b.dataset.qd].x]));
+  $$('#qres [data-qr]').forEach(b=>b.onclick=()=>ren([res[+b.dataset.qr].x]));
 }
 $('#bQ').onclick=search; $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
 /* ================= DESIGNS / START / ENDE ================= */
