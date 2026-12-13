@@ -4217,7 +4217,11 @@ async function shStart(list,o){
   const sel=parSlots(),gp=cpGpus('auto').filter(g=>g.hevc&&sel.includes(g.slot)),encSlot=gp.length&&!sel.includes('cpu')?gp[0].slot:(sel.includes('cpu')?'cpu':(gp.length?gp[0].slot:sel[0]||'cpu'));
   /* 3.0.69: Filme aus der Extern-Liste laufen auf dem EXTERN (slot 'mini'), nie auf Intern – vorher rechnete „Schärfe + Ton“ sie fälschlich auf diesem PC */
   if(list.some(q=>q.mini)){list=extGate(list);if(!list.length)return;if(!mnUse()){toast('Extern ist nicht verbunden – die Filme für Extern warten.');list=list.filter(q=>!q.mini)}else if(!(await extMountOk()))list=list.filter(q=>!q.mini);if(!list.length)return}
-  const plan=list.map(q=>{q.state='wait';if(q.mini){const mw=mnWorker(q);q.mw=mw?'gpu':'cpu';return {q,slot:'mini',a:shJob(q,o,mw)}}const enc=o.img.on||shNeedV(q),slot=enc?encSlot:'cpu',w=enc&&slot!=='cpu'?(gp.find(g=>g.slot===slot)||null):null;return {q,slot,a:shJob(q,o,w)}});
+  const SHLOAD={};const plan=list.map(q=>{q.state='wait';if(q.mini){const mw=mnWorker(q);q.mw=mw?'gpu':'cpu';return {q,slot:'mini',a:shJob(q,o,mw)}}const enc=o.img.on||shNeedV(q);if(!enc)return {q,slot:'cpu',a:shJob(q,o,null)};
+    /* 3.0.89: Bild-Filme auf ALLE angehakten Arbeiter verteilen (vorher bekam nur die erste Grafikkarte alles) */
+    const cand=(sel.includes('cpu')?['cpu']:[]).concat(gp.map(g=>g.slot));if(!cand.length)cand.push(encSlot);
+    let bs=null,bt=Infinity,ba=null;for(const sl of cand){const w=sl==='cpu'?null:(gp.find(g=>g.slot===sl)||null),a=shJob(q,o,w),t=(SHLOAD[sl]||0)+(a.encTime||0);if(t<bt){bt=t;bs=sl;ba=a}}
+    SHLOAD[bs]=bt;return {q,slot:bs,a:ba}});
   const slots=[...new Set(plan.map(x=>x.slot))];
   RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
   return realRun({plan,slots,single:0,par:0},settings(),`${[o.img.on?'Schärfe':'',o.snd.on?'Ton':''].filter(Boolean).join(' + ')||'Format'} · Echo Show · ${plan.length} Datei(en)`);
