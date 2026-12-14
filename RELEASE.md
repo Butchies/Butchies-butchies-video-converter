@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Format „Automatisch (KI entscheidet je Film)“: Die KI hält die Datei jetzt am liebsten unter 2 GB, solange die Bildnote dabei mindestens 75 bleibt.
 - Auto-Größe zielt jetzt knapp über deiner Mindest-Qualität statt auf die Mitte und bleibt am liebsten unter 2 GB (solange die Note dabei mindestens 75 bleibt). Spart deutlich mehr Platz bei gleichem Bildeindruck.
 - „Schärfe + Ton“ verteilt die Filme jetzt auf alle angehakten Arbeiter (beide Grafikkarten und Prozessor) statt alles auf die erste Grafikkarte zu legen.
 - KI-Suche „Gibt es die Datei schon?“: Häkchen vor jedem Treffer (auch „Alle markieren“), Knöpfe Umbenennen und Löschen für mehrere Dateien auf einmal, dazu ✏️ und 🗑 in jeder Zeile. Gelöscht wird wie überall nur in den Papierkorb.
