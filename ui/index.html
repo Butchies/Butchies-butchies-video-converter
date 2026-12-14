@@ -1780,7 +1780,11 @@ function autoSize(f,s,dur,srcW,srcH,ar,fps,aK,known){
   const qmin=Math.max(75,Math.min(90,s.minQ||0));let lo=find(qmin)||find(75)||find(60)||200,hi=find(Math.max(90,qmin+5))||lo*1.6;let capped=false;
   if(known&&f.size){const src=f.size/1048576*.97;if(hi>src){hi=Math.max(lo,src);capped=true}if(lo>src){lo=src*.8;capped=true}}
   const r=x=>x<100?Math.max(1,Math.round(x)):Math.round(x/10)*10;lo=r(lo);hi=Math.max(r(hi),lo);
-  return {lo,hi,qLo:Math.round(sc(lo)),qHi:Math.round(sc(hi)),capped}}
+  /* 3.0.90 (Nutzerwunsch): Ziel = knapp über der Mindest-Note (nicht die Mitte) und am liebsten unter 2 GB, solange die Note dabei mindestens 75 bleibt */
+  let aim=Math.min(hi,Math.max(lo,lo*1.1));const LIM=2048;
+  if(sc(LIM)>=75&&aim>LIM)aim=Math.max(r(LIM*.97),1);
+  aim=Math.max(1,Math.min(aim,hi));
+  return {lo,hi,aim,qLo:Math.round(sc(lo)),qHi:Math.round(sc(hi)),capped}}
 /* Wie viel Bitrate braucht der Ziel-Codec im Vergleich zur Quelle für dieselbe Qualität? (H.265 ≈ 62 % von H.264) */
 const CEFF={h264:1,hevc:.62,av1:.52,vp9:.65,mpeg2video:2,mpeg4:1.5,vc1:1.3,wmv3:1.5};
 function codecRatio(f,s){const src=CEFF[f.vcodec]||1,tgt=EFF[s.enc]||(s.fam==='h265'?.62:1);return Math.min(1.35,tgt/src)} /* 2.9.9: je Encoder – AMF/NVENC/QSV brauchen mehr Bitrate als x265 */
@@ -1819,7 +1823,7 @@ function analyze(f,s){
   let best=null, vk, est, crfUsed=null;
   const mk=(W,v,extra)=>{const w=W,h=Math.max(2,Math.round(W/ar/2)*2);const q=extra!=null?extra:bppScore(v,w,h,fps,s.enc,s.bits);return {h,w,v,q,score:q-downPen(capW,w)}};
   if(s.mode==='size'||s.mode==='cbr'){
-    if(s.mode==='size'){const aim=(lo+hi)/2;vk=aim*MBk/dur*.99-aK;est=aim}
+    if(s.mode==='size'){const aim=autoSz&&autoSz.aim?autoSz.aim:(lo+hi)/2;vk=aim*MBk/dur*.99-aK;est=aim}
     else{vk=s.cbr;est=(vk+aK)*dur/MBk}
     if(vk<150){tips.push(['bad',`Für ${fmtT(dur)} Laufzeit ist die Zielgröße viel zu klein – nur ${Math.max(0,Math.round(vk))} kbit/s fürs Bild übrig. Größe erhöhen.`]);vk=Math.max(vk,150)}
     if(s.mode==='size'){const cw=Math.min(srcW,s.maxH?Math.round(s.maxH*16/9):srcW),ch=Math.round(cw/ar),ceil=.16*cw*ch*fps/1000*EFF[s.enc]*Math.pow(cw*ch/2073600,-.25),cr=codecRatio(f,s),lim=Math.round(Math.min(ceil,known&&srcV>300?srcV*cr*1.05:ceil));
