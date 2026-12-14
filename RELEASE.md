@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Format „Automatisch“: Filme, die schon denselben Codec (H.265) haben, werden jetzt mitgeprüft – über 2 GB werden sie verkleinert, sobald sie danach unter 2 GB passen.
 - Format „Automatisch (KI entscheidet je Film)“: Die KI hält die Datei jetzt am liebsten unter 2 GB, solange die Bildnote dabei mindestens 75 bleibt.
 - Auto-Größe zielt jetzt knapp über deiner Mindest-Qualität statt auf die Mitte und bleibt am liebsten unter 2 GB (solange die Note dabei mindestens 75 bleibt). Spart deutlich mehr Platz bei gleichem Bildeindruck.
 - „Schärfe + Ton“ verteilt die Filme jetzt auf alle angehakten Arbeiter (beide Grafikkarten und Prozessor) statt alles auf die erste Grafikkarte zu legen.

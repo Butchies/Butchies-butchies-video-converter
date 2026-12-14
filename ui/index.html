@@ -4011,7 +4011,9 @@ function cpCheck(q,m){
   if(!why.length&&q.vprof&&vc==='h264'&&!/^(constrained baseline|baseline|main|high)$/i.test(q.vprof))why.push('Profil '+q.vprof);
   let video=why.length>0,shrink=false;const bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
   if(audio)why.push('Ton '+bad.codec+(f.stereo&&cpMulti(bad)?' '+bad.ch:'')+' → '+f.aud+(f.stereo?' Stereo':''));
-  if(m==='auto'&&!video&&!q.hdr&&!isOwnOut(q)){const k0=cpKbps(q),kt=cpAutoK(q);if(k0>0&&kt<k0*(1-AUTO_SAVE)){video=true;shrink=true;why.push('Bild verkleinern (spart ca. '+Math.round((1-kt/k0)*100)+' %)')}}
+  if(m==='auto'&&!video&&!q.hdr&&!isOwnOut(q)){const k0=cpKbps(q),kt=cpAutoK(q);const same=/^(hevc|h265)$/.test(vc),mbNew=q.dur>0?(kt+(q.akbps||128))*q.dur/8192:0,over2=q.size>2048*1048576&&mbNew>0&&mbNew<=2000&&kt<k0*.97;
+    /* 3.0.92: gleicher Codec (H.265) wird mitgeprüft – über 2 GB wird verkleinert, sobald es danach unter 2 GB passt (auch bei weniger als 15 % Ersparnis) */
+    if(k0>0&&(kt<k0*(1-AUTO_SAVE)||over2)){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.round((1-kt/k0)*100)+' %'+(over2?', danach unter 2 GB':'')+')')}}
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
   /* Dolby Vision ohne HDR10-Grundbild ergäbe falsche Farben */
   const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
