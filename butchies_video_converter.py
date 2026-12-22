@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.93'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.94'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3737,6 +3737,7 @@ def task_fdb(tid, items, key, lang):
     db.setdefault('movies', {})
     db.setdefault('colls', {})
     have = set()
+    src = {}
     items = items[:6000]
     now = time.time()
     fails = 0
@@ -3776,6 +3777,7 @@ def task_fdb(tid, items, key, lang):
                 db['movies'][k] = m
         if m and m.get('id'):
             have.add(m['id'])
+            src.setdefault(str(m['id']), it.get('n') or it.get('t', ''))
     cols = {m['coll']['id'] for m in db['movies'].values() if m.get('coll')}
     for j, cid in enumerate(sorted(cols)):
         if T.get('cancel'):
@@ -3816,7 +3818,9 @@ def task_fdb(tid, items, key, lang):
                     best, bs = it, sc
             if best and bs >= 0.93:
                 have.add(pt['id'])
+                src.setdefault(str(pt['id']), best.get('n') or best.get('t', ''))
     db['have'] = sorted(have)
+    db['src'] = src
     db['t'] = int(now)
     fdb_save(db)
     T['result'] = {'ok': True, 'n': len(items), 'colls': len(cols), 'fails': fails}

@@ -2582,7 +2582,7 @@ function fdbItems(){const sub=fdbGet('sub','1')==='1',seen=new Map();
     if((!r.t||r.t.length<2||FDB_JUNK.test(r.t))&&parts.length>2){const fo=fdbParse(parts[parts.length-2]+'.x');if(fo.t&&fo.t.length>=2)r=fo}
     else if(!r.y&&parts.length>2){const fo=fdbParse(parts[parts.length-2]+'.x');if(fo.y&&fdbN(fo.t)===fdbN(r.t))r={t:r.t,y:fo.y}}
     if(!r.t||r.t.length<2)return;
-    const k=r.t.toLowerCase()+'|'+r.y;if(!seen.has(k))seen.set(k,{t:r.t,y:r.y})}));
+    const k=r.t.toLowerCase()+'|'+r.y;if(!seen.has(k))seen.set(k,{t:r.t,y:r.y,n:String(f.path||f.name)})}));
   return [...seen.values()]}
 async function fdbRead(){try{const r=await api('/api/fdb',{read:true});FDB.db=r.db;fdbDraw()}catch(e){}}
 async function fdbScan(){if(FDB.busy)return;const key=fdbKey();
@@ -2595,11 +2595,13 @@ async function fdbScan(){if(FDB.busy)return;const key=fdbKey();
   catch(e){toast('Filmdatenbank: '+(e.message||e))}
   FDB.busy=false;bgSet('fdb',null);fdbDraw()}
 function fdbOwn(){try{const l=JSON.parse(KV.get('bvc-fdb-own')||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}}
+function fdbNot(){try{const l=JSON.parse(KV.get('bvc-fdb-not')||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}}
+function fdbNotSet(id,on){let l=fdbNot().filter(x=>x!==id);if(on)l.push(id);KV.set('bvc-fdb-not',JSON.stringify(l))}
 function fdbOwnSet(id,on){let l=fdbOwn().filter(x=>x!==id);if(on)l.push(id);KV.set('bvc-fdb-own',JSON.stringify(l))}
-function fdbModel(){const db=FDB.db;if(!db||!db.colls)return [];const have=new Set((db.have||[]).concat(fdbOwn())),kids=new Set();
+function fdbModel(){const db=FDB.db;if(!db||!db.colls)return [];const nots=new Set(fdbNot()),have=new Set((db.have||[]).concat(fdbOwn()).filter(x=>!nots.has(x))),kids=new Set();
   Object.values(db.movies||{}).forEach(m=>{if(m.coll&&m.kids)kids.add(String(m.coll.id))});
   return Object.entries(db.colls).map(([id,c])=>{const parts=c.parts||[],hv=parts.filter(p=>have.has(p.id));
-    return {id,name:c.name,parts,hv:hv.length,miss:parts.filter(p=>!have.has(p.id)),have,kids:kids.has(id)}}).filter(c=>c.hv>0).sort((a,b)=>b.miss.length-a.miss.length||a.name.localeCompare(b.name))}
+    return {id,name:c.name,parts,hv:hv.length,miss:parts.filter(p=>!have.has(p.id)),have,kids:kids.has(id),src:db.src||{}}}).filter(c=>c.hv>0).sort((a,b)=>b.miss.length-a.miss.length||a.name.localeCompare(b.name))}
 function fdbDraw(){const cs=$$('.fdbCard');if(!cs.length)return;const L=fdbModel(),fehl=L.reduce((a,c)=>a+c.miss.length,0),kk=fdbGet('kids','1')==='1';
   const row=c=>`<div class="mr" data-fc="${c.id}" title="Klicken: Teile und Links"><span class="n">${esc(c.name)}</span>${kk&&c.kids?'<span class="mt">Kinder</span>':''}<span class="mt ${c.miss.length?'miss':'ok'}">${c.hv} von ${c.parts.length}</span></div>`;
   let h=`<h2>🎬 Filmdatenbank<b>${FDB.busy?'liest …':(FDB.db?fehl+' fehlen':'')}</b></h2>`;
@@ -2609,15 +2611,15 @@ function fdbDraw(){const cs=$$('.fdbCard');if(!cs.length)return;const L=fdbModel
   cs.forEach(c=>{c.hidden=false;setH(c,h);if(!c._w){c._w=1;c.onclick=e=>{if(e.target.closest('[data-fscan]')){fdbScan();return}const r=e.target.closest('[data-fc]');if(r){fdbColl(r.dataset.fc);return}if(e.target.closest('[data-fbig]')){fdbBig();return}if(e.target.closest('[data-fnew]'))fdbNew()}}})}
 function fdbOpenU(el){const b=el.closest('[data-u]');if(b)api('/api/open-url',{url:b.dataset.u}).catch(()=>{})}
 function fdbColl(id){const c=fdbModel().find(x=>x.id===String(id));if(!c)return;
-  ask('🎬 '+esc(c.name),'<div id="fdbL">'+c.parts.map(p=>`<div class="fdr" data-fp="${p.id}"><span class="fcv${c.have.has(p.id)?'':' miss'}">${p.poster?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w92${esc(p.poster)}" onerror="this.remove()">`:''}</span><span class="n">${esc(p.title)}${p.year?' ('+p.year+')':''}</span><span class="fdp ${c.have.has(p.id)?'ok':'miss'}">${c.have.has(p.id)?'vorhanden':(p.rel&&p.rel>new Date().toISOString().slice(0,10)?'kommt bald':'fehlt')}</span><button type="button" class="btn sm" data-fl="${p.id}">Links</button></div>`).join('')+'</div>',[{t:'Schließen'}]);mdBig();
+  ask('🎬 '+esc(c.name),'<div id="fdbL">'+c.parts.map(p=>`<div class="fdr" data-fp="${p.id}"><span class="fcv${c.have.has(p.id)?'':' miss'}">${p.poster?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w92${esc(p.poster)}" onerror="this.remove()">`:''}</span><span class="n">${esc(p.title)}${p.year?' ('+p.year+')':''}${c.have.has(p.id)&&c.src[p.id]?`<br><small class="muted">erkannt an: ${esc(String(c.src[p.id]).split(/[\\/]/).pop())}</small>`:''}</span><span class="fdp ${c.have.has(p.id)?'ok':'miss'}">${c.have.has(p.id)?'vorhanden':(p.rel&&p.rel>new Date().toISOString().slice(0,10)?'kommt bald':'fehlt')}</span><button type="button" class="btn sm" data-fl="${p.id}">Links</button></div>`).join('')+'</div>',[{t:'Schließen'}]);mdBig();
   $('#mdB').onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;const p=c.parts.find(x=>String(x.id)===b.dataset.fl);if(p)fdbLinks(p.title,p.year,()=>fdbColl(id),c.have.has(p.id),p.id)}}
 function fdbLinks(title,year,back,have,pid){const q=encodeURIComponent(title),qy=encodeURIComponent(title+(year?' '+year:'')),sites=fdbSites().filter(s=>s.on!==false),chk=fdbGet('check','1')==='1';
   const lk=(n,u)=>`<div class="fdr"><span class="n">${n}</span><button type="button" class="btn sm" data-u="${esc(u)}">Öffnen</button></div>`;
-  ask('🔍 '+esc(title)+(year?' ('+esc(year)+')':''),`<p><span class="fdp ${have?'ok':'miss'}">${have?'vorhanden':'nicht in A oder B'}</span></p>`+
+  ask('🔍 '+esc(title)+(year?' ('+esc(year)+')':''),`<p><span class="fdp ${have?'ok':'miss'}">${have?'vorhanden':'nicht in A oder B'}</span>${have&&pid&&FDB.db&&FDB.db.src&&FDB.db.src[pid]?`<br><small class="muted">erkannt an Datei: ${esc(String(FDB.db.src[pid]))}</small>`:''}</p>`+
     (sites.length?`<h4 style="margin:10px 0 2px">Meine Internetseiten</h4><div id="fdbS">${sites.map(s=>`<div class="fdr"><span class="n">${esc(s.name)}</span><span class="fdp">${chk?'wird geprüft …':'Suche'}</span></div>`).join('')}</div>`:'')+
     `<h4 style="margin:10px 0 2px">Immer dabei</h4>`+lk('TMDB','https://www.themoviedb.org/search?query='+q)+lk('JustWatch (wo ansehen)','https://www.justwatch.com/de/Suche?q='+q)+lk('Trailer (YouTube)','https://www.youtube.com/results?search_query='+qy+'+Trailer')+
     '<small class="muted" style="display:block;margin-top:8px">Nur Links und Suchergebnisse, nichts wird gekauft oder geladen. „Film öffnen“ ist der Link, den die KI auf der Ergebnisseite zum Titel gefunden hat. Bitte kurz prüfen, ob es der richtige Film ist.</small>',
-    (pid?[{t:fdbOwn().includes(pid)?'Habe ich doch nicht':'Habe ich schon',fn:()=>{fdbOwnSet(pid,!fdbOwn().includes(pid));fdbDraw();try{fdbBigDraw()}catch(e){}if(back)back()}}]:[]).concat(back?[{t:'Zurück',fn:back}]:[{t:'Schließen'}]).concat(back?[{t:'Schließen'}]:[]));mdBig();
+    (pid?[{t:have?'Habe ich nicht':(fdbNot().includes(pid)?'Doch, habe ich':(fdbOwn().includes(pid)?'Habe ich doch nicht':'Habe ich schon')),fn:()=>{if(have)fdbNotSet(pid,true);else if(fdbNot().includes(pid))fdbNotSet(pid,false);else fdbOwnSet(pid,!fdbOwn().includes(pid));fdbDraw();try{fdbBigDraw()}catch(e){}if(back)back()}}]:[]).concat(back?[{t:'Zurück',fn:back}]:[{t:'Schließen'}]).concat(back?[{t:'Schließen'}]:[]));mdBig();
   $('#mdB').onclick=e=>fdbOpenU(e.target);
   if(sites.length)api('/api/fdb',{title,year,sites:sites.map(s=>({name:s.name,url:s.url,direct:s.direct})),check:chk}).then(r=>{const box=$('#fdbS');if(!box)return;
     box.innerHTML=(r.sites||[]).map(x=>`<div class="fdr"><span class="n">${esc(x.name)}</span><span class="fdp ${x.found===true?'ok':''}">${x.found===true?'gefunden':x.found===false?'nicht gefunden':(chk?'nicht prüfbar':'Suche')}</span>${x.direct?`<button type="button" class="btn sm pri" data-u="${esc(x.direct)}" title="${esc(x.dtext||'')}">Film öffnen</button>`:''}<button type="button" class="btn sm" data-u="${esc(x.url)}">Suche öffnen</button></div>`).join('')}).catch(()=>{})}
