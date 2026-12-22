@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.92'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.93'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3702,14 +3702,30 @@ def fdb_score(a, b):
     return r
 
 
+def fdb_try(fn, *a, **kw):
+    """TMDB-Abfrage mit Wiederholung (Zeitüberschreitung, zu viele Abfragen auf einmal). 401 (falscher Schlüssel) sofort weiterreichen."""
+    last = None
+    for i in range(4):
+        try:
+            return fn(*a, **kw)
+        except Exception as ex:  # noqa: BLE001
+            last = ex
+            if '401' in str(ex) or '404' in str(ex):
+                raise
+            time.sleep(1.5 * (i + 1))
+    raise last
+
+
 def fdb_pick(results, title, year):
-    """Bester Treffer statt blind der erste: Titel-Ähnlichkeit + Jahr."""
+    """Bester Treffer statt blind der erste: Titel-Ähnlichkeit + Jahr. Zu unähnliche Treffer (unter 0,6) zählen nicht
+    (sonst wird ein falscher Film als „vorhanden“ eingetragen und der richtige fehlt)."""
     best, bs = None, -1
     for r in results or []:
-        sc = max(fdb_score(title, r.get('title')), fdb_score(title, r.get('original_title')))
+        t = max(fdb_score(title, r.get('title')), fdb_score(title, r.get('original_title')))
+        sc = t
         if year and (r.get('release_date') or '')[:4] == str(year):
             sc += 0.25
-        if sc > bs:
+        if t >= 0.6 and sc > bs:
             best, bs = r, sc
     return best
 
@@ -3721,8 +3737,9 @@ def task_fdb(tid, items, key, lang):
     db.setdefault('movies', {})
     db.setdefault('colls', {})
     have = set()
-    items = items[:1500]
+    items = items[:6000]
     now = time.time()
+    fails = 0
     for i, it in enumerate(items):
         if T.get('cancel'):
             raise Abort()
@@ -3730,28 +3747,30 @@ def task_fdb(tid, items, key, lang):
         T['phase'] = 'Filme abfragen %d/%d' % (i + 1, len(items))
         k = '%s|%s' % (str(it.get('t', '')).lower(), it.get('y') or '')
         m = db['movies'].get(k)
-        if not m or m.get('v') != 2 or now - m.get('at', 0) > 30 * 86400:
+        if not m or m.get('v') != 3 or now - m.get('at', 0) > 30 * 86400:
             try:
                 q = {'query': it.get('t', ''), 'language': lang}
                 if it.get('y'):
                     q['year'] = it['y']
-                res = tmdb_get('/search/movie', key, **q).get('results') or []
-                if not res and it.get('y'):
-                    q.pop('year', None)
-                    res = tmdb_get('/search/movie', key, **q).get('results') or []
+                res = fdb_try(tmdb_get, '/search/movie', key, **q).get('results') or []
                 hit = fdb_pick(res, it.get('t', ''), it.get('y'))
+                if not hit and it.get('y'):   # Jahr weglassen (Dateiname kann falsch sein)
+                    q.pop('year', None)
+                    res = fdb_try(tmdb_get, '/search/movie', key, **q).get('results') or []
+                    hit = fdb_pick(res, it.get('t', ''), it.get('y'))
                 if hit:
-                    det = tmdb_get('/movie/%d' % hit['id'], key, language=lang)
+                    det = fdb_try(tmdb_get, '/movie/%d' % hit['id'], key, language=lang)
                     gen = [g.get('id') for g in det.get('genres') or []]
                     col = det.get('belongs_to_collection')
                     m = {'id': hit['id'], 'title': det.get('title') or hit.get('title'),
                          'year': (det.get('release_date') or '')[:4], 'poster': det.get('poster_path') or '',
-                         'v': 2, 'kids': bool(set(gen) & {16, 10751}), 'coll': {'id': col['id'], 'name': col.get('name', '')} if col else None, 'at': now}
+                         'v': 3, 'kids': bool(set(gen) & {16, 10751}), 'coll': {'id': col['id'], 'name': col.get('name', '')} if col else None, 'at': now}
                 else:
-                    m = {'id': 0, 'v': 2, 'at': now}
+                    m = {'id': 0, 'v': 3, 'at': now}
             except Exception as ex:  # noqa: BLE001
                 if '401' in str(ex):
                     raise ValueError('TMDB-Schlüssel wird nicht angenommen')
+                fails += 1
                 m = None
             if m is not None:
                 db['movies'][k] = m
@@ -3767,13 +3786,13 @@ def task_fdb(tid, items, key, lang):
         if c and c.get('v') == 2 and now - c.get('at', 0) < 7 * 86400:
             continue
         try:
-            det = tmdb_get('/collection/%d' % cid, key, language=lang)
+            det = fdb_try(tmdb_get, '/collection/%d' % cid, key, language=lang)
             parts = [{'id': p['id'], 'title': p.get('title', ''), 'year': (p.get('release_date') or '')[:4],
                       'ot': p.get('original_title', ''), 'poster': p.get('poster_path') or '', 'rel': p.get('release_date') or ''} for p in det.get('parts') or []]
             parts.sort(key=lambda p: p['rel'] or '9999')
             db['colls'][str(cid)] = {'name': det.get('name', ''), 'parts': parts, 'at': now, 'v': 2}
         except Exception:  # noqa: BLE001
-            pass
+            fails += 1
     # Zweite Runde: Teile einer Sammlung, die noch fehlen, mit den eigenen Dateinamen vergleichen
     # (deutsche Titel weichen oft von TMDB ab). Nur Ähnlichkeit, nichts wird verändert.
     for c in db['colls'].values():
@@ -3787,6 +3806,8 @@ def task_fdb(tid, items, key, lang):
             for it in items:
                 sc = max(fdb_score(it.get('t', ''), t) for t in full if t) if any(full) else 0.0
                 same_y = bool(it.get('y') and pt.get('year') and str(it['y']) == str(pt['year']))
+                if sc < 0.85:   # 3.0.93: nur fast gleiche Titel gelten als „vorhanden“ (Jahr allein darf nichts retten)
+                    continue
                 if same_y:
                     sc += 0.2
                     if any(fdb_score(it.get('t', ''), t) >= 1.0 for t in short):
@@ -3798,7 +3819,7 @@ def task_fdb(tid, items, key, lang):
     db['have'] = sorted(have)
     db['t'] = int(now)
     fdb_save(db)
-    T['result'] = {'ok': True, 'n': len(items), 'colls': len(cols)}
+    T['result'] = {'ok': True, 'n': len(items), 'colls': len(cols), 'fails': fails}
     T['pct'], T['state'] = 100, 'fertig'
 
 

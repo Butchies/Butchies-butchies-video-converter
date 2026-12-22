@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Filmdatenbank: Titel und Jahr aus den Dateinamen werden besser erkannt (z. B. „Wonder Woman 1984 (2020)“, Dateiendung, Filme in eigenen Ordnern), TMDB-Abfragen werden bei Fehlern wiederholt, unsichere Treffer zählen nicht mehr als „vorhanden“, bis zu 6000 Filme.
 - Format „Automatisch“: Filme, die schon denselben Codec (H.265) haben, werden jetzt mitgeprüft – über 2 GB werden sie verkleinert, sobald sie danach unter 2 GB passen.
 - Format „Automatisch (KI entscheidet je Film)“: Die KI hält die Datei jetzt am liebsten unter 2 GB, solange die Bildnote dabei mindestens 75 bleibt.
 - Auto-Größe zielt jetzt knapp über deiner Mindest-Qualität statt auf die Mitte und bleibt am liebsten unter 2 GB (solange die Note dabei mindestens 75 bleibt). Spart deutlich mehr Platz bei gleichem Bildeindruck.
