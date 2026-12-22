@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.94'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.95'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3678,26 +3678,51 @@ def tmdb_get(path, key, **q):
 
 def fdb_norm2(t):
     import unicodedata
-    t = unicodedata.normalize('NFD', str(t or '').lower().replace('ß', 'ss'))
+    t = unicodedata.normalize('NFD', str(t or '').lower().replace('ß', 'ss').replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue'))
     t = ''.join(c for c in t if not unicodedata.combining(c))
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', t)).strip()
 
 
+FDB_ROM = {'ii': '2', 'iii': '3', 'iv': '4', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9'}
+FDB_NUMW = {'zwei': '2', 'two': '2', 'drei': '3', 'three': '3', 'vier': '4', 'four': '4', 'funf': '5', 'five': '5', 'sechs': '6', 'six': '6'}
+FDB_NOISE = {'teil', 'part', 'pt', 'kapitel', 'chapter', 'vol', 'volume', 'und', 'and', 'et', 'y'}
+FDB_ART = {'die', 'der', 'das', 'the', 'ein', 'eine', 'a', 'an', 'le', 'la', 'les'}
+
+
+def fdb_tokens(t):
+    """Titel -> Wörter ohne Artikel/Füllwörter; römische Zahlen (II, IV …), Zahlwörter (zwei) und „Teil 2“ werden zu Ziffern."""
+    words = fdb_norm2(t).split()
+    out = []
+    for i, w in enumerate(words):
+        if w in FDB_ART or w in FDB_NOISE:
+            continue
+        if w in FDB_ROM:
+            w = FDB_ROM[w]
+        elif w in ('v', 'x') and i == len(words) - 1 and len(words) > 1:
+            w = '5' if w == 'v' else '10'
+        elif w in FDB_NUMW:
+            w = FDB_NUMW[w]
+        out.append(w)
+    return out
+
+
 def fdb_score(a, b):
-    """Ähnlichkeit zweier Titel 0..1. Fortsetzungen („Teil 2“, „kehrt zurück“, „III“) zählen NICHT als gleich."""
+    """Ähnlichkeit zweier Titel 0..1. Fortsetzungen („Teil 2“, „kehrt zurück“, „III“) zählen NICHT als gleich;
+    „II“ = „2“ = „Teil 2“. Fehlt nur der Untertitel hinter der Nummer („Hotel Transsilvanien 3“), gilt das als fast gleich (0,9)."""
     import difflib
-    art = {'die', 'der', 'das', 'the', 'ein', 'eine', 'a', 'an', 'le', 'la', 'les'}
-    ta = [w for w in fdb_norm2(a).split() if w not in art]
-    tb = [w for w in fdb_norm2(b).split() if w not in art]
+    ta, tb = fdb_tokens(a), fdb_tokens(b)
     if not ta or not tb:
         return 0.0
     if ta == tb:
         return 1.0
-    rom = re.compile(r'^(?:\d+|i{1,3}|iv|v|vi{1,3}|ix|x)$')
-    if sorted(w for w in ta if rom.match(w)) != sorted(w for w in tb if rom.match(w)):
+    num = re.compile(r'^\d+$')
+    if sorted(w for w in ta if num.match(w)) != sorted(w for w in tb if num.match(w)):
         return 0.0
     r = difflib.SequenceMatcher(None, ' '.join(ta), ' '.join(tb)).ratio()
-    if set(ta) != set(tb) and abs(len(ta) - len(tb)) >= 1 and (set(ta) < set(tb) or set(tb) < set(ta)):
+    if set(ta) != set(tb) and (set(ta) < set(tb) or set(tb) < set(ta)):
+        sh, lg = (ta, tb) if len(ta) < len(tb) else (tb, ta)
+        if lg[:len(sh)] == sh and any(num.match(w) for w in sh):
+            return max(min(r, 0.7), 0.9)   # Untertitel weggelassen
         return min(r, 0.7)   # eines ist nur Teilmenge des anderen = andere Fortsetzung
     return r
 

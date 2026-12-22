@@ -2636,7 +2636,9 @@ async function fdbNew(){const key=fdbKey();if(!key){toast('Für „Neu & bald“
 let FDV={tab:'c',nw:null};
 const fdbImg=(p,t)=>`<div class="ph">${esc(t)}</div>`+(p?`<img loading="lazy" src="https://image.tmdb.org/t/p/w185${esc(p)}" alt="" onerror="this.remove()">`:'');
 function fdbBig(){const d=$('#fdbDlg');if(!d)return;if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}fdbBigDraw()}
-const fdbN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const FDB_RM={ii:'2',iii:'3',iv:'4',vi:'6',vii:'7',viii:'8',ix:'9'};
+/* 3.0.95: ä/ö/ü = ae/oe/ue, römische Zahlen = Ziffern (II = 2), „Teil/Part“ ignoriert */
+const fdbN=t=>String(t||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(w=>!/^(teil|part|pt|kapitel|chapter)$/.test(w)).map(w=>FDB_RM[w]||w).join(' ');
 function fdbBigDraw(){const d=$('#fdbDlg');if(!d||!d.open)return;const qs=fdbN($('#fdQ').value).split(' ').filter(Boolean),st=$('#fdSt').value,db=FDB.db;let cnt=0;
   $$('#fdbDlg [data-ft]').forEach(b=>b.classList.toggle('on',b.dataset.ft===FDV.tab));
   const hit=(...t)=>{const h=fdbN(t.join(' '));return qs.every(w=>h.includes(w))};

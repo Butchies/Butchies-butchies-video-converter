@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Filmdatenbank erkennt mehr Filme: „II“ = „2“ = „Teil 2“, „Zwei“ = „2“, ä/ö/ü = ae/oe/ue, „&“ = „und“, und fehlt im Dateinamen nur der Untertitel („Hotel Transsilvanien 3“), zählt der Film trotzdem. Die Suche versteht dasselbe.
 - Filmdatenbank: Bei „vorhanden“ steht jetzt, an welcher Datei der Film erkannt wurde. Stimmt das nicht, gibt es den Knopf „Habe ich nicht“.
 - Filmdatenbank: Titel und Jahr aus den Dateinamen werden besser erkannt (z. B. „Wonder Woman 1984 (2020)“, Dateiendung, Filme in eigenen Ordnern), TMDB-Abfragen werden bei Fehlern wiederholt, unsichere Treffer zählen nicht mehr als „vorhanden“, bis zu 6000 Filme.
 - Format „Automatisch“: Filme, die schon denselben Codec (H.265) haben, werden jetzt mitgeprüft – über 2 GB werden sie verkleinert, sobald sie danach unter 2 GB passen.
