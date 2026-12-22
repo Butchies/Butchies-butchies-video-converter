@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Filmdatenbank: Filme wie „Mad Max 3 Beyond Thunderdome“ werden erkannt, auch wenn der Film bei TMDB ohne die Nummer heißt („Mad Max – Jenseits der Donnerkuppel“). Das gilt nur bei gleichem Erscheinungsjahr, damit „Cars 2“ nicht mit „Cars“ verwechselt wird.
 - Filmdatenbank erkennt mehr Filme: „II“ = „2“ = „Teil 2“, „Zwei“ = „2“, ä/ö/ü = ae/oe/ue, „&“ = „und“, und fehlt im Dateinamen nur der Untertitel („Hotel Transsilvanien 3“), zählt der Film trotzdem. Die Suche versteht dasselbe.
 - Filmdatenbank: Bei „vorhanden“ steht jetzt, an welcher Datei der Film erkannt wurde. Stimmt das nicht, gibt es den Knopf „Habe ich nicht“.
 - Filmdatenbank: Titel und Jahr aus den Dateinamen werden besser erkannt (z. B. „Wonder Woman 1984 (2020)“, Dateiendung, Filme in eigenen Ordnern), TMDB-Abfragen werden bei Fehlern wiederholt, unsichere Treffer zählen nicht mehr als „vorhanden“, bis zu 6000 Filme.

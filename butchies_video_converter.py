@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.95'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.96'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -3706,7 +3706,7 @@ def fdb_tokens(t):
     return out
 
 
-def fdb_score(a, b):
+def fdb_score(a, b, loose=False):
     """Ähnlichkeit zweier Titel 0..1. Fortsetzungen („Teil 2“, „kehrt zurück“, „III“) zählen NICHT als gleich;
     „II“ = „2“ = „Teil 2“. Fehlt nur der Untertitel hinter der Nummer („Hotel Transsilvanien 3“), gilt das als fast gleich (0,9)."""
     import difflib
@@ -3716,7 +3716,17 @@ def fdb_score(a, b):
     if ta == tb:
         return 1.0
     num = re.compile(r'^\d+$')
-    if sorted(w for w in ta if num.match(w)) != sorted(w for w in tb if num.match(w)):
+    na, nb = sorted(w for w in ta if num.match(w)), sorted(w for w in tb if num.match(w))
+    if na != nb:
+        # 3.0.96: „Mad Max 3 Beyond Thunderdome“ = „Mad Max Beyond Thunderdome“: Nummer nur auf einer Seite -> nur mit gleichem Jahr (loose)
+        if loose and (not na or not nb):
+            ta = [w for w in ta if not num.match(w)]
+            tb = [w for w in tb if not num.match(w)]
+            if not ta or not tb:
+                return 0.0
+            if ta == tb:
+                return 0.9
+            return min(difflib.SequenceMatcher(None, ' '.join(ta), ' '.join(tb)).ratio(), 0.89)
         return 0.0
     r = difflib.SequenceMatcher(None, ' '.join(ta), ' '.join(tb)).ratio()
     if set(ta) != set(tb) and (set(ta) < set(tb) or set(tb) < set(ta)):
@@ -3746,7 +3756,8 @@ def fdb_pick(results, title, year):
     (sonst wird ein falscher Film als „vorhanden“ eingetragen und der richtige fehlt)."""
     best, bs = None, -1
     for r in results or []:
-        t = max(fdb_score(title, r.get('title')), fdb_score(title, r.get('original_title')))
+        sy = bool(year and (r.get('release_date') or '')[:4] == str(year))
+        t = max(fdb_score(title, r.get('title'), sy), fdb_score(title, r.get('original_title'), sy))
         sc = t
         if year and (r.get('release_date') or '')[:4] == str(year):
             sc += 0.25
@@ -3773,7 +3784,7 @@ def task_fdb(tid, items, key, lang):
         T['phase'] = 'Filme abfragen %d/%d' % (i + 1, len(items))
         k = '%s|%s' % (str(it.get('t', '')).lower(), it.get('y') or '')
         m = db['movies'].get(k)
-        if not m or m.get('v') != 3 or now - m.get('at', 0) > 30 * 86400:
+        if not m or m.get('v') != 4 or now - m.get('at', 0) > 30 * 86400:
             try:
                 q = {'query': it.get('t', ''), 'language': lang}
                 if it.get('y'):
@@ -3790,9 +3801,9 @@ def task_fdb(tid, items, key, lang):
                     col = det.get('belongs_to_collection')
                     m = {'id': hit['id'], 'title': det.get('title') or hit.get('title'),
                          'year': (det.get('release_date') or '')[:4], 'poster': det.get('poster_path') or '',
-                         'v': 3, 'kids': bool(set(gen) & {16, 10751}), 'coll': {'id': col['id'], 'name': col.get('name', '')} if col else None, 'at': now}
+                         'v': 4, 'kids': bool(set(gen) & {16, 10751}), 'coll': {'id': col['id'], 'name': col.get('name', '')} if col else None, 'at': now}
                 else:
-                    m = {'id': 0, 'v': 3, 'at': now}
+                    m = {'id': 0, 'v': 4, 'at': now}
             except Exception as ex:  # noqa: BLE001
                 if '401' in str(ex):
                     raise ValueError('TMDB-Schlüssel wird nicht angenommen')
@@ -3831,8 +3842,8 @@ def task_fdb(tid, items, key, lang):
             # Kurzform vor „ - “ / „: “ (z. B. „Alien - Das unheimliche Wesen …“ -> „Alien“) zählt nur bei gleichem Jahr und exakt gleichem Titel
             short = [re.split(r'\s+[-–]\s+|:\s+', t, maxsplit=1)[0] for t in full if t]
             for it in items:
-                sc = max(fdb_score(it.get('t', ''), t) for t in full if t) if any(full) else 0.0
                 same_y = bool(it.get('y') and pt.get('year') and str(it['y']) == str(pt['year']))
+                sc = max(fdb_score(it.get('t', ''), t, same_y) for t in full if t) if any(full) else 0.0
                 if sc < 0.85:   # 3.0.93: nur fast gleiche Titel gelten als „vorhanden“ (Jahr allein darf nichts retten)
                     continue
                 if same_y:
