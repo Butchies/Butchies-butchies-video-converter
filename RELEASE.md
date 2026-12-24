@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Format „Automatisch“: Bleibt das Bild unverändert („Bild 1:1“), steht jetzt in Klammern der Grund (z. B. „Note wäre nur 67 (Mindest-Qualität 70)“ oder „würde nur ca. 12 % sparen (ab 20 %)“).
 - Format „Automatisch“ (auch mit „Schärfe & Ton“) rechnet das Bild jetzt genau wie „Normal“: gleiche Zielgröße und Qualität aus deinen Einstellungen, je Arbeiter (Prozessor/Grafikkarte). Fällt die Qualität unter deine Mindest-Qualität (z. B. 70), wird das Bild nicht umgewandelt, das Original bleibt.
 - Format „Automatisch“ nutzt jetzt deine Mindest-Qualität (z. B. 70) als Ziel. Vorher hielt die KI die Note des Originals minus 8 und verkleinerte H.265-Filme dadurch fast nie.
 - Format „Automatisch“ mit Haken „Schärfe & Ton“: Die KI verkleinert jetzt auch Filme, die schon H.265 sind, wenn sich Platz sparen lässt (vorher blieb das Bild unverändert, nur der Ton wurde neu gemacht).

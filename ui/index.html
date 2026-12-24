@@ -4025,11 +4025,11 @@ function cpCheck(q,m){
   if(!why.length&&q.vlevel>0){const lv=vc==='hevc'?q.vlevel/30:q.vlevel/10,mx=vc==='hevc'?4.1:4.2;if(lv>mx+.001)why.push('Level '+lv.toFixed(1)+' zu hoch (max. '+mx+')')}
   if(!why.length&&q.vprof&&vc==='hevc'&&!/^main$/i.test(q.vprof))why.push('Profil '+q.vprof);
   if(!why.length&&q.vprof&&vc==='h264'&&!/^(constrained baseline|baseline|main|high)$/i.test(q.vprof))why.push('Profil '+q.vprof);
-  let video=why.length>0,shrink=false;const bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
+  let video=why.length>0,shrink=false,keep='';const bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
   if(audio)why.push('Ton '+bad.codec+(f.stereo&&cpMulti(bad)?' '+bad.ch:'')+' → '+f.aud+(f.stereo?' Stereo':''));
   if(m==='auto'&&!video&&!q.hdr&&!isOwnOut(q)){const k0=cpKbps(q),na=cpNorm(q),same=/^(hevc|h265)$/.test(vc);
     /* 3.0.99 (Nutzerwunsch): Automatisch rechnet das Bild genau wie Normal (Zielgröße/Qualität aus den Einstellungen); unter der Mindest-Qualität wird nicht verkleinert */
-    if(na){const sr=cpShrinkNorm(q,na);if(k0>0&&sr.ok){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.max(0,na.save)+' %'+(sr.over2?', danach unter 2 GB':'')+')')}}
+    if(na){const sr=cpShrinkNorm(q,na);if(!(k0>0&&sr.ok)){const mq=minQ()||0;keep=sr.low?'Note wäre nur '+Math.round(na.score)+' (Mindest-Qualität '+mq+')':na.noGain?'wird kaum kleiner':!na.worth?'würde nur ca. '+Math.max(0,na.save)+' % sparen (ab 20 %)':!(k0>0)?'Bildrate des Films unbekannt':''}if(k0>0&&sr.ok){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.max(0,na.save)+' %'+(sr.over2?', danach unter 2 GB':'')+')')}}
     else{const kt=cpAutoK(q),mbNew=q.dur>0?(kt+(q.akbps||128))*q.dur/8192:0,over2=q.size>2048*1048576&&mbNew>0&&mbNew<=2000&&kt<k0*.97;
       if(k0>0&&(kt<k0*(1-AUTO_SAVE)||over2)){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.round((1-kt/k0)*100)+' %'+(over2?', danach unter 2 GB':'')+')')}}}
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
@@ -4041,7 +4041,7 @@ function cpCheck(q,m){
     const fam=cpFam(q,m),k=cpRate(q,fam,m);
     if(k&&m!=='auto'&&cpScoreK(q,k,fam)<AUTO_Q)skip2='lohnt sich nicht: Qualität bliebe unter '+AUTO_Q;
     else if(q.size&&q.dur){const mb=cpEst(q,{video:true},m),old=q.size/1048576;if(mb>old*AUTO_BIG)skip2='lohnt sich nicht: würde '+Math.round(mb)+' MB statt '+Math.round(old)+' MB'}}
-  return {need:video||audio||remux,video,audio,why,shrink,skip:skip2};
+  return {need:video||audio||remux,video,audio,why,shrink,keep,skip:skip2};
 }
 /* Bild-Datenmenge wie im Original (kbit/s): aus der Datei, sonst Dateigröße minus Ton */
 function cpKbps(q){
@@ -4131,7 +4131,7 @@ function cpView(q,m){
   if(c.skip)return {t:'⚠️ nicht möglich',col:'#f59e0b',line:esc(c.skip),why:''};
   const ar=c.video&&m==='auto'&&cpSrcScore(q)?(()=>{const t=cpAutoScore(q),l=label(t);return {sc:`~${t} · ${l[0]}`,col:l[1]}})():null;
   return {sc:ar&&ar.sc,scCol:ar&&ar.col,t:c.shrink?'🎞️ verkleinern':c.video?'🎞️ 8 Bit':'🔊 nur Ton/Format',col:'var(--a)',why:c.why.join(', '),
-    line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}${c.video&&m==='auto'&&cpSrcScore(q)?(()=>{const f=cpSrcScore(q),t=cpAutoScore(q),lf=label(f),lt=label(t);return ` · <b style="color:${lf[1]}">${f} · ${lf[0]}</b> → <b style="color:${lt[1]}">~${t} · ${lt[0]}</b>`})():''}<br><small>wird: ${esc(cpName(q,m))}</small>`};
+    line:`${cpBig(q)?`4K ${q.w}×${q.h} → ${ow}×${oh}`:`${c.video?'gleiche Auflösung':'Bild 1:1'} ${q.w}×${q.h}${!c.video&&c.keep?' ('+esc(c.keep)+')':''}`} · ${fmtMB((q.size||0)/1048576)} → ~${fmtMB(cpEst(q,c,m))}${c.video&&m==='auto'&&cpSrcScore(q)?(()=>{const f=cpSrcScore(q),t=cpAutoScore(q),lf=label(f),lt=label(t);return ` · <b style="color:${lf[1]}">${f} · ${lf[0]}</b> → <b style="color:${lt[1]}">~${t} · ${lt[0]}</b>`})():''}<br><small>wird: ${esc(cpName(q,m))}</small>`};
 }
 function cpJob(q,c,m,w){
   const t=q.tracks||{audio:[],subs:[]},mp4=m==='h264',M=['-map','0:V:0'],A=[];
