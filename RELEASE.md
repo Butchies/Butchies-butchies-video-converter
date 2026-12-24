@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Automatisch: zielt direkt auf deine Mindest-Qualität und verkleinert schon ab 8 % Ersparnis (vorher 20 %).
 - Zielgröße „Auto“ (Normal und Automatisch) geht jetzt bis zu deiner Mindest-Qualität herunter (mindestens 70). Vorher war die Untergrenze fest Note 75, deshalb sparten schon gut gepackte H.265-Filme nur ca. 13 %.
 - Format „Automatisch“: Bleibt das Bild unverändert („Bild 1:1“), steht jetzt in Klammern der Grund (z. B. „Note wäre nur 67 (Mindest-Qualität 70)“ oder „würde nur ca. 12 % sparen (ab 20 %)“).
 - Format „Automatisch“ (auch mit „Schärfe & Ton“) rechnet das Bild jetzt genau wie „Normal“: gleiche Zielgröße und Qualität aus deinen Einstellungen, je Arbeiter (Prozessor/Grafikkarte). Fällt die Qualität unter deine Mindest-Qualität (z. B. 70), wird das Bild nicht umgewandelt, das Original bleibt.
