@@ -4027,13 +4027,16 @@ function cpCheck(q,m){
   if(!why.length&&q.vprof&&vc==='h264'&&!/^(constrained baseline|baseline|main|high)$/i.test(q.vprof))why.push('Profil '+q.vprof);
   let video=why.length>0,shrink=false;const bad=aud.find(a=>!isAud(a,m)),audio=!!bad;
   if(audio)why.push('Ton '+bad.codec+(f.stereo&&cpMulti(bad)?' '+bad.ch:'')+' → '+f.aud+(f.stereo?' Stereo':''));
-  if(m==='auto'&&!video&&!q.hdr&&!isOwnOut(q)){const k0=cpKbps(q),kt=cpAutoK(q);const same=/^(hevc|h265)$/.test(vc),mbNew=q.dur>0?(kt+(q.akbps||128))*q.dur/8192:0,over2=q.size>2048*1048576&&mbNew>0&&mbNew<=2000&&kt<k0*.97;
-    /* 3.0.92: gleicher Codec (H.265) wird mitgeprüft – über 2 GB wird verkleinert, sobald es danach unter 2 GB passt (auch bei weniger als 15 % Ersparnis) */
-    if(k0>0&&(kt<k0*(1-AUTO_SAVE)||over2)){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.round((1-kt/k0)*100)+' %'+(over2?', danach unter 2 GB':'')+')')}}
+  if(m==='auto'&&!video&&!q.hdr&&!isOwnOut(q)){const k0=cpKbps(q),na=cpNorm(q),same=/^(hevc|h265)$/.test(vc);
+    /* 3.0.99 (Nutzerwunsch): Automatisch rechnet das Bild genau wie Normal (Zielgröße/Qualität aus den Einstellungen); unter der Mindest-Qualität wird nicht verkleinert */
+    if(na){const sr=cpShrinkNorm(q,na);if(k0>0&&sr.ok){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.max(0,na.save)+' %'+(sr.over2?', danach unter 2 GB':'')+')')}}
+    else{const kt=cpAutoK(q),mbNew=q.dur>0?(kt+(q.akbps||128))*q.dur/8192:0,over2=q.size>2048*1048576&&mbNew>0&&mbNew<=2000&&kt<k0*.97;
+      if(k0>0&&(kt<k0*(1-AUTO_SAVE)||over2)){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.round((1-kt/k0)*100)+' %'+(over2?', danach unter 2 GB':'')+')')}}}
   const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
   /* Dolby Vision ohne HDR10-Grundbild ergäbe falsche Farben */
   const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
   let skip2=skip;
+  if(m==='auto'&&!skip2&&video&&!shrink){const lw=cpLowQ(q);if(lw)skip2='Qualität wäre nur '+lw.score+' (deine Mindest-Qualität: '+lw.mq+')'}
   if(m==='auto'&&!skip2&&video){
     const fam=cpFam(q,m),k=cpRate(q,fam,m);
     if(k&&m!=='auto'&&cpScoreK(q,k,fam)<AUTO_Q)skip2='lohnt sich nicht: Qualität bliebe unter '+AUTO_Q;
@@ -4057,11 +4060,23 @@ function cpSrcScore(q){const k=cpKbps(q);if(!k||!q.w||!q.h)return 0;const vc=Str
 /* Ziel-Note: Original minus AUTO_DROP (Qualität soll nicht stark abrutschen), mindestens AUTO_T, höchstens AUTO_MAXT */
 /* 3.0.98 (Nutzer: Auto verkleinerte nichts, obwohl Mindest-Qualität 70): Ziel-Note = deine Mindest-Qualität + 1 (mindestens 71), nicht mehr „Original minus 8“ */
 function cpAutoT(q){return Math.max(AUTO_Q,Math.min(AUTO_MAXT,(typeof minQ==='function'?minQ():0)||0))+1}
-function cpAutoK(q){const T=cpAutoT(q);if(q._ak&&q._akT===T)return q._ak;const[w,h]=cpDim(q),sc=k=>bppScore(k,w,h,q.fps||24,'hevc_amf',8);let lo=150,hi=80000;if(sc(hi)<T)return hi;while(hi-lo>10){const mid=(lo+hi)>>1;if(sc(mid)>=T)hi=mid;else lo=mid}
+/* 3.0.99: Normal-Berechnung (analyze) mit den Einstellungen des Nutzers, aber Echo-Show-Ziel: H.265, 8 Bit. Je Arbeiter (slot) eigenes Ergebnis, zwischengespeichert. */
+function cpNormSlot(q){return q.mini?'mini':(parSlots()[0]||'cpu')}
+function cpNormSet(slot){const s=settingsFor(slot);if(s.fam!=='h265'){const w=slot==='cpu'||slot==='mini'?null:INFO.workers.find(x=>x.slot===slot);s.fam='h265';s.enc=w&&w.enc&&w.enc.h265?w.enc.h265:'libx265';s.kind=encKind(s.enc);if(s.kind==='sw')s.pre=slot==='mini'?'medium':slot==='cpu'?'slow':'veryfast'}s.bits=8;return s}
+function cpNorm(q,slot){slot=slot||cpNormSlot(q);let s;try{s=cpNormSet(slot)}catch(e){return null}
+  const key=[slot,q.size,q.dur,s.minQ,s.autoSz,s.min,s.max,s.mode,s.enc,s.maxH,s.auto,s.crf,s.cbr,s.aud,s.abr,s.ch,LEARN.qOff].join('|');
+  q._nm=q._nm||{};const c=q._nm[slot];if(c&&c.k===key)return c.v;let a=null;try{a=analyze(q,s)}catch(e){return null}q._nm[slot]={k:key,v:a};return a}
+/* lohnt sich das Verkleinern (wie bei Normal: gleicher Codec ab SAME_MIN % Ersparnis, nicht wenn kaum kleiner; über 2 GB -> unter 2 GB immer) und bleibt die Note ≥ Mindest-Qualität? */
+function cpShrinkNorm(q,na){const mq=minQ()||0,k0=cpKbps(q);if(!na||!(k0>0))return {ok:false};
+  const over2=q.size>2048*1048576&&na.est<=2000&&na.vk<k0*.97,low=!!(mq&&na.score<mq&&!q.forceQ);
+  return {ok:!low&&!na.noGain&&(na.worth||over2),over2,low}}
+function cpLowQ(q,slot){const mq=minQ()||0;if(!mq||q.forceQ)return null;const na=cpNorm(q,slot);return na&&na.score<mq?{score:Math.round(na.score),mq}:null}
+function cpAutoK0(q){const T=cpAutoT(q);if(q._ak&&q._akT===T)return q._ak;const[w,h]=cpDim(q),sc=k=>bppScore(k,w,h,q.fps||24,'hevc_amf',8);let lo=150,hi=80000;if(sc(hi)<T)return hi;while(hi-lo>10){const mid=(lo+hi)>>1;if(sc(mid)>=T)hi=mid;else lo=mid}
   /* 3.0.90 (Nutzerwunsch): am liebsten unter 2 GB – solange die Note dabei mindestens 75 bleibt */
   if(q.dur>60){const cap=Math.round(1950*8388.608/q.dur*.99-128);if(cap>=300&&cap<hi&&sc(cap)>=75)hi=cap}
   q._akT=T;return q._ak=hi}
-function cpAutoScore(q){const[w,h]=cpDim(q);return Math.round(bppScore(cpAutoK(q),w,h,q.fps||24,'hevc_amf',8))}
+function cpAutoK(q){const a=cpNorm(q);if(a&&a.vk>=150)return a.vk;return cpAutoK0(q)}
+function cpAutoScore(q){const a=cpNorm(q);if(a&&a.vk>=150)return Math.round(a.score);const[w,h]=cpDim(q);return Math.round(bppScore(cpAutoK0(q),w,h,q.fps||24,'hevc_amf',8))}
 function cpRate(q,fam,m){if(m==='auto')return cpAutoK(q);let v=cpRate0(q,fam);if(v&&m==='auto'&&cpScoreK(q,v,fam)<AUTO_Q){let k=v;for(let i=0;i<24&&cpScoreK(q,k,fam)<AUTO_Q;i++)k=Math.round(k*1.12);v=k}return v}
 function cpRate0(q,fam){let v=cpKbps(q);if(!v)return 0;if(fam==='h264'&&/hevc|h265|av1|vp9/i.test(q.vcodec||''))v*=1.5;
   if(cpBig(q)){const [w,h]=cpDim(q);v*=Math.pow(w*h/(q.w*q.h),.75)}return Math.max(150,Math.round(v))}
@@ -4073,7 +4088,7 @@ function tmChain(trc){const tin=/arib-std-b67/.test(trc||'')?'arib-std-b67':'smp
   return `zscale=tin=${tin}:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100:p=bt2020,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p`}
 function cpVideo(q,c,m,w){
   if(!c.video)return ['-c:v','copy'];
-  const fam=cpFam(q,m),enc=w?w.enc[fam]:fam==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc],v=cpRate(q,fam,m);
+  const fam=cpFam(q,m),enc=w?w.enc[fam]:fam==='h264'?'libx264':'libx265',k=encKind(enc),V=['-c:v',enc],v=c.rate||cpRate(q,fam,m);
   const rate=['-b:v',v+'k','-maxrate',Math.round(v*1.6)+'k'],buf=['-bufsize',v*3+'k'];
   if(k==='amf')V.push('-quality','quality',...(v?['-rc','vbr_peak',...rate]:['-rc','cqp','-qp_i','18','-qp_p','20']));
   else if(k==='nvenc')V.push('-preset','p6','-tune','hq',...(v?['-rc','vbr',...rate,...buf]:['-rc','vbr','-cq','19','-b:v','0']));
@@ -4216,10 +4231,14 @@ function shAuto(q){const px=(q.w||1920)*(q.h||1080),fps=q.fps||25,bpp=(q.size||0
   let a=px<=1280*720?.7:px<=1920*1080?.5:.3;if(bpp&&bpp<.04)a-=.2;if(bpp>.25)a-=.15;return Math.max(.2,Math.min(.8,Math.round(a*100)/100))}
 const shAmt=(q,l)=>l==='auto'?shAuto(q):SHL[l].a;
 /* 3.0.97: „Schärfe & Ton“ im Format Automatisch verkleinert das Bild jetzt auch, wenn die KI-Prüfung (cpCheck) Platz sparen kann – vorher blieb das Bild bei schon passendem H.265 immer 1:1 */
-const shShrink=q=>{try{const c=cpCheck(q,'auto');return !!(c.shrink&&!c.skip)}catch(e){return false}};
-const shNeedV=q=>shShrink(q)||!(String(q.vcodec).toLowerCase()==='hevc'&&!q.hdr&&(q.bits||8)<=8&&/main/i.test(q.vprof||'main')&&!/10/.test(q.vprof||'')&&(q.vlevel||0)<=123&&!cpBig(q));
-function shJob(q,o,w){
-  const t=q.tracks||{audio:[],subs:[]},M=['-map','0:V:0'],A=[],amt=o.img.on?shAmt(q,o.img.lvl):0;
+/* 3.0.99: Bild muss umgewandelt werden (nicht H.265 Main 8 Bit / Level zu hoch / 4K) */
+const shConf=q=>!(String(q.vcodec).toLowerCase()==='hevc'&&!q.hdr&&(q.bits||8)<=8&&/main/i.test(q.vprof||'main')&&!/10/.test(q.vprof||'')&&(q.vlevel||0)<=123&&!cpBig(q));
+const shShrink=(q,na)=>{try{if(q.hdr||isOwnOut(q))return false;const c=cpCheck(q,'auto');return !!(c.shrink&&!c.skip)}catch(e){return false}};
+function shJob(q,o,w,sl){
+  /* 3.0.99 (Nutzerwunsch): Bildrate/Qualität wie bei Normal (analyze mit deinen Einstellungen); unter Mindest-Qualität nicht umwandeln */
+  sl=sl||(w&&w.slot)||'cpu';const na=cpNorm(q,sl),mq=minQ()||0,low=!!(na&&mq&&na.score<mq&&!q.forceQ),conf=shConf(q);
+  const shr=!conf&&!q.hdr&&!isOwnOut(q)&&cpShrinkNorm(q,na).ok;
+  const t=q.tracks||{audio:[],subs:[]},M=['-map','0:V:0'],A=[];let amt=o.img.on?shAmt(q,o.img.lvl):0;if(low&&!conf)amt=0;
   t.audio.forEach((a,i)=>{M.push('-map','0:a:'+i);
     const multi=(parseFloat(a.ch)||2)>2.1;
     if(o.snd.on){const v=o.snd.voice==='auto'?(multi?'strong':'light'):o.snd.voice,c={voice:v,loud:o.snd.loud?'tv':'off',night:o.snd.night};
@@ -4229,13 +4248,13 @@ function shJob(q,o,w){
     const t0=a.title||'',t1=t0.replace(/(^|[^a-z0-9])(e-?ac-?3|ac-?3|dts(-?hd)?( ?ma)?|true-?hd|ddp|dd\+)(?![a-z0-9])/ig,'$1AAC');if(t1!==t0)A.push('-metadata:s:a:'+i,'title='+t1)});
   let n=0;t.subs.forEach((s,i)=>{M.push('-map','0:s:'+i);A.push('-c:s:'+(n++),s.codec==='mov_text'||s.codec==='text'?'srt':'copy')});
   M.push('-map','0:t?');
-  const enc=amt>0||shNeedV(q),V=cpVideo(q,{video:enc},'auto',w);
+  const enc=amt>0||conf||shr,rate=enc&&na&&na.vk>=150?Math.round(na.vk):0,V=cpVideo(q,{video:enc,rate},'auto',w);
   if(enc&&amt>0){const k=V.indexOf('-vf'),us=`unsharp=5:5:${amt}:5:5:0`;if(k<0)V.push('-vf',us);else V[k+1]=us+(V[k+1]?','+V[k+1]:'')}
   const suf='';
   const base=cpName(q,'auto').replace(/\.[^.]+$/,'').replace(/ \((Schärfe|Ton|Schärfe \+ Ton)\)$/,'')+suf+'.mkv';
   const passes=[[...(w&&w.slot==='mini'?['-vaapi_device',w.dev]:[]),'-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI','{OUT}']];
   const [outW,outH]=enc?cpDim(q):[q.w,q.h];
-  return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:cpEst(q,{video:enc},'auto'),score:95,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true,sdet:[o.img.on?'Bild nachgeschärft ('+(o.img.lvl==='auto'?'KI':SHL[o.img.lvl].n)+')':'',o.snd.on?'Ton aufbereitet (Stimmen im Vordergrund)':''].filter(Boolean).join(' · ')||'Format Echo Show'};
+  return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:enc&&rate&&na?na.est:cpEst(q,{video:enc},'auto'),score:enc&&na?na.score:95,enc,low:low&&conf,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true,sdet:[o.img.on?'Bild nachgeschärft ('+(o.img.lvl==='auto'?'KI':SHL[o.img.lvl].n)+')':'',o.snd.on?'Ton aufbereitet (Stimmen im Vordergrund)':''].filter(Boolean).join(' · ')||'Format Echo Show'};
 }
 function ownBusy(){return Q.some(q=>['run','queued'].includes(q.state)&&!!q.mini===!!(typeof isMini2==='function'&&isMini2()))}
 async function shStart(list,o){
@@ -4245,11 +4264,19 @@ async function shStart(list,o){
   const sel=parSlots(),gp=cpGpus('auto').filter(g=>g.hevc&&sel.includes(g.slot)),encSlot=gp.length&&!sel.includes('cpu')?gp[0].slot:(sel.includes('cpu')?'cpu':(gp.length?gp[0].slot:sel[0]||'cpu'));
   /* 3.0.69: Filme aus der Extern-Liste laufen auf dem EXTERN (slot 'mini'), nie auf Intern – vorher rechnete „Schärfe + Ton“ sie fälschlich auf diesem PC */
   if(list.some(q=>q.mini)){list=extGate(list);if(!list.length)return;if(!mnUse()){toast('Extern ist nicht verbunden – die Filme für Extern warten.');list=list.filter(q=>!q.mini)}else if(!(await extMountOk()))list=list.filter(q=>!q.mini);if(!list.length)return}
-  const SHLOAD={};const plan=list.map(q=>{q.state='wait';if(q.mini){const mw=mnWorker(q);q.mw=mw?'gpu':'cpu';return {q,slot:'mini',a:shJob(q,o,mw)}}const enc=o.img.on||shNeedV(q);if(!enc)return {q,slot:'cpu',a:shJob(q,o,null)};
+  const SHLOAD={};const plan=list.map(q=>{q.state='wait';if(q.mini){const mw=mnWorker(q);q.mw=mw?'gpu':'cpu';return {q,slot:'mini',a:shJob(q,o,mw,'mini')}}
     /* 3.0.89: Bild-Filme auf ALLE angehakten Arbeiter verteilen (vorher bekam nur die erste Grafikkarte alles) */
     const cand=(sel.includes('cpu')?['cpu']:[]).concat(gp.map(g=>g.slot));if(!cand.length)cand.push(encSlot);
-    let bs=null,bt=Infinity,ba=null;for(const sl of cand){const w=sl==='cpu'?null:(gp.find(g=>g.slot===sl)||null),a=shJob(q,o,w),t=(SHLOAD[sl]||0)+(a.encTime||0);if(t<bt){bt=t;bs=sl;ba=a}}
+    const all=cand.map(sl=>({sl,a:shJob(q,o,sl==='cpu'?null:(gp.find(g=>g.slot===sl)||null),sl)}));let pool=all.filter(x=>!x.a.low);if(!pool.length)pool=all;
+    if(pool.every(x=>!x.a.enc))return {q,slot:'cpu',a:shJob(q,o,null,pool[0].sl)}; /* Bild bleibt wie es ist: nur Prozessor-Platz, keine Grafikkarte */
+    let bs=null,bt=Infinity,ba=null;for(const x of pool){const sl=x.sl,a=x.a,t=(SHLOAD[sl]||0)+(a.encTime||0);if(t<bt){bt=t;bs=sl;ba=a}}
     SHLOAD[bs]=bt;return {q,slot:bs,a:ba}});
+  /* 3.0.99: unter deiner Mindest-Qualität wird (wie bei Normal) nicht umgewandelt – das Original bleibt */
+  {const mq=minQ()||0,lowP=plan.filter(p=>p.a.low);plan.filter(p=>!p.a.low).forEach(p=>lowqDel(p.q.path));
+    if(lowP.length){lowP.forEach(p=>{const q=p.q;q.state='skip';q.skipped=true;q.run=p.a;q.slot=p.slot;q.lowQ=Math.round(p.a.score||0);q.cpSkip='Qualität wäre nur '+q.lowQ+' (deine Mindest-Qualität: '+mq+')';lowqAdd(q.path,q.name,q.lowQ,mq);
+        log('warn',`🛑 Nicht umgewandelt: „${esc(q.name)}“ – Qualität wäre nur ${q.lowQ} (deine Mindest-Qualität: ${mq}). Das Original bleibt.`)});
+      for(const p of lowP)plan.splice(plan.indexOf(p),1);renderQ();
+      toast(`🛑 ${lowP.length} Film(e) nicht umgewandelt – Qualität wäre unter ${mq}.`);if(!plan.length)return}}
   const slots=[...new Set(plan.map(x=>x.slot))];
   RUN.on=true;RUN.pause=false;$('#bStart').disabled=true;$('#bPause').disabled=false;$('#bStop').disabled=false;anaFold(true);pgShow();
   return realRun({plan,slots,single:0,par:0},settings(),`${[o.img.on?'Schärfe':'',o.snd.on?'Ton':''].filter(Boolean).join(' + ')||'Format'} · Echo Show · ${plan.length} Datei(en)`);
