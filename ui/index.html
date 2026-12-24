@@ -1777,7 +1777,7 @@ function autoSize(f,s,dur,srcW,srcH,ar,fps,aK,known){
   if(!s.auto)cands=[capW];
   const sc=mb=>{const v=mb*MBk/dur*.99-aK;if(v<100)return 0;let b=-1;for(const W of cands){const h=Math.max(2,Math.round(W/ar/2)*2);b=Math.max(b,bppScore(v,W,h,fps,s.enc,s.bits)-downPen(capW,W))}return b};
   const find=t=>{let a=20,b=60000;if(sc(b)<t)return null;for(let i=0;i<40;i++){const m=(a+b)/2;if(sc(m)>=t)b=m;else a=m}return b};
-  const qmin=Math.max(75,Math.min(90,s.minQ||0));let lo=find(qmin)||find(75)||find(60)||200,hi=find(Math.max(90,qmin+5))||lo*1.6;let capped=false;
+  const qmin=Math.max(70,Math.min(90,s.minQ||75)); /* 3.0.101: Untergrenze = deine Mindest-Qualität (mind. 70), vorher fest 75 */let lo=find(qmin)||find(75)||find(60)||200,hi=find(Math.max(90,qmin+5))||lo*1.6;let capped=false;
   if(known&&f.size){const src=f.size/1048576*.97;if(hi>src){hi=Math.max(lo,src);capped=true}if(lo>src){lo=src*.8;capped=true}}
   const r=x=>x<100?Math.max(1,Math.round(x)):Math.round(x/10)*10;lo=r(lo);hi=Math.max(r(hi),lo);
   /* 3.0.90 (Nutzerwunsch): Ziel = knapp über der Mindest-Note (nicht die Mitte) und am liebsten unter 2 GB, solange die Note dabei mindestens 75 bleibt */
