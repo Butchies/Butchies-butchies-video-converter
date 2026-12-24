@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Format „Automatisch“ nutzt jetzt deine Mindest-Qualität (z. B. 70) als Ziel. Vorher hielt die KI die Note des Originals minus 8 und verkleinerte H.265-Filme dadurch fast nie.
 - Format „Automatisch“ mit Haken „Schärfe & Ton“: Die KI verkleinert jetzt auch Filme, die schon H.265 sind, wenn sich Platz sparen lässt (vorher blieb das Bild unverändert, nur der Ton wurde neu gemacht).
 - Filmdatenbank: Filme wie „Mad Max 3 Beyond Thunderdome“ werden erkannt, auch wenn der Film bei TMDB ohne die Nummer heißt („Mad Max – Jenseits der Donnerkuppel“). Das gilt nur bei gleichem Erscheinungsjahr, damit „Cars 2“ nicht mit „Cars“ verwechselt wird.
 - Filmdatenbank erkennt mehr Filme: „II“ = „2“ = „Teil 2“, „Zwei“ = „2“, ä/ö/ü = ae/oe/ue, „&“ = „und“, und fehlt im Dateinamen nur der Untertitel („Hotel Transsilvanien 3“), zählt der Film trotzdem. Die Suche versteht dasselbe.
