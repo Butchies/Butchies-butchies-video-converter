@@ -4214,7 +4214,9 @@ const SHL={'1':{n:'Leicht',a:.5},'2':{n:'Stark',a:1},auto:{n:'KI automatisch',a:
 function shAuto(q){const px=(q.w||1920)*(q.h||1080),fps=q.fps||25,bpp=(q.size||0)*8/Math.max(1,px*fps*(q.dur||1));
   let a=px<=1280*720?.7:px<=1920*1080?.5:.3;if(bpp&&bpp<.04)a-=.2;if(bpp>.25)a-=.15;return Math.max(.2,Math.min(.8,Math.round(a*100)/100))}
 const shAmt=(q,l)=>l==='auto'?shAuto(q):SHL[l].a;
-const shNeedV=q=>!(String(q.vcodec).toLowerCase()==='hevc'&&!q.hdr&&(q.bits||8)<=8&&/main/i.test(q.vprof||'main')&&!/10/.test(q.vprof||'')&&(q.vlevel||0)<=123&&!cpBig(q));
+/* 3.0.97: „Schärfe & Ton“ im Format Automatisch verkleinert das Bild jetzt auch, wenn die KI-Prüfung (cpCheck) Platz sparen kann – vorher blieb das Bild bei schon passendem H.265 immer 1:1 */
+const shShrink=q=>{try{const c=cpCheck(q,'auto');return !!(c.shrink&&!c.skip)}catch(e){return false}};
+const shNeedV=q=>shShrink(q)||!(String(q.vcodec).toLowerCase()==='hevc'&&!q.hdr&&(q.bits||8)<=8&&/main/i.test(q.vprof||'main')&&!/10/.test(q.vprof||'')&&(q.vlevel||0)<=123&&!cpBig(q));
 function shJob(q,o,w){
   const t=q.tracks||{audio:[],subs:[]},M=['-map','0:V:0'],A=[],amt=o.img.on?shAmt(q,o.img.lvl):0;
   t.audio.forEach((a,i)=>{M.push('-map','0:a:'+i);
