@@ -4032,11 +4032,11 @@ function cpCheck(q,m){
     if(na){const sr=cpShrinkNorm(q,na);if(!(k0>0&&sr.ok)){const mq=minQ()||0;keep=sr.low?'Note wäre nur '+Math.round(na.score)+' (Mindest-Qualität '+mq+')':na.noGain?'wird kaum kleiner':!sr.w2?'würde nur ca. '+Math.max(0,na.save)+' % sparen (ab '+AUTO_MINSAVE+' %)':!(k0>0)?'Bildrate des Films unbekannt':''}if(k0>0&&sr.ok){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.max(0,na.save)+' %'+(sr.over2?', danach unter 2 GB':'')+')')}}
     else{const kt=cpAutoK(q),mbNew=q.dur>0?(kt+(q.akbps||128))*q.dur/8192:0,over2=q.size>2048*1048576&&mbNew>0&&mbNew<=2000&&kt<k0*.97;
       if(k0>0&&(kt<k0*(1-AUTO_SAVE)||over2)){video=true;shrink=true;why.push((same?'gleicher Codec (H.265) geprüft – ':'')+'Bild verkleinern (spart ca. '+Math.round((1-kt/k0)*100)+' %'+(over2?', danach unter 2 GB':'')+')')}}}
-  const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');
+  const remux=!f.box.test(q.name);if(remux)why.push('Dateiformat');const remux0=remux;
   /* Dolby Vision ohne HDR10-Grundbild ergäbe falsche Farben */
   const skip=q.hdr&&!/^(smpte2084|arib-std-b67)$/.test(q.trc||'')?'Dolby Vision – Farben würden falsch':'';
   let skip2=skip;
-  if(m==='auto'&&!skip2&&video&&!shrink){const lw=cpLowQ(q);if(lw)skip2='Qualität wäre nur '+lw.score+' (deine Mindest-Qualität: '+lw.mq+')'}
+  if(m==='auto'&&!skip2&&video&&!shrink){const lw=cpLowQ(q);if(lw){if(audio||remux0){video=false;keep='Bild bleibt (Note wäre nur '+lw.score+', Mindest-Qualität '+lw.mq+') – nur '+(audio?'Ton':'Format');why.push(keep)}else skip2='Qualität wäre nur '+lw.score+' (deine Mindest-Qualität: '+lw.mq+')'}}
   if(m==='auto'&&!skip2&&video){
     const fam=cpFam(q,m),k=cpRate(q,fam,m);
     if(k&&m!=='auto'&&cpScoreK(q,k,fam)<AUTO_Q)skip2='lohnt sich nicht: Qualität bliebe unter '+AUTO_Q;
@@ -4236,11 +4236,11 @@ const shAmt=(q,l)=>l==='auto'?shAuto(q):SHL[l].a;
 /* 3.0.99: Bild muss umgewandelt werden (nicht H.265 Main 8 Bit / Level zu hoch / 4K) */
 const shConf=q=>!(String(q.vcodec).toLowerCase()==='hevc'&&!q.hdr&&(q.bits||8)<=8&&/main/i.test(q.vprof||'main')&&!/10/.test(q.vprof||'')&&(q.vlevel||0)<=123&&!cpBig(q));
 const shShrink=(q,na)=>{try{if(q.hdr||isOwnOut(q))return false;const c=cpCheck(q,'auto');return !!(c.shrink&&!c.skip)}catch(e){return false}};
-function shJob(q,o,w,sl){
+function shJob(q,o,w,sl,keepV){
   /* 3.0.99 (Nutzerwunsch): Bildrate/Qualität wie bei Normal (analyze mit deinen Einstellungen); unter Mindest-Qualität nicht umwandeln */
   sl=sl||(w&&w.slot)||'cpu';const na=cpNorm(q,sl),mq=minQ()||0,low=!!(na&&mq&&na.score<mq&&!q.forceQ),conf=shConf(q);
   const shr=!conf&&!q.hdr&&!isOwnOut(q)&&cpShrinkNorm(q,na).ok;
-  const t=q.tracks||{audio:[],subs:[]},M=['-map','0:V:0'],A=[];let amt=o.img.on?shAmt(q,o.img.lvl):0;if(low&&!conf)amt=0;
+  const t=q.tracks||{audio:[],subs:[]},M=['-map','0:V:0'],A=[];let amt=o.img.on?shAmt(q,o.img.lvl):0;if((low&&!conf)||keepV)amt=0;
   t.audio.forEach((a,i)=>{M.push('-map','0:a:'+i);
     const multi=(parseFloat(a.ch)||2)>2.1;
     if(o.snd.on){const v=o.snd.voice==='auto'?(multi?'strong':'light'):o.snd.voice,c={voice:v,loud:o.snd.loud?'tv':'off',night:o.snd.night};
@@ -4250,13 +4250,13 @@ function shJob(q,o,w,sl){
     const t0=a.title||'',t1=t0.replace(/(^|[^a-z0-9])(e-?ac-?3|ac-?3|dts(-?hd)?( ?ma)?|true-?hd|ddp|dd\+)(?![a-z0-9])/ig,'$1AAC');if(t1!==t0)A.push('-metadata:s:a:'+i,'title='+t1)});
   let n=0;t.subs.forEach((s,i)=>{M.push('-map','0:s:'+i);A.push('-c:s:'+(n++),s.codec==='mov_text'||s.codec==='text'?'srt':'copy')});
   M.push('-map','0:t?');
-  const enc=amt>0||conf||shr,rate=enc&&na&&na.vk>=150?Math.round(na.vk):0,V=cpVideo(q,{video:enc,rate},'auto',w);
+  const enc=!keepV&&(amt>0||conf||shr),rate=enc&&na&&na.vk>=150?Math.round(na.vk):0,V=cpVideo(q,{video:enc,rate},'auto',w);
   if(enc&&amt>0){const k=V.indexOf('-vf'),us=`unsharp=5:5:${amt}:5:5:0`;if(k<0)V.push('-vf',us);else V[k+1]=us+(V[k+1]?','+V[k+1]:'')}
   const suf='';
   const base=cpName(q,'auto').replace(/\.[^.]+$/,'').replace(/ \((Schärfe|Ton|Schärfe \+ Ton)\)$/,'')+suf+'.mkv';
   const passes=[[...(w&&w.slot==='mini'?['-vaapi_device',w.dev]:[]),'-fflags','+genpts','-i','{IN}',...M,...V,...A,'-map_chapters','0','-metadata','comment=Butchies Video Converter AI','{OUT}']];
   const [outW,outH]=enc?cpDim(q):[q.w,q.h];
-  return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:enc&&rate&&na?na.est:cpEst(q,{video:enc},'auto'),score:enc&&na?na.score:95,enc,low:low&&conf,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true,sdet:[o.img.on?'Bild nachgeschärft ('+(o.img.lvl==='auto'?'KI':SHL[o.img.lvl].n)+')':'',o.snd.on?'Ton aufbereitet (Stimmen im Vordergrund)':''].filter(Boolean).join(' · ')||'Format Echo Show'};
+  return {outW,outH,vk:0,aK:0,dur:q.dur||1,lo:0,hi:0,est:enc&&rate&&na?na.est:cpEst(q,{video:enc},'auto'),score:enc&&na?na.score:95,enc,low:low&&conf&&!keepV,keepV:!!keepV,encTime:enc?(q.dur||600)*(w?.3:2):(q.dur||600)/60,encFps0:0,job:{passes,outname:base,vargs:enc?V:[]},snd:true,compat:'schaerfe',echo:true,sdet:[o.img.on?'Bild nachgeschärft ('+(o.img.lvl==='auto'?'KI':SHL[o.img.lvl].n)+')':'',o.snd.on?'Ton aufbereitet (Stimmen im Vordergrund)':''].filter(Boolean).join(' · ')||'Format Echo Show'};
 }
 function ownBusy(){return Q.some(q=>['run','queued'].includes(q.state)&&!!q.mini===!!(typeof isMini2==='function'&&isMini2()))}
 async function shStart(list,o){
@@ -4275,7 +4275,11 @@ async function shStart(list,o){
     SHLOAD[bs]=bt;return {q,slot:bs,a:ba}});
   /* 3.0.99: unter deiner Mindest-Qualität wird (wie bei Normal) nicht umgewandelt – das Original bleibt */
   {const mq=minQ()||0,lowP=plan.filter(p=>p.a.low);plan.filter(p=>!p.a.low).forEach(p=>lowqDel(p.q.path));
-    if(lowP.length){lowP.forEach(p=>{const q=p.q;q.state='skip';q.skipped=true;q.run=p.a;q.slot=p.slot;q.lowQ=Math.round(p.a.score||0);q.cpSkip='Qualität wäre nur '+q.lowQ+' (deine Mindest-Qualität: '+mq+')';lowqAdd(q.path,q.name,q.lowQ,mq);
+    /* 3.0.103 (Nutzerwunsch): Bild würde unter die Mindest-Qualität fallen -> Bild bleibt (kopiert), nur der Ton wird neu gemacht */
+    if(lowP.length){lowP.forEach(p=>{const q=p.q;p.a=shJob(q,o,null,p.slot==='mini'?'mini':'cpu',true);if(p.slot!=='mini')p.slot='cpu';q.lowQ=Math.round(p.a.score||0);q.cpSkip='';q.state='wait';q.skipped=false;
+        log('info',`🔊 „${esc(q.name)}“: Bild bleibt wie es ist (Qualität wäre unter ${mq}) – nur der Ton wird neu gemacht.`)});
+      toast(`🔊 ${lowP.length} Film(e): Bild bleibt, nur Ton wird neu gemacht (Bild wäre unter ${mq}).`)}
+    if(false){lowP.forEach(p=>{const q=p.q;q.state='skip';q.skipped=true;q.run=p.a;q.slot=p.slot;q.lowQ=Math.round(p.a.score||0);q.cpSkip='Qualität wäre nur '+q.lowQ+' (deine Mindest-Qualität: '+mq+')';lowqAdd(q.path,q.name,q.lowQ,mq);
         log('warn',`🛑 Nicht umgewandelt: „${esc(q.name)}“ – Qualität wäre nur ${q.lowQ} (deine Mindest-Qualität: ${mq}). Das Original bleibt.`)});
       for(const p of lowP)plan.splice(plan.indexOf(p),1);renderQ();
       toast(`🛑 ${lowP.length} Film(e) nicht umgewandelt – Qualität wäre unter ${mq}.`);if(!plan.length)return}}
@@ -4300,7 +4304,7 @@ function shAsk(list,go){
   const sh=()=>{const on=sel.value==='auto';L.hidden=!on;b.hidden=!on||!c.checked};
   sel.addEventListener('change',sh);c.onchange=()=>{try{KV.set('bvc-shp',c.checked?'1':'0')}catch(e){}sh()};
   b.onclick=()=>shAsk([],()=>toast('Gespeichert – gilt für „Schärfe & Ton“ bei der KI-Umwandlung.'));sh()})();
-window.bvcSh2={shJob,shAuto,shStart,shOpts};
+window.bvcSh2={cpCheck,shJob,shAuto,shStart,shOpts};
 /* Nur Ton überarbeiten: Bild/Untertitel kopieren, nur die Tonspuren neu */
 function sndJob(q,c){
   const ext=(q.name.match(/\.(mkv|mp4|mov|m4v)$/i)||[,'mkv'])[1].toLowerCase(),cont=ext==='m4v'?'mp4':ext;

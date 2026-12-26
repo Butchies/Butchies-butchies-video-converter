@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Automatisch: Wäre das Bild zu schlecht (unter deiner Mindest-Qualität), bleibt das Bild – aber der Ton wird trotzdem neu gemacht (AAC Stereo), statt den Film ganz zu überspringen.
 - Automatisch: zielt direkt auf deine Mindest-Qualität und verkleinert schon ab 8 % Ersparnis (vorher 20 %).
 - Zielgröße „Auto“ (Normal und Automatisch) geht jetzt bis zu deiner Mindest-Qualität herunter (mindestens 70). Vorher war die Untergrenze fest Note 75, deshalb sparten schon gut gepackte H.265-Filme nur ca. 13 %.
 - Format „Automatisch“: Bleibt das Bild unverändert („Bild 1:1“), steht jetzt in Klammern der Grund (z. B. „Note wäre nur 67 (Mindest-Qualität 70)“ oder „würde nur ca. 12 % sparen (ab 20 %)“).
