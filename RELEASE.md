@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Ordner-Abgleich: neuer Knopf „Bilder-Scan“. Er sucht in Ordner B Bilder (Poster, Cover …), die nicht nach Butchies-Groove benannt sind, und zeigt sie in drei Gruppen: gehört zu einem Film (mit Vorschlag zum passenden Umbenennen), kein passender Film, doppelte Bilder. Du hakst ab, was umbenannt oder in den Papierkorb soll (nichts wird endgültig gelöscht).
 - Automatisch: Wäre das Bild zu schlecht (unter deiner Mindest-Qualität), bleibt das Bild – aber der Ton wird trotzdem neu gemacht (AAC Stereo), statt den Film ganz zu überspringen.
 - Automatisch: zielt direkt auf deine Mindest-Qualität und verkleinert schon ab 8 % Ersparnis (vorher 20 %).
 - Zielgröße „Auto“ (Normal und Automatisch) geht jetzt bis zu deiner Mindest-Qualität herunter (mindestens 70). Vorher war die Untergrenze fest Note 75, deshalb sparten schon gut gepackte H.265-Filme nur ca. 13 %.
