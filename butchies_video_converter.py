@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = 'Butchies Video Converter'
-VERSION = '3.0.104'   # interne Bau-Nummer (nur für den Updater)
+VERSION = '3.0.105'   # interne Bau-Nummer (nur für den Updater)
 SHOW = '1.0'        # angezeigte Version (Nutzerwunsch: bleibt 1.0)
 FROZEN = getattr(sys, 'frozen', False)
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
@@ -437,16 +437,18 @@ def probe(path):
             'tracks': {'audio': audio, 'subs': subs, 'chapters': len(d.get('chapters') or [])}}
 
 
-def echo_check(path):
+def echo_check(path, novid=False):
     """Prüft die fertige Datei: Bild H.265 Main 8 Bit, ALLE Tonspuren AAC-LC 2 Kanäle 48 kHz. Leer = in Ordnung, sonst der Grund."""
     r = run([FFPROBE, '-v', 'error', '-print_format', 'json', '-show_streams', str(path)], timeout=60)
     if r.returncode != 0:
         return 'Datei nicht lesbar'
     st = json.loads(r.stdout.decode('utf-8', 'replace') or '{}').get('streams') or []
     v = next((s for s in st if s.get('codec_type') == 'video' and not (s.get('disposition') or {}).get('attached_pic')), None)
-    if not v or v.get('codec_name') != 'hevc':
+    if novid:                              # Bild wurde bewusst unverändert übernommen (zu schlecht zum Umrechnen) – nur Ton prüfen
+        v = None
+    elif not v or v.get('codec_name') != 'hevc':
         return 'Bild ist nicht H.265'
-    if str(v.get('profile') or '').lower() != 'main' or (v.get('pix_fmt') or '') != 'yuv420p':
+    if v and (str(v.get('profile') or '').lower() != 'main' or (v.get('pix_fmt') or '') != 'yuv420p'):
         return 'Bild ist nicht Main / 8 Bit'
     for a in [s for s in st if s.get('codec_type') == 'audio']:
         if a.get('codec_name') != 'aac' or str(a.get('profile') or 'LC') != 'LC' or int(a.get('channels') or 0) != 2 or str(a.get('sample_rate')) != '48000':
@@ -844,7 +846,7 @@ def new_job(item):
     j = {'id': jid, 'slot': slot, 'fid': e['id'], 'src': e['path'], 'name': e['name'], 'folder': str(folder), 'outname': name, 'passes': passes,
          'dur': e.get('dur') or 0, 'state': 'wartet', 'pct': 0.0, 'fps': 0, 'speed': 0, 'kbps': 0, 'size': 0, 'eta': None,
          'error': '', 'out': '', 'proc': None, 'paused': False, 'cancel': False, 'started': 0, 'pass': 0,
-         'held': 0.0, 'hold': '', 'phase': '', 'frames': 0, 'kind': str(item.get('kind') or 'video')[:10], 'echo': bool(item.get('echo')), 'sdet': str(item.get('sdet') or '')[:120], 'enc': str(item.get('enc') or '')[:20],
+         'held': 0.0, 'hold': '', 'phase': '', 'frames': 0, 'kind': str(item.get('kind') or 'video')[:10], 'echo': bool(item.get('echo')), 'novid': bool(item.get('novid')), 'sdet': str(item.get('sdet') or '')[:120], 'enc': str(item.get('enc') or '')[:20],
          'score': fnum(item.get('score')), 'ssize': e.get('size') or 0, 'after': bool(item.get('after'))}
     with QLOCK:
         JOBS[jid] = j
@@ -1248,7 +1250,7 @@ def run_job(j):
                  final=str(final), work=str(work), secs=round(max(1.0, time.time() - j['started']), 1))
         return
     if j.get('echo'):                     # Echo-Show-Pflicht: H.265 Main 8 Bit + nur AAC-LC Stereo 48 kHz – sonst Fehler
-        bad = echo_check(tmp)
+        bad = echo_check(tmp, bool(j.get('novid')))
         if bad:
             try:
                 tmp.unlink(missing_ok=True)

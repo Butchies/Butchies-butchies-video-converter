@@ -1,4 +1,5 @@
 **Neu in 1.0 – Final**
+- Automatisch, „nur Ton/Format“: Bleibt das Bild unverändert (weil Umrechnen zu schlecht wäre), prüft das Programm am Ende nur noch den Ton – vorher kam bei H.264-Filmen der Fehler „Bild ist nicht H.265“.
 - Ordner-Abgleich: neuer Knopf „Bilder-Scan“. Er sucht in Ordner B Bilder (Poster, Cover …), die nicht nach Butchies-Groove benannt sind, und zeigt sie in drei Gruppen: gehört zu einem Film (mit Vorschlag zum passenden Umbenennen), kein passender Film, doppelte Bilder. Du hakst ab, was umbenannt oder in den Papierkorb soll (nichts wird endgültig gelöscht).
 - Automatisch: Wäre das Bild zu schlecht (unter deiner Mindest-Qualität), bleibt das Bild – aber der Ton wird trotzdem neu gemacht (AAC Stereo), statt den Film ganz zu überspringen.
 - Automatisch: zielt direkt auf deine Mindest-Qualität und verkleinert schon ab 8 % Ersparnis (vorher 20 %).
